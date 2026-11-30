@@ -10,9 +10,41 @@
   "sprints": [],
   "goals": {},
   "loose": {
-    "usd": 0,
-    "tokens": 0,
-    "runs": {},
+    "usd": 6.777,
+    "tokens": 5620682,
+    "runs": {
+      "20261130-4e6c": {
+        "usd": 6.777,
+        "floor": "DESKTOP-JVEJTUF",
+        "tools": {
+          "claude-code": 6.777,
+          "codex": 0
+        },
+        "tokens": 5620682,
+        "toolTokens": {
+          "claude-code": 4381316,
+          "codex": 1239366
+        },
+        "loops": 0,
+        "redoTokens": 0,
+        "roles": {
+          "product-owner": {
+            "claude-code": {
+              "tokens": 4381316,
+              "steps": 1,
+              "redo": 0
+            }
+          },
+          "analista": {
+            "codex": {
+              "tokens": 1239366,
+              "steps": 1,
+              "redo": 0
+            }
+          }
+        }
+      }
+    },
     "rest": {
       "usd": 0,
       "tokens": 0,
