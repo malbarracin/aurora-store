@@ -11,7 +11,7 @@
   "goals": {},
   "loose": {
     "usd": 14.422,
-    "tokens": 12882357,
+    "tokens": 13523389,
     "runs": {
       "20261130-4e6c": {
         "usd": 14.422,
@@ -20,13 +20,13 @@
           "claude-code": 14.4219,
           "codex": 0
         },
-        "tokens": 12882357,
+        "tokens": 13523389,
         "toolTokens": {
           "claude-code": 11069780,
-          "codex": 1812577
+          "codex": 2453609
         },
         "loops": 0,
-        "redoTokens": 7261675,
+        "redoTokens": 7902707,
         "roles": {
           "product-owner": {
             "claude-code": {
@@ -37,9 +37,9 @@
           },
           "analista": {
             "codex": {
-              "tokens": 1812577,
-              "steps": 2,
-              "redo": 1
+              "tokens": 2453609,
+              "steps": 3,
+              "redo": 2
             }
           }
         }
