@@ -77,13 +77,18 @@
       "dependsOn": [],
       "assignedTo": null,
       "deliverables": "apps/api/; apps/web/; apps/admin/; packages/config/; packages/contracts/; acuerdo y documentación: docs/handoff/plataforma.md.",
-      "status": "todo",
+      "status": "doing",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
         "account": "opensoma.app@gmail.com",
         "floor": "DESKTOP-JVEJTUF"
       },
-      "claim": null,
+      "claim": {
+        "account": "opensoma.app@gmail.com",
+        "floor": "Marcelo",
+        "run": "20261201-cdbd",
+        "at": "2026-12-01T19:14:01.916Z"
+      },
       "doneAt": null,
       "doneBy": null,
       "note": null,
@@ -92,11 +97,19 @@
       "spent": null,
       "stalled": null,
       "waiting": null,
-      "times": null,
+      "times": {
+        "startedAt": "2026-12-01T19:14:01.916Z",
+        "releasedAt": null,
+        "workedMs": 0,
+        "stalledMs": 0,
+        "waitingMs": 0,
+        "stalls": 0,
+        "reopened": 0
+      },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T18:36:44.348Z"
+      "updatedAt": "2026-12-01T19:14:01.916Z"
     },
     {
       "id": "P-3",
@@ -1009,6 +1022,14 @@
       "id": "P-1",
       "title": "E0 — Sistema de diseño y experiencia",
       "floor": "DESKTOP-JVEJTUF",
+      "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-01T19:14:01.916Z",
+      "kind": "claimed",
+      "id": "P-2",
+      "title": "E1 — Plataforma base",
+      "floor": "Marcelo",
       "account": "opensoma.app@gmail.com"
     }
   ],
