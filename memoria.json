@@ -1,6 +1,36 @@
 {
  "items": [
   {
+   "id": "yq67euj8",
+   "texto": "Al refinar Aurora Store, varios «Incluye» llegaron cortados a media palabra (…); hay que completarlos contra la ficha de Notion del hito, no dejar elipses.",
+   "tipo": "trampa",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T18:24:46.108Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "eq21esyv",
+   "texto": "E2 WEB no puede comprobar verificación por Mailpit antes de E9: el criterio se escribe contra el link del handoff de accounts-api.md; Mailpit lo comprueban E9 API y E11.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T18:19:35.283Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "hm8drmt2",
+   "texto": "Al refinar Aurora Store, los criterios de E9 API sobre fidelización hay que escribirlos contra eventos de ejemplo del contrato (E8 y E9 comparten sprint); la apertura del link de carrito se comprueba en E17 WEB, no en E16 API.",
+   "tipo": "trampa",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T18:15:26.921Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "aor5mno3",
    "texto": "e10-api depende de e8-api y e9-api (guards sobre su gestión); eso mueve e10-api al sprint 8 y e10-web/e19-api al sprint 9; siguen siendo 12 sprints.",
    "tipo": "decision",
