@@ -7,7 +7,8 @@ if (!pnpm) {
 }
 
 for (const args of [
-  ['install', '--frozen-lockfile'],
+  // Unattended: never stop to ask before rebuilding node_modules.
+  ['install', '--frozen-lockfile', '--config.confirmModulesPurge=false'],
   ['exec', 'turbo', 'lint', 'typecheck', 'test'],
 ]) {
   const result = spawnSync(process.execPath, [pnpm, ...args], { stdio: 'inherit' });
