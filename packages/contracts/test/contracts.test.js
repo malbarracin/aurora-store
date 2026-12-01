@@ -22,6 +22,10 @@ test('money uses integer minor units and an uppercase currency code', () => {
   assert.match(result.error.issues[0].message, /ISO 4217/);
 });
 
+test('RN-7 rejects codes that are not ISO 4217 currencies', () => {
+  assert.equal(MoneySchema.safeParse({ amount: 1, currency: 'ZZZ' }).success, false);
+});
+
 test('pagination validates metadata and each item', () => {
   assert.deepEqual(PaginationSchema.parse({ page: 1, pageSize: 20 }), { page: 1, pageSize: 20 });
   const schema = PaginatedSchema(z.string());
