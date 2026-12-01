@@ -11,7 +11,7 @@
   "goals": {},
   "loose": {
     "usd": 17.4707,
-    "tokens": 28351129,
+    "tokens": 34494839,
     "runs": {
       "20261130-4e6c": {
         "usd": 17.4707,
@@ -98,15 +98,17 @@
         "floor": "DESKTOP-JVEJTUF",
         "tools": {
           "codex": 0,
-          "cursor": 0
+          "cursor": 0,
+          "copilot": 0
         },
-        "tokens": 2122081,
+        "tokens": 8265791,
         "toolTokens": {
-          "codex": 415478,
-          "cursor": 1706603
+          "codex": 1187671,
+          "cursor": 1706603,
+          "copilot": 5371517
         },
         "loops": 0,
-        "redoTokens": 1706603,
+        "redoTokens": 7078120,
         "roles": {
           "product-owner": {
             "codex": {
@@ -118,6 +120,18 @@
               "tokens": 1706603,
               "steps": 1,
               "redo": 1
+            },
+            "copilot": {
+              "tokens": 5371517,
+              "steps": 1,
+              "redo": 1
+            }
+          },
+          "analista": {
+            "codex": {
+              "tokens": 772193,
+              "steps": 1,
+              "redo": 0
             }
           }
         }
