@@ -13,7 +13,12 @@ export async function getHealth(): Promise<boolean> {
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined);
     const parsed = ErrorSchema.safeParse(body);
-    if (parsed.success) console.error('Error de API. correlationId:', parsed.data.correlationId);
+    console.error(JSON.stringify({
+      level: 'error',
+      message: 'Error al consultar la salud de la API',
+      correlationId: parsed.success ? parsed.data.correlationId : null,
+      context: { app: 'admin', method: 'GET', path: '/health', status: response.status },
+    }));
     throw new ApiRequestError(response.status, parsed.success ? parsed.data : undefined);
   }
   const body: unknown = await response.json();
