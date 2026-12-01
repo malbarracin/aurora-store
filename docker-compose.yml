@@ -1,0 +1,129 @@
+# Servicios de apoyo para desarrollo local.
+# Uso: copiar `.env.example` a `.env` y correr `docker compose up -d`.
+# Las credenciales salen de `.env`; si falta una, Compose frena con un mensaje que la nombra.
+# Los puertos se publican solo en 127.0.0.1: son servicios de desarrollo, no se exponen a la red.
+
+name: aurora-store
+
+services:
+  postgres:
+    image: postgres:17.4-alpine
+    user: "70:70" # usuario `postgres` de la imagen alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Falta POSTGRES_USER en .env (copiá .env.example a .env)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env (copiá .env.example a .env)}
+      POSTGRES_DB: ${POSTGRES_DB:?Falta POSTGRES_DB en .env (copiá .env.example a .env)}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:8.0-alpine
+    user: "999:1000" # usuario `redis` de la imagen alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # Los volúmenes con nombre nacen con dueño root. Este paso corre una sola vez por arranque, sin red y con la
+  # única capacidad de cambiar dueños, para que Meilisearch (uid 1000) y MinIO (uid 65532) puedan correr como
+  # usuario sin privilegios.
+  volume-permissions:
+    image: postgres:17.4-alpine
+    user: "0:0"
+    entrypoint:
+      - sh
+      - -c
+      - chown 1000:1000 /volumes/meili_data && chown 65532:65532 /volumes/minio_data
+    restart: "no"
+    network_mode: none
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+    volumes:
+      - meili_data:/volumes/meili_data
+      - minio_data:/volumes/minio_data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.14
+    user: "1000:1000"
+    restart: unless-stopped
+    depends_on:
+      volume-permissions:
+        condition: service_completed_successfully
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_API_KEY:?Falta MEILISEARCH_API_KEY en .env (copiá .env.example a .env)}
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:7700:7700"
+    volumes:
+      - meili_data:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:7700/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  minio:
+    # La imagen oficial `minio/minio` dejó de publicarse; esta se mantiene y se fija por digest (versión exacta).
+    # Trae MinIO RELEASE.2026-11-23T00-10-37Z.
+    image: cgr.dev/chainguard/minio:latest@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4
+    user: "65532:65532" # usuario `nonroot` de la imagen
+    restart: unless-stopped
+    depends_on:
+      volume-permissions:
+        condition: service_completed_successfully
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?Falta MINIO_ACCESS_KEY en .env (copiá .env.example a .env)}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Falta MINIO_SECRET_KEY en .env (copiá .env.example a .env)}
+      MC_CONFIG_DIR: /tmp/.mc # `mc` necesita una carpeta escribible para el usuario sin privilegios
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  mailpit:
+    image: axllent/mailpit:v1.24
+    user: "1000:1000"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:8025/api/v1/info"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  pg_data:
+  redis_data:
+  meili_data:
+  minio_data:
