@@ -26,9 +26,40 @@
       "note": null,
       "budgetUsd": null,
       "budgetTokens": null,
-      "spent": null,
+      "spent": {
+        "usd": 1.6435,
+        "tokens": 579511,
+        "runs": {
+          "20261201-fbcd": {
+            "usd": 1.6435,
+            "floor": "DESKTOP-JVEJTUF",
+            "tools": {
+              "claude-code": 1.6435
+            },
+            "tokens": 579511,
+            "toolTokens": {
+              "claude-code": 579511
+            },
+            "loops": 0,
+            "redoTokens": 0,
+            "roles": {
+              "analista": {
+                "claude-code": {
+                  "tokens": 579511,
+                  "steps": 1,
+                  "redo": 0
+                }
+              }
+            }
+          }
+        }
+      },
       "stalled": null,
-      "waiting": null,
+      "waiting": {
+        "floor": "DESKTOP-JVEJTUF",
+        "text": "espera una respuesta",
+        "at": "2026-12-01T19:00:30.066Z"
+      },
       "times": {
         "startedAt": "2026-12-01T18:53:07.664Z",
         "releasedAt": null,
@@ -41,7 +72,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T18:53:07.664Z"
+      "updatedAt": "2026-12-01T19:00:30.066Z"
     },
     {
       "id": "P-2",
@@ -966,6 +997,15 @@
       "title": "E0 — Sistema de diseño y experiencia",
       "floor": "DESKTOP-JVEJTUF",
       "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-01T19:00:30.066Z",
+      "kind": "waiting",
+      "id": "P-1",
+      "title": "E0 — Sistema de diseño y experiencia",
+      "floor": "DESKTOP-JVEJTUF",
+      "account": "opensoma.app@gmail.com",
+      "text": "espera una respuesta"
     }
   ],
   "deadline": null,
