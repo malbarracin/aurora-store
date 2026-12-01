@@ -1,0 +1,15 @@
+{
+ "items": [
+  {
+   "id": "ogriui62",
+   "texto": "El roadmap de Aurora Store en Notion tiene 29 hitos (E0–E19 con API/WEB separados); un ítem de backlog por hito. La cadena más larga da 12 sprints. E5 API usa sesión de E2 aunque el tablero liste solo E3/E4.",
+   "tipo": "dato",
+   "rol": "product-owner",
+   "run": null,
+   "at": "2026-12-01T12:14:28.587Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  }
+ ],
+ "forgotten": {}
+}
