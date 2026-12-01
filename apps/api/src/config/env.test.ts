@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+import { validateEnvironment } from './env';
+
+const valid = { DATABASE_URL: 'postgresql://user:password@localhost/db', REDIS_URL: 'redis://localhost:6379', CORS_ORIGINS: 'http://localhost:3000' };
+
+describe('configuration', () => {
+  it('CA-9.3 identifies a missing DATABASE_URL', () => {
+    expect(() => validateEnvironment({ ...valid, DATABASE_URL: undefined })).toThrow('DATABASE_URL');
+  });
+
+  it('uses the specified throttle defaults', () => {
+    expect(validateEnvironment(valid)).toMatchObject({ API_PORT: 4000, THROTTLE_TTL: 60, THROTTLE_LIMIT: 100 });
+  });
+});
