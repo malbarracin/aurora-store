@@ -93,12 +93,23 @@ services:
       start_period: 10s
 
   mailpit:
-    image: axllent/mailpit:v1.24
+    # Igual que Meilisearch: la capa solo crea `/data` con dueño sin privilegios, para que el volumen nuevo lo herede.
+    build:
+      dockerfile_inline: |
+        FROM axllent/mailpit:v1.24
+        RUN mkdir -p /data && chown 1000:1000 /data
+        USER 1000:1000
+    image: aurora-store/mailpit:v1.24
+    pull_policy: build
     user: "1000:1000"
     restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db # los correos recibidos se guardan en el volumen y sobreviven a `down` + `up`
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"
+    volumes:
+      - mailpit_data:/data
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:8025/api/v1/info"]
       interval: 5s
@@ -111,3 +122,4 @@ volumes:
   redis_data:
   meili_data:
   minio_data:
+  mailpit_data:
