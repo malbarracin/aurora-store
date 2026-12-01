@@ -1,5 +1,5 @@
 import { BullModule, InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable, Module, OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, Module, OnApplicationBootstrap } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
 import { Job, Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
@@ -8,7 +8,7 @@ interface ExampleData { correlationId: string }
 
 @Processor('example')
 class ExampleProcessor extends WorkerHost {
-  constructor(private readonly logger: PinoLogger) { super(); }
+  constructor(@Inject(PinoLogger) private readonly logger: PinoLogger) { super(); }
   async process(job: Job<ExampleData>): Promise<void> {
     this.logger.info({ correlationId: job.data.correlationId, jobId: job.id }, 'Example job completed');
   }

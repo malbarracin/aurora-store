@@ -1,4 +1,4 @@
-import { Controller, Get, HttpStatus, Module, Res } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Inject, Module, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -9,7 +9,7 @@ import type { Environment } from '../config/env';
 @ApiTags('health')
 @Controller('health')
 class HealthController {
-  constructor(private readonly config: ConfigService<Environment, true>) {}
+  constructor(@Inject(ConfigService) private readonly config: ConfigService<Environment, true>) {}
 
   @Get()
   @ApiResponse({ status: 200, description: 'Dependencies are healthy' })
