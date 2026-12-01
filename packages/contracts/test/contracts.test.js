@@ -23,7 +23,12 @@ test('money uses integer minor units and an uppercase currency code', () => {
 });
 
 test('RN-7 rejects codes that are not ISO 4217 currencies', () => {
-  assert.equal(MoneySchema.safeParse({ amount: 1, currency: 'ZZZ' }).success, false);
+  for (const currency of ['ZZZ', 'BGN', 'usd', 'US', 'USD ']) {
+    assert.equal(MoneySchema.safeParse({ amount: 1, currency }).success, false);
+  }
+  for (const currency of ['USD', 'EUR', 'JPY', 'XCG']) {
+    assert.equal(MoneySchema.safeParse({ amount: 1, currency }).success, true);
+  }
 });
 
 test('pagination validates metadata and each item', () => {
