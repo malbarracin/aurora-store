@@ -11,7 +11,7 @@
   "goals": {},
   "loose": {
     "usd": 17.4707,
-    "tokens": 39812770,
+    "tokens": 42455080,
     "runs": {
       "20261130-4e6c": {
         "usd": 17.4707,
@@ -150,13 +150,13 @@
           "codex": 0,
           "copilot": 0
         },
-        "tokens": 3994510,
+        "tokens": 6636820,
         "toolTokens": {
-          "codex": 2086261,
-          "copilot": 1908249
+          "codex": 2240927,
+          "copilot": 4395893
         },
         "loops": 0,
-        "redoTokens": 1416945,
+        "redoTokens": 4059255,
         "roles": {
           "product-owner": {
             "codex": {
@@ -167,16 +167,16 @@
           },
           "analista": {
             "copilot": {
-              "tokens": 1908249,
-              "steps": 1,
-              "redo": 0
+              "tokens": 4395893,
+              "steps": 2,
+              "redo": 1
             }
           },
           "scrum-master": {
             "codex": {
-              "tokens": 173366,
-              "steps": 1,
-              "redo": 0
+              "tokens": 328032,
+              "steps": 2,
+              "redo": 1
             }
           }
         }
