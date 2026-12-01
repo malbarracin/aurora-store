@@ -1,0 +1,14 @@
+node_modules/
+.turbo/
+.tester-temp/
+.npm-cache/
+.tester-clean-current/
+.turbo-test-cache/
+.turbo-cache/
+.pnpm-store/
+dist/
+.next/
+coverage/
+.env
+.env.*
+!.env.example

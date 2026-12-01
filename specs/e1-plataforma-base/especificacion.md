@@ -99,7 +99,7 @@ aurora-store/
 | Node.js | 24.0.0 (LTS) | Especificado en el ítem; NestJS 11 requiere v20+ |
 | pnpm | 12.25.1 | Gestor del monorepo |
 | Turborepo | 2.11.13 | Orquestador de tareas del monorepo |
-| TypeScript | 7.0.2 | Estricto en todos los workspaces |
+| TypeScript | 5.8.3 | Estricto en todos los workspaces; compatible con typescript-eslint 8.74.0 |
 | `@nestjs/core` | 11.2.12 | El ítem especifica NestJS 11; NestJS 12 no fue seleccionado |
 | `@nestjs/common` | 11.2.12 | |
 | `@nestjs/platform-express` | 11.2.12 | |
