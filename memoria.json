@@ -1,6 +1,36 @@
 {
  "items": [
   {
+   "id": "aor5mno3",
+   "texto": "e10-api depende de e8-api y e9-api (guards sobre su gestión); eso mueve e10-api al sprint 8 y e10-web/e19-api al sprint 9; siguen siendo 12 sprints.",
+   "tipo": "decision",
+   "rol": "product-owner",
+   "run": null,
+   "at": "2026-12-01T15:10:17.907Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "x86ehqb3",
+   "texto": "Avisame de campaña se integra y comprueba en e9-web (e4-web solo deja el slot). Apertura del link de canal se comprueba en e17-web; e16-api solo verifica el link generado. e5-web/e8-web dependen de e3-web (y e2-web); e10-web y e19-api dependen de e3-web y e9-api para comprobar tienda y email.",
+   "tipo": "decision",
+   "rol": "product-owner",
+   "run": null,
+   "at": "2026-12-01T15:05:30.524Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "w03cob0t",
+   "texto": "El roadmap de Aurora Store en Notion tiene 29 hitos (E0–E19 con API/WEB separados); un ítem de backlog por hito. La cadena más larga da 12 sprints. E5 API usa sesión de E2 aunque el tablero liste solo E3/E4; E6 API usa reserva E3 y precio E4 además de E2/E5.",
+   "tipo": "dato",
+   "rol": "product-owner",
+   "run": null,
+   "at": "2026-12-01T14:59:43.620Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "ogriui62",
    "texto": "El roadmap de Aurora Store en Notion tiene 29 hitos (E0–E19 con API/WEB separados); un ítem de backlog por hito. La cadena más larga da 12 sprints. E5 API usa sesión de E2 aunque el tablero liste solo E3/E4.",
    "tipo": "dato",
