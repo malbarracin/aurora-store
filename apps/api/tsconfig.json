@@ -2,5 +2,5 @@
   "extends": "@aurora/config/tsconfig/nestjs.json",
   "compilerOptions": { "rootDir": "src", "outDir": "dist", "esModuleInterop": true },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.spec.ts"]
 }
