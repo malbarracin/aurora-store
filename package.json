@@ -9,7 +9,7 @@
     "test": "turbo test",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
-    "verify": "turbo lint typecheck test",
+    "verify": "node scripts/verify.cjs",
     "db:migrate": "pnpm --filter @aurora/api db:migrate",
     "db:seed": "pnpm --filter @aurora/api db:seed"
   },
