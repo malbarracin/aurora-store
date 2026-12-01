@@ -2,6 +2,8 @@ node_modules/
 .turbo/
 .tester-temp/
 .npm-cache/
+.cache/
+.cache-*.log
 .tester-clean-current/
 .turbo-test-cache/
 .turbo-cache/
