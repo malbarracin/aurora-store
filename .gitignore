@@ -1,5 +1,7 @@
 node_modules/
 .turbo/
+.tester-temp/
+.npm-cache/
 dist/
 .next/
 coverage/
