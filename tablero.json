@@ -55,24 +55,20 @@
         }
       },
       "stalled": null,
-      "waiting": {
-        "floor": "DESKTOP-JVEJTUF",
-        "text": "espera una respuesta",
-        "at": "2026-12-01T19:00:30.066Z"
-      },
+      "waiting": null,
       "times": {
         "startedAt": "2026-12-01T18:53:07.664Z",
         "releasedAt": null,
         "workedMs": 0,
         "stalledMs": 0,
-        "waitingMs": 0,
+        "waitingMs": 226784,
         "stalls": 0,
         "reopened": 0
       },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T19:00:30.066Z"
+      "updatedAt": "2026-12-01T19:04:16.850Z"
     },
     {
       "id": "P-2",
@@ -1006,6 +1002,14 @@
       "floor": "DESKTOP-JVEJTUF",
       "account": "opensoma.app@gmail.com",
       "text": "espera una respuesta"
+    },
+    {
+      "at": "2026-12-01T19:04:16.850Z",
+      "kind": "answered",
+      "id": "P-1",
+      "title": "E0 — Sistema de diseño y experiencia",
+      "floor": "DESKTOP-JVEJTUF",
+      "account": "opensoma.app@gmail.com"
     }
   ],
   "deadline": null,
