@@ -9,13 +9,18 @@
       "dependsOn": [],
       "assignedTo": null,
       "deliverables": "design/sistema/; packages/ui/; acuerdo y documentación: docs/handoff/ui.md.",
-      "status": "todo",
+      "status": "doing",
       "createdAt": "2026-12-01T18:36:44.347Z",
       "createdBy": {
         "account": "opensoma.app@gmail.com",
         "floor": "DESKTOP-JVEJTUF"
       },
-      "claim": null,
+      "claim": {
+        "account": "opensoma.app@gmail.com",
+        "floor": "DESKTOP-JVEJTUF",
+        "run": "20261201-fbcd",
+        "at": "2026-12-01T18:53:07.664Z"
+      },
       "doneAt": null,
       "doneBy": null,
       "note": null,
@@ -24,11 +29,19 @@
       "spent": null,
       "stalled": null,
       "waiting": null,
-      "times": null,
+      "times": {
+        "startedAt": "2026-12-01T18:53:07.664Z",
+        "releasedAt": null,
+        "workedMs": 0,
+        "stalledMs": 0,
+        "waitingMs": 0,
+        "stalls": 0,
+        "reopened": 0
+      },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T18:36:44.348Z"
+      "updatedAt": "2026-12-01T18:53:07.664Z"
     },
     {
       "id": "P-2",
@@ -945,6 +958,14 @@
       "floor": "DESKTOP-JVEJTUF",
       "account": "opensoma.app@gmail.com",
       "text": "29"
+    },
+    {
+      "at": "2026-12-01T18:53:07.664Z",
+      "kind": "claimed",
+      "id": "P-1",
+      "title": "E0 — Sistema de diseño y experiencia",
+      "floor": "DESKTOP-JVEJTUF",
+      "account": "opensoma.app@gmail.com"
     }
   ],
   "deadline": null,
