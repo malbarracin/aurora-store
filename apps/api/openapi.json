@@ -1456,7 +1456,55 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Perfil del cliente"
+            "description": "Perfil del cliente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "isEmailVerified",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "format": "email",
+                      "example": "cliente@example.com"
+                    },
+                    "isEmailVerified": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "dni": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "UNAUTHORIZED",
@@ -1474,7 +1522,8 @@
                       "type": "string",
                       "enum": [
                         "UNAUTHORIZED"
-                      ]
+                      ],
+                      "example": "UNAUTHORIZED"
                     },
                     "message": {
                       "type": "string"
@@ -1485,7 +1534,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -1538,7 +1595,55 @@
         },
         "responses": {
           "200": {
-            "description": "Perfil actualizado"
+            "description": "Perfil actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "isEmailVerified",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string",
+                      "format": "email",
+                      "example": "cliente@example.com"
+                    },
+                    "isEmailVerified": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "dni": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "UNAUTHORIZED",
@@ -1556,7 +1661,8 @@
                       "type": "string",
                       "enum": [
                         "UNAUTHORIZED"
-                      ]
+                      ],
+                      "example": "UNAUTHORIZED"
                     },
                     "message": {
                       "type": "string"
@@ -1567,7 +1673,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -1591,7 +1705,8 @@
                       "type": "string",
                       "enum": [
                         "VALIDATION_ERROR"
-                      ]
+                      ],
+                      "example": "VALIDATION_ERROR"
                     },
                     "message": {
                       "type": "string"
@@ -1602,7 +1717,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -1655,7 +1778,8 @@
                       "type": "string",
                       "enum": [
                         "UNAUTHORIZED"
-                      ]
+                      ],
+                      "example": "UNAUTHORIZED"
                     },
                     "message": {
                       "type": "string"
@@ -1666,7 +1790,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -1747,7 +1879,8 @@
                       "enum": [
                         "UNAUTHORIZED",
                         "INVALID_CREDENTIALS"
-                      ]
+                      ],
+                      "example": "UNAUTHORIZED"
                     },
                     "message": {
                       "type": "string"
@@ -1758,7 +1891,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -1783,7 +1924,8 @@
                       "enum": [
                         "WEAK_PASSWORD",
                         "VALIDATION_ERROR"
-                      ]
+                      ],
+                      "example": "WEAK_PASSWORD"
                     },
                     "message": {
                       "type": "string"
@@ -1794,7 +1936,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -1868,7 +2018,8 @@
                       "type": "string",
                       "enum": [
                         "UNAUTHORIZED"
-                      ]
+                      ],
+                      "example": "UNAUTHORIZED"
                     },
                     "message": {
                       "type": "string"
@@ -1879,7 +2030,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -1903,7 +2062,8 @@
                       "type": "string",
                       "enum": [
                         "EMAIL_TAKEN"
-                      ]
+                      ],
+                      "example": "EMAIL_TAKEN"
                     },
                     "message": {
                       "type": "string"
@@ -1914,7 +2074,15 @@
                     "details": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }

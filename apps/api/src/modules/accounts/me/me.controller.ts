@@ -10,8 +10,10 @@ import { CurrentClient, type ClientPayload } from '../decorators/current-client.
 import { SessionGuard } from '../auth/guards/session.guard';
 import { MeService } from './me.service';
 
-const errorSchema = (...codes: string[]) => ({ type: 'object' as const, required: ['code', 'message', 'correlationId'], properties: { code: { type: 'string' as const, enum: codes }, message: { type: 'string' as const }, correlationId: { type: 'string' as const }, details: { type: 'array' as const, items: { type: 'object' as const } } } });
+const errorSchema = (...codes: string[]) => ({ type: 'object' as const, required: ['code', 'message', 'correlationId'], properties: { code: { type: 'string' as const, enum: codes, example: codes[0] }, message: { type: 'string' as const }, correlationId: { type: 'string' as const }, details: { type: 'array' as const, items: { type: 'object' as const, properties: { field: { type: 'string' as const }, message: { type: 'string' as const } } } } } });
 const messageSchema = (example: string) => ({ type: 'object' as const, required: ['message'], properties: { message: { type: 'string' as const, example } } });
+const emailProperty = { type: 'string' as const, format: 'email', example: 'cliente@example.com' };
+const profileSchema = { type: 'object' as const, required: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'createdAt'], properties: { id: { type: 'string' as const }, firstName: { type: 'string' as const }, lastName: { type: 'string' as const }, email: emailProperty, isEmailVerified: { type: 'boolean' as const }, createdAt: { type: 'string' as const, format: 'date-time' }, dni: { type: 'string' as const }, phone: { type: 'string' as const }, birthDate: { type: 'string' as const, format: 'date' } } };
 
 function parse<T>(schema: z.ZodType<T>, input: unknown, weakPassword = false): T {
   const result = schema.safeParse(input);
@@ -41,14 +43,14 @@ export class MeController {
 
   @Get()
   @ApiOperation({ summary: 'Obtener perfil autenticado' })
-  @ApiResponse({ status: 200, description: 'Perfil del cliente' })
+  @ApiResponse({ status: 200, description: 'Perfil del cliente', schema: profileSchema })
   @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema('UNAUTHORIZED') })
   get(@CurrentClient() client: ClientPayload) { return this.me.get(client.id); }
 
   @Patch()
   @ApiOperation({ summary: 'Actualizar perfil autenticado' })
   @ApiBody({ schema: { type: 'object', properties: { firstName: { type: 'string', minLength: 1, maxLength: 60 }, lastName: { type: 'string', minLength: 1, maxLength: 60 }, dni: { type: 'string', pattern: '^\\d{7,8}$' }, phone: { type: 'string', pattern: '^\\+[1-9]\\d{1,14}$' }, birthDate: { type: 'string', format: 'date' } } } })
-  @ApiResponse({ status: 200, description: 'Perfil actualizado' })
+  @ApiResponse({ status: 200, description: 'Perfil actualizado', schema: profileSchema })
   @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema('UNAUTHORIZED') })
   @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
   update(@CurrentClient() client: ClientPayload, @Body() body: unknown) {

@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness } from '../../auth/__tests__/harness';
 import type { Harness } from '../../auth/__tests__/session-helpers';
 import { cookiePair, verifiedAccount } from '../../auth/__tests__/session-helpers';
+
+type OpenApiDocument = { paths: Record<string, { get?: { responses?: Record<string, unknown> } } | undefined> };
 
 describe('GET/PATCH /me', () => {
   let h: Harness;
@@ -90,5 +94,15 @@ describe('GET/PATCH /me', () => {
     expect(h.openapi.paths['/me']?.delete).toBeTruthy();
     expect(h.openapi.paths['/me/password']?.post).toBeTruthy();
     expect(h.openapi.paths['/me/email']?.post).toBeTruthy();
+  });
+
+  it('CA-14: el 200 de GET /me declara content.schema en el documento versionado', () => {
+    const okSchema = (document: OpenApiDocument): unknown => {
+      const response = document.paths['/me']?.get?.responses?.['200'] as { content?: Record<string, { schema?: unknown }> } | undefined;
+      return response?.content?.['application/json']?.schema;
+    };
+    expect(okSchema(h.openapi as unknown as OpenApiDocument)).toBeTruthy();
+    const versioned = JSON.parse(readFileSync(resolve(process.cwd(), 'openapi.json'), 'utf8')) as OpenApiDocument;
+    expect(okSchema(versioned)).toBeTruthy();
   });
 });
