@@ -67,3 +67,150 @@ test('pagination validates metadata and each item', () => {
   assert.equal(schema.safeParse({ data: [1], total: 1, page: 1, pageSize: 20 }).success, false);
   assert.equal(PaginationSchema.safeParse({ page: 0, pageSize: 20 }).success, false);
 });
+
+// --- Accounts: edge cases, errors and exported surface ---
+const accounts = await import('../dist/index.js');
+const accepts = (schema, value) => schema.safeParse(value).success;
+const without = (object, field) => Object.fromEntries(Object.entries(object).filter(([key]) => key !== field));
+const registration = { firstName: 'Ana', lastName: 'Pérez', email: 'ana@example.com', password: '12345678', acceptTerms: true };
+const address = { street: 'Calle', number: '12', city: 'Rosario', province: 'Santa Fe', postalCode: '2000' };
+const yearsAgo = (years, dayOffset = 0) => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate() + dayOffset))
+    .toISOString().slice(0, 10);
+};
+
+test('every account schema is exported from the package entry point', () => {
+  for (const name of [
+    'RegisterSchema', 'LoginSchema', 'ResetPasswordSchema', 'UpdateProfileSchema', 'ChangePasswordSchema',
+    'CreateAddressSchema', 'UpdateAddressSchema', 'UpdatePreferencesSchema', 'ProfileSchema', 'AddressSchema',
+    'PreferencesSchema', 'SessionClientSchema', 'GuestIdSchema',
+  ]) {
+    assert.equal(typeof accounts[name]?.safeParse, 'function', `${name} is not exported`);
+  }
+});
+
+test('registration enforces name length, email format and explicit terms', () => {
+  assert.equal(accepts(RegisterSchema, { ...registration, firstName: '' }), false);
+  assert.equal(accepts(RegisterSchema, { ...registration, firstName: 'a'.repeat(60) }), true);
+  assert.equal(accepts(RegisterSchema, { ...registration, lastName: 'a'.repeat(61) }), false);
+  assert.equal(accepts(RegisterSchema, { ...registration, email: 'not-an-email' }), false);
+  assert.equal(accepts(RegisterSchema, { ...registration, newsletter: 'yes' }), false);
+  assert.equal(accepts(RegisterSchema, without(registration, 'acceptTerms')), false);
+  assert.equal(RegisterSchema.parse({ ...registration, newsletter: true }).newsletter, true);
+});
+
+test('registration drops fields a client must not set', () => {
+  const parsed = RegisterSchema.parse({ ...registration, isEmailVerified: true, isActive: false, googleId: 'g' });
+  assert.deepEqual(Object.keys(parsed).sort(), ['acceptTerms', 'email', 'firstName', 'lastName', 'newsletter', 'password']);
+});
+
+test('login requires both fields and does not apply the password policy', () => {
+  assert.equal(accepts(LoginSchema, { email: 'ana@example.com', password: 'short' }), true);
+  assert.equal(accepts(LoginSchema, { email: 'ana@example.com' }), false);
+  assert.equal(accepts(LoginSchema, { password: '12345678' }), false);
+  assert.equal(accepts(LoginSchema, { email: 'nope', password: '12345678' }), false);
+});
+
+test('reset and change password require a new password of at least 8 characters', () => {
+  const { ResetPasswordSchema, ChangePasswordSchema } = accounts;
+  assert.equal(accepts(ResetPasswordSchema, { token: 't', newPassword: '12345678' }), true);
+  assert.equal(accepts(ResetPasswordSchema, { token: 't', newPassword: '1234567' }), false);
+  assert.equal(accepts(ResetPasswordSchema, { token: '', newPassword: '12345678' }), false);
+  assert.equal(accepts(ResetPasswordSchema, { newPassword: '12345678' }), false);
+  assert.equal(accepts(ChangePasswordSchema, { currentPassword: 'old', newPassword: '12345678' }), true);
+  assert.equal(accepts(ChangePasswordSchema, { currentPassword: 'old', newPassword: '1234567' }), false);
+  assert.equal(accepts(ChangePasswordSchema, { newPassword: '12345678' }), false);
+});
+
+test('profile update validates DNI, E.164 phone and ignores email or verification flags', () => {
+  assert.deepEqual(UpdateProfileSchema.parse({}), {});
+  for (const [dni, expected] of [['123456', false], ['1234567', true], ['12345678', true], ['123456789', false]]) {
+    assert.equal(accepts(UpdateProfileSchema, { dni }), expected, `dni ${dni}`);
+  }
+  assert.equal(accepts(UpdateProfileSchema, { phone: '+5493411234567' }), true);
+  assert.equal(accepts(UpdateProfileSchema, { phone: '5493411234567' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { phone: '+1234567890123456' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { firstName: '' }), false);
+  assert.deepEqual(UpdateProfileSchema.parse({ email: 'x@example.com', isEmailVerified: true }), {});
+});
+
+test('birth date accepts ages from 13 up to, but not including, 100', () => {
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(13) }), true);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(13, 1) }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(100, 1) }), true);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(100) }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(-1) }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '01/02/1990' }), false);
+});
+
+test('address creation enforces required fields, lengths, postal code and country', () => {
+  assert.deepEqual(CreateAddressSchema.parse(address), { ...address, country: 'AR', isDefault: false });
+  for (const field of ['street', 'number', 'city', 'province', 'postalCode']) {
+    assert.equal(accepts(CreateAddressSchema, without(address, field)), false, `${field} is required`);
+  }
+  assert.equal(accepts(CreateAddressSchema, { ...address, street: 'a'.repeat(120) }), true);
+  assert.equal(accepts(CreateAddressSchema, { ...address, street: 'a'.repeat(121) }), false);
+  assert.equal(accepts(CreateAddressSchema, { ...address, number: '1'.repeat(11) }), false);
+  assert.equal(accepts(CreateAddressSchema, { ...address, floor: '' }), true);
+  assert.equal(accepts(CreateAddressSchema, { ...address, floor: '1'.repeat(11) }), false);
+  assert.equal(accepts(CreateAddressSchema, { ...address, apartment: 'a'.repeat(11) }), false);
+  assert.equal(accepts(CreateAddressSchema, { ...address, label: '' }), false);
+  assert.equal(accepts(CreateAddressSchema, { ...address, label: 'a'.repeat(61) }), false);
+  for (const postalCode of ['200', '20000', '20 0', 'S2000']) {
+    assert.equal(accepts(CreateAddressSchema, { ...address, postalCode }), false, `postalCode ${postalCode}`);
+  }
+  for (const country of ['ar', 'ARG', 'A', '']) {
+    assert.equal(accepts(CreateAddressSchema, { ...address, country }), false, `country ${country}`);
+  }
+  assert.equal(CreateAddressSchema.parse({ ...address, country: 'UY', isDefault: true }).isDefault, true);
+});
+
+test('address update is fully optional but still validates what it receives', () => {
+  assert.deepEqual(UpdateAddressSchema.parse({ isDefault: true }), { isDefault: true });
+  assert.equal(accepts(UpdateAddressSchema, { postalCode: 'abcd' }), false);
+  assert.equal(accepts(UpdateAddressSchema, { street: '' }), false);
+});
+
+test('address, profile and preferences responses require their generated fields', () => {
+  const { AddressSchema, ProfileSchema, PreferencesSchema } = accounts;
+  const now = new Date().toISOString();
+  const stored = { ...address, id: 'a1', country: 'AR', isDefault: false, createdAt: now, updatedAt: now };
+  assert.equal(accepts(AddressSchema, stored), true);
+  for (const field of ['id', 'country', 'isDefault', 'createdAt', 'updatedAt']) {
+    assert.equal(accepts(AddressSchema, without(stored, field)), false, `${field} is required`);
+  }
+  const profile = { id: 'c1', firstName: 'Ana', lastName: 'Pérez', email: 'ana@example.com', isEmailVerified: false, createdAt: now };
+  assert.deepEqual(ProfileSchema.parse({ ...profile, passwordHash: 'secret', googleId: 'g' }), profile);
+  assert.equal(accepts(ProfileSchema, { ...profile, birthDate: '1990-02-01', dni: '12345678', phone: '+5493411234567' }), true);
+  assert.equal(accepts(ProfileSchema, { ...profile, createdAt: 'yesterday' }), false);
+  assert.equal(accepts(PreferencesSchema, { newsletter: true, defaultSize: null }), true);
+  assert.equal(accepts(PreferencesSchema, { newsletter: true }), false);
+  assert.equal(accepts(PreferencesSchema, { defaultSize: 'M' }), false);
+});
+
+test('preferences accept only the catalogue sizes or null', () => {
+  const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', ...Array.from({ length: 11 }, (_, i) => String(36 + i))];
+  for (const defaultSize of sizes) {
+    assert.equal(accepts(UpdatePreferencesSchema, { defaultSize }), true, `size ${defaultSize}`);
+  }
+  for (const defaultSize of ['35', '47', 'xl', 'XXXL', '', 40]) {
+    assert.equal(accepts(UpdatePreferencesSchema, { defaultSize }), false, `size ${defaultSize}`);
+  }
+  assert.deepEqual(UpdatePreferencesSchema.parse({}), {});
+  assert.equal(accepts(UpdatePreferencesSchema, { newsletter: 'no' }), false);
+});
+
+test('CA-14.2 current client carries only id, email and verification state', () => {
+  const parsed = SessionClientSchema.parse({ id: 'c1', email: 'ANA@example.com', isEmailVerified: false, sub: 'c1', iat: 1, exp: 2 });
+  assert.deepEqual(parsed, { id: 'c1', email: 'ana@example.com', isEmailVerified: false });
+  assert.equal(accepts(SessionClientSchema, { id: 'c1', email: 'ana@example.com' }), false);
+  assert.equal(accepts(SessionClientSchema, { email: 'ana@example.com', isEmailVerified: true }), false);
+});
+
+test('CA-14.3 guest identifier is a version 4 UUID', () => {
+  assert.equal(accepts(GuestIdSchema, crypto.randomUUID()), true);
+  assert.equal(accepts(GuestIdSchema, '550e8400-e29b-11d4-a716-446655440000'), false);
+  assert.equal(accepts(GuestIdSchema, ''), false);
+  assert.equal(accepts(GuestIdSchema, 42), false);
+});
