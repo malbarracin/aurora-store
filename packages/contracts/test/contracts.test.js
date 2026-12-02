@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { z } from 'zod';
 import { ErrorSchema, MoneySchema, PaginatedSchema, PaginationSchema } from '../dist/index.js';
+import * as catalog from '../dist/catalog/index.js';
+
+const require = createRequire(import.meta.url);
+const pkg = require('../package.json');
 
 test('standard errors require a correlation ID', () => {
   const value = { code: 'NOT_FOUND', message: 'x', correlationId: 'y' };
@@ -39,4 +44,10 @@ test('pagination validates metadata and each item', () => {
   });
   assert.equal(schema.safeParse({ data: [1], total: 1, page: 1, pageSize: 20 }).success, false);
   assert.equal(PaginationSchema.safeParse({ page: 0, pageSize: 20 }).success, false);
+});
+
+test('CA-TASK-3 #3 publishes catalog types via ./catalog export', () => {
+  assert.ok(pkg.exports['./catalog'], 'package.json exports must include ./catalog');
+  assert.equal(typeof catalog, 'object');
+  assert.deepEqual(Object.keys(catalog).sort(), []);
 });
