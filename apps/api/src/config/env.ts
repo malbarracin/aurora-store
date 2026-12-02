@@ -7,6 +7,19 @@ const schema = z.object({
   CORS_ORIGINS: z.string().min(1),
   THROTTLE_TTL: z.coerce.number().int().positive().default(60),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+  JWT_SECRET: z.string().min(32),
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive(),
+  JWT_REFRESH_TTL_DAYS: z.coerce.number().int().positive(),
+  OTP_VERIFY_TTL_HOURS: z.coerce.number().int().positive(),
+  OTP_RESET_TTL_HOURS: z.coerce.number().int().positive(),
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  GOOGLE_CALLBACK_URL: z.url().refine((value) => /^https?:/.test(value), 'Must be an HTTP URL'),
+  FRONTEND_URL: z.url().refine((value) => /^https?:/.test(value), 'Must be an HTTP URL'),
+  LOGIN_FAIL_WINDOW_SECONDS: z.coerce.number().int().positive(),
+  LOGIN_FAIL_MAX: z.coerce.number().int().positive(),
+  THROTTLE_REGISTER_LIMIT: z.coerce.number().int().positive(),
+  COOKIE_DOMAIN: z.string(),
 });
 
 export type Environment = z.infer<typeof schema>;
