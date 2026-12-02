@@ -8,30 +8,46 @@ describe('CA-3 y CA-4 sesión con PostgreSQL y Redis reales', () => {
   beforeAll(async () => { harness = await startHarness(); }, 120_000);
   afterAll(async () => { await harness?.close(); });
 
+  const setCookieValues = (response: Response): string[] => {
+    const headers = response.headers as Headers & { getSetCookie?: () => string[] };
+    if (typeof headers.getSetCookie === 'function') return headers.getSetCookie();
+    const combined = headers.get('set-cookie');
+    return combined ? combined.split(/,(?=[^;]+=)/) : [];
+  };
   const cookiePairs = (response: Response) =>
-    (response.headers.get('set-cookie') || '')
-      .split(/,(?=[^;]+=)/)
-      .map((item) => item.split(';')[0]!)
-      .filter(Boolean);
+    setCookieValues(response).map((item) => item.split(';')[0]!).filter(Boolean);
+
+  const registerVerified = async (email: string) => {
+    expect((await harness.post('/auth/register', validRegistration(email))).status).toBe(201);
+    const verification = (await harness.events()).find((event) => event.event === 'account.email_verification_requested' && event.email === email);
+    expect(verification?.token).toBeTruthy();
+    expect((await harness.post('/auth/verify-email', { token: verification!.token })).status).toBe(200);
+  };
+
+  const login = async (email: string) => harness.post('/auth/login', {
+    email,
+    password: validRegistration(email).password,
+  });
 
   it('CA-3.1 a CA-4.4 completa login, refresh, logout y bloqueo', async () => {
     const email = `${randomUUID()}@example.com`;
-    expect((await harness.post('/auth/register', validRegistration(email))).status).toBe(201);
-    const verification = (await harness.events()).find((event) => event.event === 'account.email_verification_requested');
-    expect(verification?.token).toBeTruthy();
-    expect((await harness.post('/auth/verify-email', { token: verification!.token })).status).toBe(200);
+    await registerVerified(email);
 
-    const login = await harness.post('/auth/login', { email, password: validRegistration(email).password });
-    expect(login.status).toBe(200);
-    const cookies = cookiePairs(login);
+    const loginResponse = await login(email);
+    expect(loginResponse.status).toBe(200);
+    const cookies = cookiePairs(loginResponse);
     const access = cookies.find((cookie) => cookie.startsWith('access_token='));
     const refresh = cookies.find((cookie) => cookie.startsWith('refresh_token='));
     expect(access).toBeTruthy();
     expect(refresh).toBeTruthy();
-    expect(login.headers.get('set-cookie')).toContain('SameSite=Lax');
+    expect(setCookieValues(loginResponse).filter((cookie) => cookie.startsWith('access_token=') || cookie.startsWith('refresh_token=')))
+      .toEqual(expect.arrayContaining([
+        expect.stringMatching(/^access_token=.*HttpOnly.*Secure.*SameSite=Lax/i),
+        expect.stringMatching(/^refresh_token=.*HttpOnly.*Secure.*SameSite=Lax/i),
+      ]));
 
     const oldRefresh = refresh!;
-    const refreshResponse = await fetch(`${login.url.slice(0, login.url.indexOf('/auth/login'))}/auth/refresh`, {
+    const refreshResponse = await fetch(`${loginResponse.url.slice(0, loginResponse.url.indexOf('/auth/login'))}/auth/refresh`, {
       method: 'POST',
       headers: { cookie: `${oldRefresh}; guestId=${randomUUID()}`, 'x-correlation-id': 'session-test' },
     });
@@ -39,14 +55,14 @@ describe('CA-3 y CA-4 sesión con PostgreSQL y Redis reales', () => {
     const rotated = cookiePairs(refreshResponse).find((cookie) => cookie.startsWith('refresh_token='));
     expect(rotated).toBeTruthy();
 
-    const reused = await fetch(`${login.url.slice(0, login.url.indexOf('/auth/login'))}/auth/refresh`, {
+    const reused = await fetch(`${loginResponse.url.slice(0, loginResponse.url.indexOf('/auth/login'))}/auth/refresh`, {
       method: 'POST',
       headers: { cookie: oldRefresh, 'x-correlation-id': 'reuse-test' },
     });
     expect(reused.status).toBe(401);
     expect((await reused.json() as { code: string }).code).toBe('TOKEN_EXPIRED');
 
-    const logout = await fetch(`${login.url.slice(0, login.url.indexOf('/auth/login'))}/auth/logout`, {
+    const logout = await fetch(`${loginResponse.url.slice(0, loginResponse.url.indexOf('/auth/login'))}/auth/logout`, {
       method: 'POST',
       headers: { cookie: `${access}; ${rotated}`, 'x-correlation-id': 'logout-test' },
     });
@@ -58,5 +74,30 @@ describe('CA-3 y CA-4 sesión con PostgreSQL y Redis reales', () => {
       if (attempt < 6) expect(response.status).toBe(401);
       if (attempt === 6) expect(response.status).toBe(429);
     }
+  }, 120_000);
+
+  it('CA-4.3 /auth/logout debe invalidar el refresh actual aunque no venga por la cookie', async () => {
+    const email = `${randomUUID()}@example.com`;
+    await registerVerified(email);
+    const loginResponse = await login(email);
+    expect(loginResponse.status).toBe(200);
+    const cookies = cookiePairs(loginResponse);
+    const access = cookies.find((cookie) => cookie.startsWith('access_token='));
+    const refresh = cookies.find((cookie) => cookie.startsWith('refresh_token='));
+    expect(access).toBeTruthy();
+    expect(refresh).toBeTruthy();
+
+    const root = loginResponse.url.slice(0, loginResponse.url.indexOf('/auth/login'));
+    const logout = await fetch(`${root}/auth/logout`, {
+      method: 'POST',
+      headers: { cookie: access!, 'x-correlation-id': 'logout-current-test' },
+    });
+    expect(logout.status).toBe(200);
+
+    const refreshAfterLogout = await fetch(`${root}/auth/refresh`, {
+      method: 'POST',
+      headers: { cookie: refresh!, 'x-correlation-id': 'refresh-after-logout-test' },
+    });
+    expect(refreshAfterLogout.status).toBe(401);
   }, 120_000);
 });
