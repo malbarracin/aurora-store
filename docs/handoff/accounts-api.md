@@ -10,9 +10,12 @@ Toda operación sobre `/me` comprueba `isActive` antes de leer o modificar datos
 
 El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia de 24 horas y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta y revoca todas las sesiones sin eliminar direcciones ni pedidos asociados.
 
-## Estado de la implementación de registro y verificación
+## Estado de la implementación de cuentas
 
-Están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`, además de las exportaciones de sesión. Las demás rutas descritas más abajo corresponden al contrato previsto y se completan por separado. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+Están implementados registro, verificación, login, renovación y cierre de sesión. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+
+La sesión también implementa `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`. El login valida argon2id, aplica el bloqueo Redis `login:fail:<email>` durante 900 segundos y bloquea al sexto intento fallido. Los refresh tokens se guardan en PostgreSQL como SHA-256; la rotación invalida el token recibido y la reutilización invalida las renovaciones activas de la cuenta.
+También están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`, OAuth con Google y recuperación de contraseña.
 
 El JWT incluye `sessionId`, que identifica el token de renovación asociado y permite revocar la sesión actual aunque la cookie de renovación solo se envíe a `/auth/refresh`. La rotación conserva las filas revocadas para detectar reutilización y, si ocurre, revoca los tokens de toda la cuenta. `guestId` se almacena en Redis durante 90 días sin renovar el TTL en cada petición. La API habilita credenciales CORS para los orígenes configurados y `POST /auth/login` rechaza solicitudes de navegador cuyo `Origin` no esté permitido con `403 ORIGIN_NOT_ALLOWED`. La publicación de `account.logged_in` ocurre después de crear el token en PostgreSQL; un fallo de Redis en esa ventana requiere reconciliación y el inicio de sesión responde con error.
 
@@ -28,7 +31,7 @@ Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/re
 
 ## Rutas disponibles
 
-Implementadas actualmente: registro, verificación y reenvío. Las demás rutas y exportaciones descritas en este documento corresponden al contrato previsto y se completarán en las siguientes entregas.
+Implementadas actualmente: registro, verificación, reenvío, login, refresh, logout y logout-all.
 
 El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
 

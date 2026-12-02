@@ -1,5 +1,12 @@
 import { HttpException } from '@nestjs/common';
-import { ForgotPasswordSchema, LoginSchema, RegisterSchema, ResendVerificationSchema, ResetPasswordSchema, VerifyEmailSchema } from '@aurora/contracts/accounts';
+import {
+  ForgotPasswordSchema,
+  LoginSchema,
+  RegisterSchema,
+  ResendVerificationSchema,
+  ResetPasswordSchema,
+  VerifyEmailSchema,
+} from '@aurora/contracts/accounts';
 import type { z } from 'zod';
 
 function parse<T>(schema: z.ZodType<T>, input: unknown, registration = false): T {
@@ -7,9 +14,13 @@ function parse<T>(schema: z.ZodType<T>, input: unknown, registration = false): T
   if (result.success) return result.data;
   const details = result.error.issues.map((issue) => ({ field: issue.path.join('.') || 'body', message: issue.message }));
   const fields = new Set(details.map((detail) => detail.field));
-  if (registration && fields.size === 1 && fields.has('acceptTerms')) throw new HttpException({ code: 'TERMS_REQUIRED', message: 'Aceptá los términos para registrarte' }, 422);
+  if (registration && fields.size === 1 && fields.has('acceptTerms')) {
+    throw new HttpException({ code: 'TERMS_REQUIRED', message: 'Aceptá los términos para registrarte' }, 422);
+  }
   const password = (input as Record<string, unknown> | null)?.password;
-  if (registration && fields.size === 1 && fields.has('password') && typeof password === 'string' && password.length < 8) throw new HttpException({ code: 'WEAK_PASSWORD', message: 'La contraseña es demasiado débil' }, 422);
+  if (registration && fields.size === 1 && fields.has('password') && typeof password === 'string' && password.length < 8) {
+    throw new HttpException({ code: 'WEAK_PASSWORD', message: 'La contraseña es demasiado débil' }, 422);
+  }
   throw new HttpException({ code: 'VALIDATION_ERROR', message: 'Datos inválidos', details }, 422);
 }
 

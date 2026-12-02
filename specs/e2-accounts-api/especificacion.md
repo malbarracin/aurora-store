@@ -321,7 +321,7 @@ El SQL generado debe incluir: tablas `Account`, `RefreshToken`, `OneTimeToken`, 
 | `GOOGLE_CALLBACK_URL` | URL de callback OAuth | `http://localhost:4000/auth/google/callback` |
 | `FRONTEND_URL` | URL de la tienda (redirección post-OAuth) | `http://localhost:3000` |
 | `LOGIN_FAIL_WINDOW_SECONDS` | Ventana de intentos fallidos | `900` (15 min) |
-| `LOGIN_FAIL_MAX` | Intentos fallidos antes del bloqueo | `5` |
+| `LOGIN_FAIL_MAX` | Intentos fallidos antes del bloqueo | `6` |
 | `THROTTLE_REGISTER_LIMIT` | Registros por IP en la ventana TTL | `10` |
 | `COOKIE_DOMAIN` | Dominio para las cookies (vacío = dominio actual) | `` |
 

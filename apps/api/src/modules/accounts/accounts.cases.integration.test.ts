@@ -437,6 +437,20 @@ describe('Registro y verificación de email: casos felices, bordes y errores', (
       expect(Object.keys(published.paths)).toContain(path);
     });
 
+    it('/auth/login documenta los campos opcionales de ProfileDto en el documento versionado', () => {
+      type LoginOperation = { post: { responses: Record<string, { content: Record<string, { schema: { properties: Record<string, unknown>; required: string[] } }> }> } };
+      const paths = (JSON.parse(readFileSync(resolve(process.cwd(), 'openapi.json'), 'utf8')) as { paths: Record<string, unknown> }).paths;
+      const login = (paths as unknown as Record<string, LoginOperation>)['/auth/login']!.post;
+      const response = login.responses['200']!.content['application/json']!.schema;
+
+      expect(response.required).not.toContain('dni');
+      expect(response.required).not.toContain('phone');
+      expect(response.required).not.toContain('birthDate');
+      expect(response.properties).toHaveProperty('dni');
+      expect(response.properties).toHaveProperty('phone');
+      expect(response.properties).toHaveProperty('birthDate');
+    });
+
     // Each response documents its own message and its own error codes, not a shared example.
     const documented = [
       { path: '/auth/register', status: '201', message: 'Verificá tu email para activar la cuenta' },

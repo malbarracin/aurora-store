@@ -18,493 +18,6 @@
         ]
       }
     },
-    "/auth/login": {
-      "post": {
-        "operationId": "AuthController_login",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "email",
-                  "password"
-                ],
-                "properties": {
-                  "email": {
-                    "type": "string",
-                    "format": "email",
-                    "example": "cliente@example.com"
-                  },
-                  "password": {
-                    "type": "string",
-                    "format": "password"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Perfil y cookies",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "id",
-                    "firstName",
-                    "lastName",
-                    "email",
-                    "isEmailVerified",
-                    "createdAt"
-                  ],
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "firstName": {
-                      "type": "string"
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
-                    "email": {
-                      "type": "string",
-                      "format": "email",
-                      "example": "cliente@example.com"
-                    },
-                    "isEmailVerified": {
-                      "type": "boolean"
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "dni": {
-                      "type": "string"
-                    },
-                    "phone": {
-                      "type": "string"
-                    },
-                    "birthDate": {
-                      "type": "string",
-                      "format": "date"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "INVALID_CREDENTIALS",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "correlationId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "INVALID_CREDENTIALS"
-                      ],
-                      "example": "INVALID_CREDENTIALS"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "correlationId": {
-                      "type": "string"
-                    },
-                    "details": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "field": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "EMAIL_NOT_VERIFIED or ORIGIN_NOT_ALLOWED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "correlationId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "EMAIL_NOT_VERIFIED",
-                        "ORIGIN_NOT_ALLOWED"
-                      ],
-                      "example": "EMAIL_NOT_VERIFIED"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "correlationId": {
-                      "type": "string"
-                    },
-                    "details": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "field": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "VALIDATION_ERROR",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "correlationId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "VALIDATION_ERROR"
-                      ],
-                      "example": "VALIDATION_ERROR"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "correlationId": {
-                      "type": "string"
-                    },
-                    "details": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "field": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "ACCOUNT_LOCKED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "correlationId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "ACCOUNT_LOCKED"
-                      ],
-                      "example": "ACCOUNT_LOCKED"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "correlationId": {
-                      "type": "string"
-                    },
-                    "details": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "field": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Iniciar sesión",
-        "tags": [
-          "accounts"
-        ]
-      }
-    },
-    "/auth/refresh": {
-      "post": {
-        "operationId": "AuthController_refresh",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Cookies rotadas",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "ok": {
-                      "type": "boolean",
-                      "example": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "TOKEN_EXPIRED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "correlationId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "TOKEN_EXPIRED"
-                      ],
-                      "example": "TOKEN_EXPIRED"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "correlationId": {
-                      "type": "string"
-                    },
-                    "details": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "field": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Renovar sesión",
-        "tags": [
-          "accounts"
-        ]
-      }
-    },
-    "/auth/logout": {
-      "post": {
-        "operationId": "AuthController_logout",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Sesión cerrada",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "ok"
-                  ],
-                  "properties": {
-                    "ok": {
-                      "type": "boolean",
-                      "example": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "UNAUTHORIZED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "correlationId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "UNAUTHORIZED"
-                      ],
-                      "example": "UNAUTHORIZED"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "correlationId": {
-                      "type": "string"
-                    },
-                    "details": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "field": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Cerrar sesión actual",
-        "tags": [
-          "accounts"
-        ]
-      }
-    },
-    "/auth/logout-all": {
-      "post": {
-        "operationId": "AuthController_logoutAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Sesiones cerradas",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "ok"
-                  ],
-                  "properties": {
-                    "ok": {
-                      "type": "boolean",
-                      "example": true
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "UNAUTHORIZED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "code",
-                    "message",
-                    "correlationId"
-                  ],
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "enum": [
-                        "UNAUTHORIZED"
-                      ],
-                      "example": "UNAUTHORIZED"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "correlationId": {
-                      "type": "string"
-                    },
-                    "details": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "field": {
-                            "type": "string"
-                          },
-                          "message": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "Cerrar todas las sesiones",
-        "tags": [
-          "accounts"
-        ]
-      }
-    },
     "/auth/register": {
       "post": {
         "operationId": "AuthController_register",
@@ -1123,39 +636,9 @@
         ]
       }
     },
-    "/auth/google": {
-      "get": {
-        "operationId": "AuthController_google",
-        "parameters": [],
-        "responses": {
-          "302": {
-            "description": "Redirección a Google"
-          }
-        },
-        "summary": "Iniciar OAuth con Google",
-        "tags": [
-          "accounts"
-        ]
-      }
-    },
-    "/auth/google/callback": {
-      "get": {
-        "operationId": "AuthController_googleCallback",
-        "parameters": [],
-        "responses": {
-          "302": {
-            "description": "Redirección al frontend con sesión establecida"
-          }
-        },
-        "summary": "Completar OAuth con Google",
-        "tags": [
-          "accounts"
-        ]
-      }
-    },
-    "/auth/forgot-password": {
+    "/auth/login": {
       "post": {
-        "operationId": "AuthController_forgotPassword",
+        "operationId": "AuthController_login",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -1164,13 +647,17 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "email"
+                  "email",
+                  "password"
                 ],
                 "properties": {
                   "email": {
                     "type": "string",
-                    "format": "email",
-                    "example": "cliente@example.com"
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password"
                   }
                 }
               }
@@ -1179,26 +666,59 @@
         },
         "responses": {
           "200": {
-            "description": "Solicitud aceptada",
+            "description": "Sesión iniciada",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "required": [
-                    "message"
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "isEmailVerified",
+                    "createdAt"
                   ],
                   "properties": {
-                    "message": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "firstName": {
+                      "type": "string"
+                    },
+                    "lastName": {
+                      "type": "string"
+                    },
+                    "email": {
                       "type": "string",
-                      "example": "Si la dirección es válida, recibirás un email"
+                      "format": "email"
+                    },
+                    "isEmailVerified": {
+                      "type": "boolean"
+                    },
+                    "dni": {
+                      "type": "string",
+                      "maxLength": 8
+                    },
+                    "phone": {
+                      "type": "string",
+                      "maxLength": 20
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
                     }
                   }
                 }
               }
             }
           },
-          "422": {
-            "description": "VALIDATION_ERROR",
+          "401": {
+            "description": "Credenciales inválidas",
             "content": {
               "application/json": {
                 "schema": {
@@ -1212,9 +732,53 @@
                     "code": {
                       "type": "string",
                       "enum": [
-                        "VALIDATION_ERROR"
+                        "INVALID_CREDENTIALS"
                       ],
-                      "example": "VALIDATION_ERROR"
+                      "example": "INVALID_CREDENTIALS"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Email no verificado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "correlationId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "EMAIL_NOT_VERIFIED"
+                      ],
+                      "example": "EMAIL_NOT_VERIFIED"
                     },
                     "message": {
                       "type": "string"
@@ -1242,7 +806,7 @@
             }
           },
           "429": {
-            "description": "Límite de solicitudes",
+            "description": "Cuenta bloqueada",
             "content": {
               "application/json": {
                 "schema": {
@@ -1256,9 +820,9 @@
                     "code": {
                       "type": "string",
                       "enum": [
-                        "TOO_MANY_REQUESTS"
+                        "ACCOUNT_LOCKED"
                       ],
-                      "example": "TOO_MANY_REQUESTS"
+                      "example": "ACCOUNT_LOCKED"
                     },
                     "message": {
                       "type": "string"
@@ -1291,37 +855,13 @@
         ]
       }
     },
-    "/auth/reset-password": {
+    "/auth/refresh": {
       "post": {
-        "operationId": "AuthController_resetPassword",
+        "operationId": "AuthController_refresh",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "token",
-                  "newPassword"
-                ],
-                "properties": {
-                  "token": {
-                    "type": "string"
-                  },
-                  "newPassword": {
-                    "type": "string",
-                    "minLength": 8,
-                    "format": "password"
-                  }
-                }
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "Contraseña cambiada",
+            "description": "Sesión renovada",
             "content": {
               "application/json": {
                 "schema": {
@@ -1332,15 +872,15 @@
                   "properties": {
                     "message": {
                       "type": "string",
-                      "example": "Contraseña actualizada"
+                      "example": "Sesión renovada"
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "TOKEN_EXPIRED",
+          "401": {
+            "description": "Refresh token vencido o reutilizado",
             "content": {
               "application/json": {
                 "schema": {
@@ -1382,9 +922,39 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sesión cerrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Sesión cerrada"
+                    }
+                  }
+                }
+              }
+            }
           },
-          "422": {
-            "description": "WEAK_PASSWORD o VALIDATION_ERROR",
+          "401": {
+            "description": "No autenticado",
             "content": {
               "application/json": {
                 "schema": {
@@ -1398,10 +968,9 @@
                     "code": {
                       "type": "string",
                       "enum": [
-                        "WEAK_PASSWORD",
-                        "VALIDATION_ERROR"
+                        "UNAUTHORIZED"
                       ],
-                      "example": "WEAK_PASSWORD"
+                      "example": "UNAUTHORIZED"
                     },
                     "message": {
                       "type": "string"
@@ -1424,20 +993,78 @@
                       }
                     }
                   }
-                },
-                "examples": {
-                  "WEAK_PASSWORD": {
-                    "value": {
-                      "code": "WEAK_PASSWORD",
-                      "message": "La contraseña es demasiado débil",
-                      "correlationId": "ejemplo-correlacion"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "operationId": "AuthController_logoutAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Todas las sesiones cerradas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "message"
+                  ],
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Todas las sesiones cerradas"
                     }
-                  },
-                  "VALIDATION_ERROR": {
-                    "value": {
-                      "code": "VALIDATION_ERROR",
-                      "message": "Datos inválidos",
-                      "correlationId": "ejemplo-correlacion"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "correlationId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "UNAUTHORIZED"
+                      ],
+                      "example": "UNAUTHORIZED"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "correlationId": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }
