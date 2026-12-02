@@ -56,7 +56,8 @@ describe('Motor de precios contra PostgreSQL (integración)', () => {
   function engine(cache = redisMock(), threshold = 5_000_000, shipping = 150_000) {
     const pricing = new PricingService(prisma as unknown as PrismaService, cache as unknown as PromotionsCacheService);
     const cart = new CartPricingService(prisma as unknown as PrismaService, pricing, configMock(threshold, shipping));
-    return { pricing, cart, cache, controller: new PricingController(pricing, cart) };
+    const metrics = { observePricingDuration: () => undefined } as never;
+    return { pricing, cart, cache, controller: new PricingController(pricing, cart, metrics) };
   }
 
   function discount(data: { type?: 'percentage' | 'fixed_amount' | 'quantity_3x2'; value?: number; scope: 'product' | 'category'; scope_id: string; campaign_id?: string; non_combinable?: boolean }) {
@@ -246,9 +247,9 @@ describe('Motor de precios contra PostgreSQL (integración)', () => {
     const { controller } = engine();
     const tooMany = Array.from({ length: BATCH_SIZE + 1 }, () => ({ product_id: MISSING_ID }));
 
-    expect(() => controller.products({ items: [] })).toThrow(BadRequestException);
-    expect(() => controller.products({ items: tooMany })).toThrow(BadRequestException);
-    expect(() => controller.products({ items: [{ product_id: 'no-es-uuid' }] })).toThrow(BadRequestException);
+    await expect(controller.products({ items: [] })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.products({ items: tooMany })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.products({ items: [{ product_id: 'no-es-uuid' }] })).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('CA-2.1, CA-2.3 y CA-2.4 POST /pricing/cart: 3x2, cupón sobre el subtotal descontado y envío gratis', async () => {
@@ -343,21 +344,19 @@ describe('Motor de precios contra PostgreSQL (integración)', () => {
 
     expect(expired.coupon).toEqual({ code: 'VENCIDO', applied: false, reason: 'NOT_FOUND' });
     expect(missing.coupon).toEqual({ code: 'NOEXISTE', applied: false, reason: 'NOT_FOUND' });
-    expect(() => controller.cartPrice({ items: Array.from({ length: 101 }, () => item) })).toThrow(BadRequestException);
-    expect(() => controller.cartPrice({ items: [{ ...item, quantity: 1000 }] })).toThrow(BadRequestException);
-    expect(() => controller.cartPrice({ items: [item], coupon_code: 'X'.repeat(65) })).toThrow(BadRequestException);
-    expect(() => controller.cartPrice({ items: [item], postal_code: '<script>' })).toThrow(BadRequestException);
+    await expect(controller.cartPrice({ items: Array.from({ length: 101 }, () => item) })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.cartPrice({ items: [{ ...item, quantity: 1000 }] })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.cartPrice({ items: [item], coupon_code: 'X'.repeat(65) })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.cartPrice({ items: [item], postal_code: '<script>' })).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('CA-2.7 POST /pricing/cart con items vacío → 400 EMPTY_CART; producto inexistente → 400', async () => {
     const { controller } = engine();
 
-    let emptyCart: unknown;
-    try {
-      controller.cartPrice({ items: [] });
-    } catch (error) {
-      emptyCart = error;
-    }
+    const emptyCart = await controller.cartPrice({ items: [] }).then(
+      () => null,
+      (error: unknown) => error,
+    );
     expect(emptyCart).toBeInstanceOf(BadRequestException);
     expect((emptyCart as BadRequestException).getResponse()).toMatchObject({ code: 'EMPTY_CART' });
     await expect(controller.cartPrice({ items: [{ product_id: MISSING_ID, quantity: 1 }] })).rejects.toBeInstanceOf(

@@ -1347,6 +1347,709 @@
           "pricing"
         ]
       }
+    },
+    "/coupons/validate": {
+      "post": {
+        "operationId": "CouponsController_validate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "subtotal"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "BFRIDAY30"
+                  },
+                  "subtotal": {
+                    "type": "integer",
+                    "example": 700000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "valid true/false con motivo"
+          },
+          "400": {
+            "description": "BAD_REQUEST"
+          },
+          "429": {
+            "description": "TOO_MANY_REQUESTS"
+          }
+        },
+        "summary": "Dice si un cupon aplica a un subtotal o a un carrito y, si no, por que",
+        "tags": [
+          "coupons"
+        ]
+      }
+    },
+    "/campaigns/active": {
+      "get": {
+        "operationId": "CampaignsController_active",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "{ items: Campaign[] } con fechas, banner, tema y status active"
+          }
+        },
+        "summary": "Campanas que estan corriendo ahora",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/campaigns/upcoming": {
+      "get": {
+        "operationId": "CampaignsController_upcoming",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "{ items: Campaign[] } con status upcoming"
+          }
+        },
+        "summary": "Campanas que empiezan en los proximos 7 dias",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/campaigns/{slug}": {
+      "get": {
+        "operationId": "CampaignsController_bySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "black-friday",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign con products"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "summary": "Detalle de una campana: fechas, banner, tema, estado y productos con su precio",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/offers": {
+      "get": {
+        "operationId": "CampaignsController_offers",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ items, total, page, limit }"
+          },
+          "400": {
+            "description": "BAD_REQUEST"
+          }
+        },
+        "summary": "Productos con descuento vigente, del mayor porcentaje al menor",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "MetricsController_scrape",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Texto en formato exposition de Prometheus"
+          }
+        },
+        "summary": "Metricas Prometheus (promotions y defaults del proceso)",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/admin/discounts": {
+      "post": {
+        "operationId": "AdminDiscountsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Descuento creado"
+          },
+          "400": {
+            "description": "BAD_REQUEST"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "422": {
+            "description": "SCOPE_NOT_FOUND / CAMPAIGN_NOT_FOUND"
+          }
+        },
+        "summary": "Crear un descuento (directo o promocion por cantidad)",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/discounts/{id}": {
+      "patch": {
+        "operationId": "AdminDiscountsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Descuento actualizado"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "summary": "Editar un descuento; invalida la cache de precios",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "AdminDiscountsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Descuento eliminado"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "422": {
+            "description": "CAMPAIGN_ACTIVE / DISCOUNT_IN_USE"
+          }
+        },
+        "summary": "Eliminar un descuento",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/discounts/import": {
+      "post": {
+        "operationId": "AdminImportController_upload",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "Importacion aceptada"
+          },
+          "400": {
+            "description": "BAD_REQUEST"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "422": {
+            "description": "NO_VALID_ROWS"
+          }
+        },
+        "summary": "Carga masiva de descuentos por CSV",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/discounts/import/{job_id}": {
+      "get": {
+        "operationId": "AdminImportController_status",
+        "parameters": [
+          {
+            "name": "job_id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado del trabajo"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "summary": "Estado de una carga masiva",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/campaigns": {
+      "post": {
+        "operationId": "AdminCampaignsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Campana creada"
+          },
+          "400": {
+            "description": "BAD_REQUEST"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "422": {
+            "description": "SLUG_DUPLICATE / INVALID_HREF / INVALID_THEME"
+          }
+        },
+        "summary": "Crear una campana",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/campaigns/{id}": {
+      "patch": {
+        "operationId": "AdminCampaignsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campana actualizada"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "summary": "Editar una campana",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCampaignsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Campana eliminada"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "422": {
+            "description": "CAMPAIGN_ACTIVE"
+          }
+        },
+        "summary": "Eliminar una campana",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/campaigns/{id}/discounts": {
+      "post": {
+        "operationId": "AdminCampaignsController_attachDiscount",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "{ campaign_id, discount_id }"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "summary": "Asociar un descuento a una campana",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/coupons": {
+      "post": {
+        "operationId": "AdminCouponsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Cupon creado"
+          },
+          "400": {
+            "description": "BAD_REQUEST"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "422": {
+            "description": "CODE_DUPLICATE"
+          }
+        },
+        "summary": "Crear un cupon",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/coupons/{id}": {
+      "patch": {
+        "operationId": "AdminCouponsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cupon actualizado"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "summary": "Editar un cupon",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/flash-offers": {
+      "post": {
+        "operationId": "AdminFlashOffersController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Oferta relampago creada"
+          },
+          "400": {
+            "description": "BAD_REQUEST"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "422": {
+            "description": "PRODUCT_NOT_FOUND / DISCOUNT_INACTIVE"
+          }
+        },
+        "summary": "Crear una oferta relampago",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/flash-offers/{id}": {
+      "patch": {
+        "operationId": "AdminFlashOffersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oferta relampago actualizada"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "422": {
+            "description": "CANNOT_EDIT_ACTIVE"
+          }
+        },
+        "summary": "Editar una oferta relampago (solo upcoming)",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
+    },
+    "/admin/pricing/preview": {
+      "get": {
+        "operationId": "AdminPreviewController_preview",
+        "parameters": [
+          {
+            "name": "product_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "variant_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "at",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "2026-11-29T03:00:00Z"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mismo formato que un item de POST /pricing/products"
+          },
+          "400": {
+            "description": "INVALID_DATE"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesion"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "summary": "Precio que tendria un producto en una fecha",
+        "tags": [
+          "admin-promotions"
+        ],
+        "security": [
+          {
+            "access_token": []
+          }
+        ]
+      }
     }
   },
   "info": {

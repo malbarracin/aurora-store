@@ -1,7 +1,8 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ProductPricingSchema } from '@aurora/contracts/promotions';
 import type { PricingProductItem, ProductPricing } from '@aurora/contracts/promotions';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { cacheKeyType, PromotionsMetricsService } from '../metrics/promotions.metrics';
 import { productPricingCacheKey } from '../promotions.constants';
 import { activeDiscountsWhere, discountInclude, type DiscountWithRelations } from './discount-query';
 import {
@@ -59,6 +60,7 @@ export class PricingService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(PromotionsCacheService) private readonly cache: PromotionsCacheService,
+    @Optional() @Inject(PromotionsMetricsService) private readonly metrics?: PromotionsMetricsService,
   ) {}
 
   async priceProducts(items: PricingProductItem[], options: PricingOptions = {}): Promise<{ items: ProductPricing[] }> {
@@ -115,7 +117,12 @@ export class PricingService {
     const hits = new Map<string, ProductPricing>();
     keys.forEach((key, position) => {
       const pricing = this.parseCached(key, values[position] ?? null);
-      if (pricing) hits.set(key, pricing);
+      if (pricing) {
+        hits.set(key, pricing);
+        this.metrics?.recordCacheHit(cacheKeyType(key));
+      } else {
+        this.metrics?.recordCacheMiss(cacheKeyType(key));
+      }
     });
     return hits;
   }

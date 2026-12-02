@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CAMPAIGN_PRODUCTS_LIMIT, OfferSchema } from '@aurora/contracts/promotions';
 import type {
@@ -16,6 +16,7 @@ import { z } from 'zod';
 import type { Environment } from '../../../config/env';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { DATE_PROVIDER, type DateProvider } from '../clock';
+import { cacheKeyType, PromotionsMetricsService } from '../metrics/promotions.metrics';
 import { campaignProductsCacheKey, offersCacheKey } from '../promotions.constants';
 import { isCampaignLive } from './pricing-rules';
 import { PricingService } from './pricing.service';
@@ -50,6 +51,7 @@ export class CampaignService {
     @Inject(PromotionsCacheService) private readonly cache: PromotionsCacheService,
     @Inject(ConfigService) config: ConfigService<Environment, true>,
     @Inject(DATE_PROVIDER) private readonly clock: DateProvider,
+    @Optional() @Inject(PromotionsMetricsService) private readonly metrics?: PromotionsMetricsService,
   ) {
     this.listingTtl = config.get('PROMOTIONS_CACHE_TTL_CAMPAIGN', { infer: true });
   }
@@ -165,7 +167,11 @@ export class CampaignService {
 
   private async cached(key: string, compute: () => Promise<Offer[]>): Promise<Offer[]> {
     const hit = this.parseCached(key, await this.cache.get(key));
-    if (hit) return hit;
+    if (hit) {
+      this.metrics?.recordCacheHit(cacheKeyType(key));
+      return hit;
+    }
+    this.metrics?.recordCacheMiss(cacheKeyType(key));
     const fresh = await compute();
     await this.cache.set(key, JSON.stringify(fresh), this.listingTtl);
     return fresh;
