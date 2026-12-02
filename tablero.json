@@ -684,9 +684,94 @@
       "note": null,
       "budgetUsd": null,
       "budgetTokens": null,
-      "spent": null,
+      "spent": {
+        "usd": 1.3369,
+        "tokens": 7017928,
+        "runs": {
+          "20261202-44ae": {
+            "usd": 1.3369,
+            "floor": "Marcelo",
+            "tools": {
+              "kiro": 0,
+              "codex": 0,
+              "cursor": 0,
+              "claude-code": 1.3369
+            },
+            "tokens": 7017928,
+            "toolTokens": {
+              "codex": 5157122,
+              "cursor": 1380461,
+              "claude-code": 480345
+            },
+            "loops": 0,
+            "redoTokens": 1617922,
+            "roles": {
+              "analista": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "arquitecto": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 4,
+                  "redo": 2
+                }
+              },
+              "lider-tecnico": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 3,
+                  "redo": 1
+                }
+              },
+              "plataforma": {
+                "codex": {
+                  "tokens": 2512968,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "tester": {
+                "cursor": {
+                  "tokens": 691220,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "revisor-codigo": {
+                "cursor": {
+                  "tokens": 689241,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "seguridad": {
+                "claude-code": {
+                  "tokens": 480345,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "dev-backend": {
+                "codex": {
+                  "tokens": 2644154,
+                  "steps": 4,
+                  "redo": 3
+                }
+              }
+            }
+          }
+        }
+      },
       "stalled": null,
-      "waiting": null,
+      "waiting": {
+        "floor": "Marcelo",
+        "text": "espera una respuesta",
+        "at": "2026-12-02T17:59:08.074Z"
+      },
       "times": {
         "startedAt": "2026-12-02T17:20:22.994Z",
         "releasedAt": null,
@@ -699,7 +784,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T17:20:22.994Z"
+      "updatedAt": "2026-12-02T17:59:08.074Z"
     },
     {
       "id": "P-6",
@@ -1639,6 +1724,15 @@
       "title": "E4 API — Motor de precios y campañas",
       "floor": "Marcelo",
       "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-02T17:59:08.074Z",
+      "kind": "waiting",
+      "id": "P-5",
+      "title": "E4 API — Motor de precios y campañas",
+      "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com",
+      "text": "espera una respuesta"
     }
   ],
   "deadline": null,
