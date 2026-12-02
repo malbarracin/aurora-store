@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 import { BullModule, getQueueToken } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -16,7 +16,7 @@ import { AccountsModule } from '../../accounts.module';
 import { AccountsDatabase } from '../accounts.database';
 import { AuthService } from '../auth.service';
 
-export async function startHarness() {
+export async function startHarness(controllers: Type[] = []) {
   const postgres = await new GenericContainer('postgres:17.4-alpine')
     .withEnvironment({ POSTGRES_USER: 'test', POSTGRES_PASSWORD: 'test', POSTGRES_DB: 'test' })
     .withExposedPorts(5432).withWaitStrategy(Wait.forLogMessage('database system is ready to accept connections', 2)).start();
@@ -28,6 +28,7 @@ export async function startHarness() {
     imports: [ConfigModule.forRoot({ isGlobal: true, load: [() => ({ DATABASE_URL: url, REDIS_URL: `redis://${redis.getHost()}:${redis.getMappedPort(6379)}`, OTP_VERIFY_TTL_HOURS: 24, JWT_SECRET: 'test-secret-at-least-32-characters-long', JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, LOGIN_FAIL_MAX: 5, LOGIN_FAIL_WINDOW_SECONDS: 900, COOKIE_DOMAIN: '' })] }), LoggerModule.forRoot({ pinoHttp: { enabled: false } }),
       ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
       BullModule.forRoot({ connection: { host: redis.getHost(), port: redis.getMappedPort(6379) } }), AccountsModule],
+    controllers,
     providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }, { provide: APP_GUARD, useClass: ThrottlerGuard }],
   })(TestModule);
   const app: INestApplication = await NestFactory.create(TestModule, { logger: false });
