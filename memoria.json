@@ -21,6 +21,16 @@
    "de": "Marcelo"
   },
   {
+   "id": "0c2si87q",
+   "texto": "Al agregar `exports` en packages/ui/package.json queda cerrado todo lo que no esté listado: el README documenta consumo por subrutas y `@aurora/ui/tokens.css`, así que cada tarea que publique un archivo del paquete (tokens, componentes) tiene que sumar su propia entrada en `exports` o la importación falla con ERR_PACKAGE_PATH_NOT_EXPORTED.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-01T20:38:44.052Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "bk7vbysn",
    "texto": "En este entorno Prisma db seed falla con spawn EPERM al iniciar el comando de semilla, y Docker deniega el acceso al motor; repetir la semilla y la integración fuera del sandbox.",
    "tipo": "trampa",
@@ -29,6 +39,46 @@
    "at": "2026-12-01T20:33:16.817Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "khs2z231",
+   "texto": "En GRYDEX el estilo del proyecto solo guarda dos familias (títulos y texto); una tercera como Roboto Mono se descarta sin error. La monoespaciada se muestra con la opción mono del elemento y vive como --font-mono en tokens/código.",
+   "tipo": "trampa",
+   "rol": "revisor-ux",
+   "run": null,
+   "at": "2026-12-01T20:29:06.211Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "0l18wnzb",
+   "texto": "En GRYDEX el cian de plantilla #00D4FF y el blanco #ffffff también vienen en props que no se ven (accentColor, color2, subtitleColor) de heading, text y button: al revisar un diseño hay que recorrer get_design buscando hex/rgba en toda prop cuyo nombre contenga color, no solo mirar la captura. El título de content.alert (titleKey) se dibuja siempre claro y desaparece en modo claro: el mensaje entero va en descriptionKey.",
+   "tipo": "trampa",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-01T20:24:08.430Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "u6alf2ed",
+   "texto": "En GRYDEX no se cambia el modo del estilo para ver el diseño en oscuro: set_style {mode:\"dark\"} reetiqueta los colores claros como oscuros y borra la versión alterna (versions queda en null y se pierde el bloque [data-theme=dark]). Para forzar un modo hay que apagar followDevice un rato y volver a prenderlo; si ya se cambió mode, se restaura mandando mode light + los seis colores + other con los valores oscuros.",
+   "tipo": "trampa",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-01T20:24:05.676Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "iufpiv98",
+   "texto": "En packages/ui/scripts/season-demo.js, comparar fileURLToPath(import.meta.url) === process.argv[1] falla con `node scripts/season-demo.js` porque argv llega relativo y meta es absoluto: hay que usar resolve(process.argv[1]) (o pathToFileURL) o la demo no escucha.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-01T20:22:10.639Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "g4qndxnf",
@@ -91,6 +141,16 @@
    "de": "Marcelo"
   },
   {
+   "id": "6o3ydprn",
+   "texto": "En GRYDEX, action.button a veces queda con color #00D4FF (cian de plantilla) aunque el acento de marca sea otro: al armar la propuesta hay que forzar brand:primary o color:Acento y revisar get_design, no solo la captura.",
+   "tipo": "trampa",
+   "rol": "revisor-ux",
+   "run": null,
+   "at": "2026-12-01T20:08:03.510Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "pj7ueuvy",
    "texto": "En esta PC los puertos 5432 y 6379 están ocupados por contenedores de otro proyecto (grydex_postgres, grydex_redis): para probar el Compose sin tocarlos, usar `docker compose -p <otro-nombre> -f docker-compose.yml -f <override fuera del repo>` con `ports: !override` en postgres y redis; no hay Python utilizable (pyenv sin versión).",
    "tipo": "trampa",
@@ -111,6 +171,16 @@
    "de": "Marcelo"
   },
   {
+   "id": "isvo8y4w",
+   "texto": "En este entorno pnpm no está instalado y, aunque npm (nvm4w) y docker figuran en el PATH, el sandbox los bloquea sin aprobación interactiva: no se pueden correr pnpm/npm audit ni gitleaks en contenedor. node v24.18.0 sí corre, así que la validación estática posible es node --check y JSON.parse; la auditoría de dependencias y el escaneo de secretos quedan para la integración del monorepo.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-01T20:03:49.692Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "obm05n8v",
    "texto": "En este entorno de Windows node --test falla con spawn EPERM; ejecutar directamente el archivo que usa node:test permite correr las pruebas sin proceso hijo.",
    "tipo": "trampa",
@@ -119,6 +189,46 @@
    "at": "2026-12-01T20:03:00.410Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "3bitz9fk",
+   "texto": "E0: la matriz de contraste exige que el anillo de foco dé 3:1 contra fondo, superficie Y relleno del acento; eso deja una ventana angosta: el acento no puede ser claro en modo claro ni oscuro en modo oscuro, y el tema de temporada tampoco puede usar un acento muy brillante en claro (por eso en Black Friday el relleno claro es lima profunda #687300 y la lima ácida va sobre negro).",
+   "tipo": "trampa",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-01T20:01:48.339Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "8easqtr2",
+   "texto": "El lienzo de diseño de Aurora Store en GRYDEX es el proyecto cmx5418f8001fku20w5zzdacg («Aurora Store — Sistema de diseño»), con la paleta propuesta cargada en versión clara y oscura, los 19 colores con nombre y la página «Propuesta de marca» (cmx543phu001kku20fxbfod00): los diseños de componentes y pantallas de E0 van ahí.",
+   "tipo": "dato",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-01T20:01:43.757Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "x5e2dio3",
+   "texto": "E0: la propuesta de marca de Aurora Store es violeta aurora (acento #7140E8 en claro, #D8CCFF en oscuro), neutros fríos, Space Grotesk para títulos/wordmark, Inter para texto y Roboto Mono para códigos; los valores por rol en los dos modos están en design/sistema/marca.md y TASK-6 los baja a tokens tal cual.",
+   "tipo": "decision",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-01T20:01:40.205Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "r70awadi",
+   "texto": "En packages/ui, tsconfig.json usa types: [] para el código de src y Node queda en tsconfig.tooling.json; las pruebas deben importar describe/it/expect desde vitest (ya no hay vitest/globals).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-01T20:00:15.154Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "kc36lclq",
@@ -131,6 +241,16 @@
    "de": "Marcelo"
   },
   {
+   "id": "hw1jf4w4",
+   "texto": "En packages/ui, §6 de la especificación de E0 exige dos controles en las herramientas del paquete: la regla ESLint react/no-danger (guardrail de XSS almacenado en los 37 componentes) y pnpm audit --audit-level=high dentro de verify; además la CSP del script antidestello se resuelve con hash sha256 o nonce, nunca unsafe-inline.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-01T19:51:10.127Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "m9l44vse",
    "texto": "En Windows, manage-package-manager-versions=false evita que pnpm active un lanzador de su versión gestionada con comillas inválidas; Corepack sigue pudiendo utilizar la versión fijada en packageManager.",
    "tipo": "trampa",
@@ -139,6 +259,16 @@
    "at": "2026-12-01T19:49:19.638Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "et3dyq2m",
+   "texto": "En packages/ui el tsconfig declara types vitest/globals pero vitest.config.ts no activa globals: true; al escribir pruebas hay que alinear ambos o importar describe/it/expect desde vitest.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-01T19:45:27.698Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "8gl155rp",
@@ -209,6 +339,56 @@
    "at": "2026-12-01T19:16:06.823Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "nn96m8yr",
+   "texto": "E0: la paleta y la tipografía las propone el equipo y las aprueba la persona (no hay preferencia previa); hay que mostrarle la propuesta sobre el prototipo y el catálogo antes de que los hitos WEB diseñen pantallas sobre ella.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T19:11:07.594Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "mtxz0agk",
+   "texto": "E0: la persona definió que el tema de temporada se prende y se apaga con la tienda andando (sin compilar ni reiniciar, un tema a la vez); E0 entrega el mecanismo y lo escribe en docs/handoff/ui.md, mientras las fechas de campaña quedan en E4 y la pantalla para manejarlo en E10.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T19:11:04.504Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "tycwl6cw",
+   "texto": "E0: la persona definió que el cliente elige modo claro u oscuro con un botón en el encabezado (la elección se recuerda en su dispositivo); por eso cada hito WEB (E2–E10, E17) tiene que diseñar y probar sus pantallas en los dos modos.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T19:11:00.973Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "20ldk7do",
+   "texto": "Aurora Store corre entero en local sin internet: el catálogo de componentes, el prototipo de E0, las tipografías y las imágenes de ejemplo tienen que estar dentro del repositorio, nada servido desde un CDN externo.",
+   "tipo": "dato",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T19:00:02.082Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "adp1wgmk",
+   "texto": "E0 entrega 37 componentes en packages/ui (23 base + 10 de comercio + 4 de layout) y packages/ui vive en el monorepo que crea E1: los dos hitos arrancan a la vez, así que hay que acordar quién crea la estructura de pnpm/Turborepo y cómo se engancha packages/ui a packages/config.",
+   "tipo": "dato",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T19:00:00.555Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "yq67euj8",
