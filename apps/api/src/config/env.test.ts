@@ -73,6 +73,21 @@ describe('configuration', () => {
     expect(validateEnvironment({ ...valid, FRONTEND_URL: 'https://tienda.example.com', COOKIE_DOMAIN: '.example.com' })).toMatchObject({ COOKIE_DOMAIN: '.example.com' });
   });
 
+  it('requires REDIS_URL and rejects one that is not a Redis URL', () => {
+    for (const value of [undefined, '', 'http://localhost:6379', 'localhost:6379']) {
+      expect(() => validateEnvironment({ ...valid, REDIS_URL: value }), String(value)).toThrow('REDIS_URL');
+    }
+    expect(validateEnvironment({ ...valid, REDIS_URL: 'rediss://usuario:clave@redis.example.com:6380/1' }).REDIS_URL).toMatch(/^rediss:/);
+  });
+
+  it('keeps the example values as placeholders that match the documented limits', () => {
+    const example = parse(readFileSync(resolve(__dirname, '../../../../.env.example')));
+    expect(example).toMatchObject({ JWT_ACCESS_TTL: '900', JWT_REFRESH_TTL: '30', LOGIN_FAIL_WINDOW_SECONDS: '900' });
+    expect(example.JWT_SECRET).toContain('ejemplo');
+    expect(example.GOOGLE_CLIENT_SECRET).toContain('ejemplo');
+    expect(example.GOOGLE_CLIENT_ID).toContain('ejemplo');
+  });
+
   it('reports every missing account setting in a single message', () => {
     const base = Object.fromEntries(Object.entries(valid).slice(0, 3));
     let message = '';
