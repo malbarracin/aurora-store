@@ -7,7 +7,7 @@ import { PinoLogger } from 'nestjs-pino';
 import type { ChangePasswordDto, ChangeEmailDto, ProfileDto, UpdateProfileDto } from '@aurora/contracts/accounts';
 import type { Environment } from '../../../config/env';
 import { AccountsDatabase } from '../auth/accounts.database';
-import { createOtp } from '../auth/otp';
+import { createOtp, pendingCredentialTokens } from '../auth/otp';
 import { isWeakPassword } from '../auth/password';
 
 function error(status: number, code: string, message: string): HttpException {
@@ -65,11 +65,14 @@ export class MeService {
   async changePassword(accountId: string, sessionId: string, input: ChangePasswordDto, correlationId: string): Promise<{ ok: true }> {
     if (isWeakPassword(input.newPassword)) throw error(422, 'WEAK_PASSWORD', 'La contraseña es demasiado débil');
     const account = await this.db.account.findUnique({ where: { id: accountId } });
-    if (!account?.isActive || !account.passwordHash || !(await verify(account.passwordHash, input.currentPassword))) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
+    const valid = account?.isActive && account.passwordHash ? await verify(account.passwordHash, input.currentPassword).catch(() => false) : false;
+    if (!valid) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
     const passwordHash = await hash(input.newPassword, { type: argon2id, memoryCost: 65536, timeCost: 3, parallelism: 4 });
     await this.db.$transaction(async (tx) => {
+      const now = new Date();
       await tx.account.update({ where: { id: accountId }, data: { passwordHash } });
-      await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null, NOT: { sessionId } }, data: { revokedAt: new Date() } });
+      await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null, NOT: { sessionId } }, data: { revokedAt: now } });
+      await tx.oneTimeToken.updateMany({ where: pendingCredentialTokens(accountId), data: { usedAt: now } });
     });
     this.logger.info({ accountId, sessionId, correlationId }, 'Contraseña cambiada');
     return { ok: true };
@@ -77,10 +80,10 @@ export class MeService {
 
   async changeEmail(accountId: string, input: ChangeEmailDto, correlationId: string): Promise<{ message: string }> {
     const newEmail = input.newEmail;
-    const existing = await this.db.account.findUnique({ where: { email: newEmail } });
-    if (existing && existing.id !== accountId) throw error(409, 'EMAIL_TAKEN', 'El email ya está registrado');
     const account = await this.db.account.findUnique({ where: { id: accountId } });
     if (!account?.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
+    const existing = await this.db.account.findUnique({ where: { email: newEmail } });
+    if (existing && existing.id !== accountId) throw error(409, 'EMAIL_TAKEN', 'El email ya está registrado');
     const otp = createOtp();
     await this.db.oneTimeToken.create({ data: { accountId, tokenHash: otp.tokenHash, type: 'EMAIL_CHANGE', newEmail, expiresAt: new Date(Date.now() + this.config.get('OTP_VERIFY_TTL_HOURS', { infer: true }) * 3_600_000) } });
     await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId, email: newEmail, token: otp.token, correlationId });
@@ -92,7 +95,7 @@ export class MeService {
     await this.db.$transaction(async (tx) => {
       const account = await tx.account.findUnique({ where: { id: accountId } });
       if (!account?.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
-      await tx.account.update({ where: { id: accountId }, data: { firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, isActive: false } });
+      await tx.account.update({ where: { id: accountId }, data: { firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, googleId: null, isActive: false } });
       const now = new Date();
       await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null }, data: { revokedAt: now } });
       await tx.oneTimeToken.updateMany({ where: { accountId, usedAt: null }, data: { usedAt: now } });

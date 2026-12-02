@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpException, Inject, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { ChangeEmailSchema, ChangePasswordSchema, UpdateProfileSchema } from '@aurora/contracts/accounts';
 import type { z } from 'zod';
@@ -14,6 +15,9 @@ const errorSchema = (...codes: string[]) => ({ type: 'object' as const, required
 const messageSchema = (example: string) => ({ type: 'object' as const, required: ['message'], properties: { message: { type: 'string' as const, example } } });
 const emailProperty = { type: 'string' as const, format: 'email', example: 'cliente@example.com' };
 const profileSchema = { type: 'object' as const, required: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'createdAt'], properties: { id: { type: 'string' as const }, firstName: { type: 'string' as const }, lastName: { type: 'string' as const }, email: emailProperty, isEmailVerified: { type: 'boolean' as const }, createdAt: { type: 'string' as const, format: 'date-time' }, dni: { type: 'string' as const }, phone: { type: 'string' as const }, birthDate: { type: 'string' as const, format: 'date' } } };
+
+/** Mismo límite que login y recuperación: frena la fuerza bruta de la contraseña actual y el envío de correos a terceros. */
+const sensitiveLimit = { default: { limit: 5, ttl: 60_000 } };
 
 function parse<T>(schema: z.ZodType<T>, input: unknown, weakPassword = false): T {
   const result = schema.safeParse(input);
@@ -59,6 +63,8 @@ export class MeController {
 
   @Post('password')
   @HttpCode(200)
+  @Throttle(sensitiveLimit)
+  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
   @ApiOperation({ summary: 'Cambiar contraseña' })
   @ApiBody({ schema: { type: 'object', required: ['currentPassword', 'newPassword'], properties: { currentPassword: { type: 'string', format: 'password' }, newPassword: { type: 'string', minLength: 8, format: 'password' } } } })
   @ApiResponse({ status: 200, description: 'Contraseña actualizada', schema: messageSchema('Contraseña actualizada') })
@@ -71,6 +77,8 @@ export class MeController {
 
   @Post('email')
   @HttpCode(200)
+  @Throttle(sensitiveLimit)
+  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
   @ApiOperation({ summary: 'Solicitar cambio de email' })
   @ApiBody({ schema: { type: 'object', required: ['newEmail'], properties: { newEmail: { type: 'string', format: 'email' } } } })
   @ApiResponse({ status: 200, description: 'Cambio solicitado', schema: messageSchema('Verificá el nuevo email para confirmar el cambio') })

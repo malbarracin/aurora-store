@@ -11,7 +11,7 @@ import Redis from 'ioredis';
 import { PinoLogger } from 'nestjs-pino';
 import type { Environment } from '../../../config/env';
 import { AccountsDatabase } from './accounts.database';
-import { createOtp, hashOtp } from './otp';
+import { createOtp, hashOtp, pendingCredentialTokens } from './otp';
 import { isWeakPassword } from './password';
 import { createPasswordResetToken, hashPasswordResetToken } from './password-reset-token';
 
@@ -131,6 +131,9 @@ export class AuthService implements OnModuleDestroy {
           if (cause instanceof Prisma.PrismaClientKnownRequestError && cause.code === 'P2002') throw error(409, 'EMAIL_TAKEN', 'El email ya está registrado');
           throw cause;
         }
+        // El email es una credencial: al cambiarlo dejan de servir los enlaces enviados al correo anterior y las sesiones abiertas.
+        await tx.oneTimeToken.updateMany({ where: pendingCredentialTokens(found.accountId), data: { usedAt: now } });
+        await tx.refreshToken.updateMany({ where: { accountId: found.accountId, revokedAt: null }, data: { revokedAt: now } });
         return { accountId: found.accountId, emailChange: true };
       }
       await tx.account.update({ where: { id: found.accountId }, data: { isEmailVerified: true } });
@@ -308,6 +311,7 @@ export class AuthService implements OnModuleDestroy {
       if (result.count !== 1) throw error(400, 'TOKEN_EXPIRED', 'El enlace venció o ya fue usado');
       await tx.account.update({ where: { id: found.accountId }, data: { passwordHash } });
       await tx.refreshToken.updateMany({ where: { accountId: found.accountId, revokedAt: null }, data: { revokedAt: now } });
+      await tx.oneTimeToken.updateMany({ where: pendingCredentialTokens(found.accountId), data: { usedAt: now } });
       return found.accountId;
     });
     this.logger.info({ accountId, correlationId }, 'Contraseña restablecida');

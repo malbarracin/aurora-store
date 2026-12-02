@@ -27,4 +27,32 @@ describe('POST /me/email', () => {
     expect(verify.status).toBe(200);
     expect((await h.db.account.findUniqueOrThrow({ where: { id: account.id } })).email).toBe(newEmail);
   });
+
+  it('seguridad: confirmar el cambio de email invalida la recuperación y los otros cambios pendientes y cierra las sesiones', async () => {
+    const { registration, account } = await verifiedAccount(h, 'me-email-otp');
+    const login = await h.post('/auth/login', { email: registration.email, password: registration.password });
+    const cookie = cookiePair(login, 'access_token');
+    expect((await h.post('/auth/forgot-password', { email: registration.email })).status).toBe(200);
+    const request = (newEmail: string) => fetch(`${h.base}/me/email`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ newEmail }) });
+    const confirmedEmail = uniqueEmail('me-email-confirmed');
+    const otherEmail = uniqueEmail('me-email-other');
+    expect((await request(otherEmail)).status).toBe(200);
+    expect((await request(confirmedEmail)).status).toBe(200);
+    const events = await h.events();
+    const tokenFor = (email: string) => events.find((item) => item.event === 'account.email_verification_requested' && item.accountId === account.id && item.email === email)?.token;
+    const reset = events.find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id)?.token;
+    expect(reset).toBeTruthy();
+
+    expect((await h.post('/auth/verify-email', { token: tokenFor(confirmedEmail) })).status).toBe(200);
+    expect(await h.db.oneTimeToken.count({ where: { accountId: account.id, usedAt: null } })).toBe(0);
+    expect(await h.db.refreshToken.count({ where: { accountId: account.id, revokedAt: null } })).toBe(0);
+
+    const resetAttempt = await h.post('/auth/reset-password', { token: reset, newPassword: 'Otra!clave2026-mar' });
+    expect(resetAttempt.status).toBe(400);
+    expect(await resetAttempt.json()).toMatchObject({ code: 'TOKEN_EXPIRED' });
+    const otherAttempt = await h.post('/auth/verify-email', { token: tokenFor(otherEmail) });
+    expect(otherAttempt.status).toBe(400);
+    expect(await otherAttempt.json()).toMatchObject({ code: 'TOKEN_EXPIRED' });
+    expect((await h.db.account.findUniqueOrThrow({ where: { id: account.id } })).email).toBe(confirmedEmail);
+  });
 });

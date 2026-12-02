@@ -23,6 +23,7 @@ describe('DELETE /me', () => {
         postalCode: '1000',
       },
     });
+    await h.db.account.update({ where: { id: account.id }, data: { googleId: `google-${account.id}` } });
     const login = await h.post('/auth/login', { email: registration.email, password: registration.password });
     const cookie = cookiePair(login, 'access_token');
     const removed = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
@@ -30,7 +31,7 @@ describe('DELETE /me', () => {
     expect(isCleared(removed, 'access_token')).toBe(true);
     expect(isCleared(removed, 'refresh_token')).toBe(true);
     const anonymized = await h.db.account.findUniqueOrThrow({ where: { id: account.id } });
-    expect(anonymized).toMatchObject({ firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, isActive: false });
+    expect(anonymized).toMatchObject({ firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, googleId: null, isActive: false });
     expect(await h.db.refreshToken.count({ where: { accountId: account.id, revokedAt: null } })).toBe(0);
     expect(await h.db.address.findUnique({ where: { id: address.id } })).toMatchObject({ id: address.id, accountId: account.id });
 
