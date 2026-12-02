@@ -244,7 +244,21 @@ export class AuthService implements OnModuleDestroy {
       account = await this.db.account.findUnique({ where: { email } });
       if (account) {
         if (!account.isActive || (account.googleId && account.googleId !== profile.id)) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
-        account = await this.db.account.update({ where: { id: account.id }, data: { googleId: profile.id, isEmailVerified: true } });
+        const accountId = account.id;
+        account = await this.db.$transaction(async (tx) => {
+          const now = new Date();
+          if (!account!.isEmailVerified) {
+            const claimed = await tx.account.updateMany({
+              where: { id: accountId, isEmailVerified: false, isActive: true, googleId: null },
+              data: { googleId: profile.id, isEmailVerified: true, passwordHash: null },
+            });
+            if (claimed.count !== 1) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
+            await tx.oneTimeToken.updateMany({ where: { accountId, usedAt: null }, data: { usedAt: now } });
+            await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null }, data: { revokedAt: now } });
+            return tx.account.findUniqueOrThrow({ where: { id: accountId } });
+          }
+          return tx.account.update({ where: { id: accountId }, data: { googleId: profile.id, isEmailVerified: true } });
+        });
       } else {
         const firstName = (profile.name?.givenName ?? profile.displayName?.split(/\s+/)[0] ?? 'Cliente').slice(0, 60);
         const lastName = (profile.name?.familyName ?? profile.displayName?.split(/\s+/).slice(1).join(' ') ?? 'Aurora').slice(0, 60);

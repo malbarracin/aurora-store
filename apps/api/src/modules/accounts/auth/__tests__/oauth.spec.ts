@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness } from './harness';
 import type { Harness } from './session-helpers';
-import { call, ProbeController, setCookie, uniqueEmail } from './session-helpers';
+import { call, ProbeController, registerAccount, setCookie, uniqueEmail } from './session-helpers';
 
 describe('OAuth Google', () => {
   let h: Harness;
@@ -82,6 +82,22 @@ describe('OAuth Google', () => {
     const me = await call(h, 'GET', '/probe/me', { cookie: `access_token=${second.access}` });
     expect(me.status).toBe(200);
     expect(await me.json()).toMatchObject({ id: account.id, email });
+  });
+
+  it('CA-5.3: vincular Google invalida credenciales y enlaces de una cuenta sin verificar', async () => {
+    const { registration, account } = await registerAccount(h, 'google-unverified');
+    await h.db.refreshToken.create({ data: {
+      accountId: account.id, sessionId: `old-${account.id}`, tokenHash: `old-${account.id}`,
+      expiresAt: new Date(Date.now() + 60_000),
+    } });
+    await h.auth.googleLogin({ id: `google-${account.id}`, emails: [{ value: registration.email }], _json: { email_verified: true } }, undefined, 'test');
+    const updated = await h.db.account.findUniqueOrThrow({ where: { id: account.id } });
+    expect(updated.passwordHash).toBeNull();
+    expect(updated.isEmailVerified).toBe(true);
+    expect(await h.db.oneTimeToken.count({ where: { accountId: account.id, usedAt: null } })).toBe(0);
+    expect(await h.db.refreshToken.count({ where: { accountId: account.id, tokenHash: `old-${account.id}`, revokedAt: null } })).toBe(0);
+    const login = await h.post('/auth/login', { email: registration.email, password: registration.password });
+    expect(login.status).toBe(401);
   });
 
   it('OpenAPI documenta las rutas OAuth', () => {

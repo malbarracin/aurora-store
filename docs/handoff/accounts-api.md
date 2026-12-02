@@ -186,7 +186,7 @@ Todos los errores usan el formato estándar de la plataforma:
 
 ## Cómo probar el módulo en local
 
-OAuth requiere `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` y `FRONTEND_URL`. El inicio establece una cookie temporal de estado y el callback rechaza estados ausentes o inválidos; los errores del proveedor redirigen a la tienda con `?error=oauth_failed`. El correo recibido de Google debe estar verificado.
+OAuth requiere `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` y `FRONTEND_URL`. El inicio establece una cookie temporal de estado y el callback rechaza estados ausentes o inválidos; los errores del proveedor redirigen a la tienda con `?error=oauth_failed`. El correo recibido de Google debe estar verificado. Al vincular una cuenta previamente no verificada, se elimina su contraseña y se invalidan sus enlaces y sesiones anteriores en una transacción.
 
 La recuperación publica `account.password_reset_requested` con el token en claro y `correlationId` en la cola `accounts`; PostgreSQL guarda solo su SHA-256. Su vigencia es `OTP_RESET_TTL_HOURS`. El consumo y la revocación de todos los refresh tokens se realizan en una transacción. La publicación en Redis no es atómica con PostgreSQL: ante una falla puede solicitarse otro enlace.
 
