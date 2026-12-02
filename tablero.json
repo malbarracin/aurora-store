@@ -464,7 +464,7 @@
       "budgetTokens": null,
       "spent": {
         "usd": 0,
-        "tokens": 6802503,
+        "tokens": 7621699,
         "runs": {
           "20261202-2a93": {
             "usd": 0,
@@ -474,13 +474,13 @@
               "cursor": 0,
               "codex": 0
             },
-            "tokens": 6802503,
+            "tokens": 7621699,
             "toolTokens": {
               "cursor": 2010812,
-              "codex": 4791691
+              "codex": 5610887
             },
-            "loops": 6,
-            "redoTokens": 3882430,
+            "loops": 7,
+            "redoTokens": 4701626,
             "roles": {
               "analista": {
                 "kiro": {
@@ -519,23 +519,23 @@
               },
               "dev-backend": {
                 "codex": {
-                  "tokens": 357545,
-                  "steps": 4,
-                  "redo": 3
+                  "tokens": 422109,
+                  "steps": 5,
+                  "redo": 4
                 }
               },
               "tester": {
                 "codex": {
-                  "tokens": 469212,
-                  "steps": 5,
-                  "redo": 3
+                  "tokens": 687630,
+                  "steps": 7,
+                  "redo": 5
                 }
               },
               "revisor-codigo": {
                 "codex": {
-                  "tokens": 1171037,
-                  "steps": 5,
-                  "redo": 3
+                  "tokens": 1707251,
+                  "steps": 7,
+                  "redo": 5
                 }
               },
               "plataforma": {
@@ -550,7 +550,11 @@
         }
       },
       "stalled": null,
-      "waiting": null,
+      "waiting": {
+        "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+        "text": "espera una respuesta",
+        "at": "2026-12-02T12:17:50.455Z"
+      },
       "times": {
         "startedAt": "2026-12-02T11:47:23.753Z",
         "releasedAt": null,
@@ -563,7 +567,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T12:16:06.253Z"
+      "updatedAt": "2026-12-02T12:17:50.455Z"
     },
     {
       "id": "P-5",
@@ -1483,6 +1487,15 @@
       "title": "E3 API — Catálogo y búsqueda",
       "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
       "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-02T12:17:50.455Z",
+      "kind": "waiting",
+      "id": "P-4",
+      "title": "E3 API — Catálogo y búsqueda",
+      "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+      "account": "opensoma.app@gmail.com",
+      "text": "espera una respuesta"
     }
   ],
   "deadline": null,
