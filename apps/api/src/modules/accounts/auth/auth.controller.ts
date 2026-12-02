@@ -8,6 +8,7 @@ import type { Environment } from '../../../config/env';
 import { CurrentClient, type ClientPayload } from '../decorators/current-client.decorator';
 import { GuestIdParam } from '../decorators/guest-id.decorator';
 import { SessionGuard } from './guards/session.guard';
+import { OriginGuard } from './guards/origin.guard';
 import { correlationId } from '../../../common/correlation';
 import { AuthService } from './auth.service';
 import { parseLogin, parseRegister, parseResendVerification, parseVerifyEmail } from './dto/auth.dto';
@@ -34,11 +35,12 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
+  @UseGuards(OriginGuard)
   @ApiOperation({ summary: 'Iniciar sesión' })
   @ApiBody({ schema: { type: 'object', required: ['email', 'password'], properties: { email: emailProperty, password: { type: 'string', format: 'password' } } } })
   @ApiResponse({ status: 200, description: 'Perfil y cookies', schema: { type: 'object', required: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'createdAt'], properties: { id: { type: 'string' }, firstName: { type: 'string' }, lastName: { type: 'string' }, email: emailProperty, isEmailVerified: { type: 'boolean' }, createdAt: { type: 'string', format: 'date-time' }, dni: { type: 'string' }, phone: { type: 'string' }, birthDate: { type: 'string', format: 'date' } } } })
   @ApiResponse({ status: 401, description: 'INVALID_CREDENTIALS', schema: errorSchema })
-  @ApiResponse({ status: 403, description: 'EMAIL_NOT_VERIFIED', schema: errorSchema })
+  @ApiResponse({ status: 403, description: 'EMAIL_NOT_VERIFIED or ORIGIN_NOT_ALLOWED', schema: errorSchema })
   @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema })
   @ApiResponse({ status: 429, description: 'ACCOUNT_LOCKED', schema: errorSchema })
   async login(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response, @GuestIdParam() guestId?: string) {

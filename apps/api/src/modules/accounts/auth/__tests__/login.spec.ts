@@ -23,6 +23,20 @@ describe('POST /auth/login', () => {
     expect(JSON.stringify(body)).not.toContain('passwordHash');
   });
 
+  it('seguridad: rechaza login con un Origin no permitido', async () => {
+    const { registration } = await verifiedAccount(h, 'login-origin');
+    const response = await h.post('/auth/login', {
+      email: registration.email,
+      password: registration.password,
+    }, { origin: 'https://malicioso.example' });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: 'ORIGIN_NOT_ALLOWED',
+      correlationId: 'test',
+    });
+  });
+
   it('CA-3.1: establece access_token (15 min) y refresh_token (30 días) httpOnly, Secure y SameSite=Lax', async () => {
     const { registration } = await verifiedAccount(h, 'login-cookies');
     const response = await login(registration.email, registration.password);
