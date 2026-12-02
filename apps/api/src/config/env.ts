@@ -7,6 +7,9 @@ const schema = z.object({
   CORS_ORIGINS: z.string().min(1),
   THROTTLE_TTL: z.coerce.number().int().positive().default(60),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+  MEILISEARCH_HOST: z.url(),
+  MEILISEARCH_API_KEY: z.string().min(1),
+  INTERNAL_API_SECRET: z.string().min(1),
 });
 
 export type Environment = z.infer<typeof schema>;

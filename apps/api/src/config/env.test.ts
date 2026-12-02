@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { validateEnvironment } from './env';
 
-const valid = { DATABASE_URL: 'postgresql://user:password@localhost/db', REDIS_URL: 'redis://localhost:6379', CORS_ORIGINS: 'http://localhost:3000' };
+const valid = {
+  DATABASE_URL: 'postgresql://user:password@localhost/db',
+  REDIS_URL: 'redis://localhost:6379',
+  CORS_ORIGINS: 'http://localhost:3000',
+  MEILISEARCH_HOST: 'http://localhost:7700',
+  MEILISEARCH_API_KEY: 'masterKey',
+  INTERNAL_API_SECRET: 'changeme-internal-secret',
+};
 
 describe('configuration', () => {
   it('CA-9.3 identifies a missing DATABASE_URL', () => {
