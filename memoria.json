@@ -1,6 +1,26 @@
 {
  "items": [
   {
+   "id": "rvu36r4z",
+   "texto": "En packages/ui, preview de Storybook ya importa src/storybook.css (Tailwind + tokens): FilterChip/Button/Card miden 44 px y el anillo --c-ring se ve al tabular en el iframe; ya no hace falta compileWithTokens solo para medir en Storybook.",
+   "tipo": "dato",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T04:26:03.097Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "a6j78niz",
+   "texto": "FilterChip: en React 19 hay que Omit<'onToggle'> de ButtonHTMLAttributes porque el DOM ya tipa onToggle como ToggleEvent; si no, el callback (selected: boolean) choca con ToggleEvent.",
+   "tipo": "trampa",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T04:16:49.559Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "09kbt8kf",
    "texto": "En la cobertura de borrado de cuenta, las direcciones asociadas pueden comprobarse con Prisma local y deben sobrevivir a la anonimización; la entidad Pedidos pertenece a E7 API y no existe en E2/TASK-16.",
    "tipo": "dato",
@@ -31,6 +51,26 @@
    "de": "Marcelo"
   },
   {
+   "id": "qe9ti8dk",
+   "texto": "En packages/ui, Storybook debe levantarse desde esta copia (pnpm run storybook en packages/ui); si el puerto 6006 ya responde, comprobar index.json: otra instancia puede servir historias de otra tarea y no las de Base/Button|Link|Input|Textarea.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T02:53:12.236Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "5ysbz6iy",
+   "texto": "Para medir áreas táctiles y estados visuales de packages/ui en Storybook hay que aplicar tokens+Tailwind (hoy preview.ts no los importa): sin eso los controles miden ~13 px; con CSS compilado vía compileWithTokens las cajas de Select/Checkbox/Radio/Switch llegan a 44 px.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T02:46:12.922Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "yb59ohqr",
    "texto": "Para probar E2 TASK-14: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/login.spec.ts src/modules/accounts/auth/__tests__/refresh.spec.ts src/modules/accounts/auth/__tests__/guest.spec.ts — 53 pruebas pasan con PostgreSQL y Redis reales.",
    "tipo": "comando",
@@ -39,6 +79,36 @@
    "at": "2026-12-02T02:40:32.201Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "pdia8baj",
+   "texto": "En Windows, Vitest 4 con React 19 y jsdom quedó estable usando pool: \"threads\" y maxWorkers: 1 en packages/ui/vitest.config.ts.",
+   "tipo": "trampa",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T02:39:48.447Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "0hqw5dd0",
+   "texto": "Link (@aurora/ui/link) no valida el esquema de href; la especificación §6 exige bloquear javascript:/data://host en banner, anuncio y categoría (y HTTP(S) en externos del pie). Quien implemente esos componentes tiene que validar antes de pasar href a Link.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T02:25:42.152Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "sr1r5ix7",
+   "texto": "En packages/ui, pnpm audit --audit-level=high pasa con 4 moderate solo en tooling (vite 6.4.4 GHSA-8g5g-mxqh-grgj; minimatch/glob vía Storybook); no hay dependencias de producción. Storybook queda en 127.0.0.1:6006, lo que mitiga la exposición de server.fs.deny de Vite.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T02:25:42.004Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "3qkx29ia",
@@ -51,6 +121,56 @@
    "de": "Marcelo"
   },
   {
+   "id": "dn7xqq6w",
+   "texto": "Link (B2) en la especificación E0 es ○ (servidor): no lleva \"use client\"; el deshabilitado se logra omitiendo href (y CSS), no con onClick de cliente.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T02:08:38.932Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "o4vr8wp2",
+   "texto": "En el prototipo GRYDEX, Court Classic (Inicio) y la 3.ª foto de la galería (Ficha) ya usan Unsplash photo-1595950653106, alineado con zapatilla-court.jpg y LICENCIAS.md; los alerts de estados van solo con descriptionKey (sin titleKey).",
+   "tipo": "dato",
+   "rol": "revisor-ux",
+   "run": null,
+   "at": "2026-12-02T02:00:16.794Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "t8sflb13",
+   "texto": "Quien consuma el banner de temporada (`useSeasonTheme` de @aurora/ui/season-theme-provider) tiene que pintar `banner.text` solo como texto (JSX/textContent, nunca dangerouslySetInnerHTML) y usar `banner.href` solo si pasó validateSeasonTheme/validateSeasonThemeClient; el proveedor ya valida lo que entra, pero la regla de pintado todavía no está escrita en docs/handoff/ui.md.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T01:57:34.995Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "t6egfcyk",
+   "texto": "En GRYDEX, al sumar secciones con add_section los button/heading nacen con #00D4FF, #7B2FFF y a veces rgba en subtitleColor/accentColor/color2: hay que forzar brand:primary / brand:muted / brand:text en color, color2, accentColor y subtitleColor antes de entregar.",
+   "tipo": "trampa",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T01:55:00.966Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "dtv5dlv6",
+   "texto": "TASK-8 (modo + temporada): SeasonThemeProvider.refresh usa contador de generación; una respuesta tardía no puede reactivar el tema tras un refresh más nuevo o un unmount. Revisor: sin cambios obligatorios.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T01:51:32.535Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "upz424uo",
    "texto": "apps/api/openapi.json está versionado y no se regenera con las pruebas: al agregar rutas hay que correr `pnpm --filter @aurora/api build` + `node scripts/generate-openapi.cjs` (con PostgreSQL y Redis arriba) y guardar el archivo, o queda solo con las rutas viejas.",
    "tipo": "trampa",
@@ -59,6 +179,16 @@
    "at": "2026-12-02T01:49:30.045Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "mkzzzh43",
+   "texto": "En el prototipo GRYDEX, Court Classic (Inicio) y la 3ª foto de la galería (Ficha) usan Unsplash photo-1460353581641, que no coincide con zapatilla-court.jpg / LICENCIAS.md (photo-1595950653106): al revisar o implementar hay que alinear URL, JPG local y tabla de licencias.",
+   "tipo": "trampa",
+   "rol": "revisor-ux",
+   "run": null,
+   "at": "2026-12-02T01:48:50.514Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "hrl5t10l",
@@ -71,6 +201,46 @@
    "de": "Marcelo"
   },
   {
+   "id": "edv5q07g",
+   "texto": "SeasonThemeProvider.refresh usa un contador de generación para ignorar respuestas fuera de orden cuando hay consultas en paralelo (poll/pathname/refresh manual).",
+   "tipo": "dato",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T01:43:24.161Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "rl6h0acp",
+   "texto": "E0: prototipo de aprobación en GRYDEX — páginas Prototipo · Inicio (cmx5ghny3002nkue04wgd9utq) y Prototipo · Ficha (cmx5ghe3r002lkue0f8e2z0dp); diseño, recorridos y textos en design/sistema/prototipo/; imágenes locales con LICENCIAS.md en prototipo/assets/. El HTML offline file:// lo genera frontend desde packages/ui.",
+   "tipo": "dato",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T01:43:12.929Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "juzery15",
+   "texto": "En componentes de @aurora/ui las utilidades de fondo/borde mutuamente excluyentes (idle vs invalid vs disabled) no se pueden acumular en className: en Tailwind 4 gana el orden del CSS generado, no el de la lista; hay que elegir un solo juego de clases por estado.",
+   "tipo": "trampa",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T01:40:53.826Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "5gy8n7zz",
+   "texto": "En packages/ui, Vitest tiene que forzar env.NODE_ENV=test: si el shell trae NODE_ENV=production, React 19 exporta act=undefined y @testing-library/react falla con «React.act is not a function».",
+   "tipo": "trampa",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T01:40:52.946Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "sn50kwq9",
    "texto": "En esta copia la ejecución de Vitest falla porque no están instaladas las dependencias; el entorno disponible usa Node 22 y pnpm 10, diferentes de los requeridos.",
    "tipo": "trampa",
@@ -81,6 +251,26 @@
    "de": "Marcelo"
   },
   {
+   "id": "glz02f2b",
+   "texto": "Modo y temporada en @aurora/ui: theme-script (THEME_SCRIPT + THEME_SCRIPT_SHA256), use-theme-mode, season-theme-provider (initialState + pathname + poll), themes/registry (SEASON_THEME_IDS). tokens.css ya importa black-friday.css. Vitest necesita NODE_ENV=development en vitest.config para que React.act exista con Testing Library.",
+   "tipo": "dato",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T01:33:17.442Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "hbmknckm",
+   "texto": "[dato] Tras el conflicto de integración en design/sistema/README.md, §§1 y 3 quedan con tokens.md/contraste.md hechos, los 37 componentes (comercio/layout) listos y solo prototipo/ pendiente; las 5 páginas Comercio/Layout corregidas siguen con brand:primary/brand:text (cero #00D4FF/#ffffff en get_design). (revisor-ux)",
+   "tipo": "dato",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T01:32:38.167Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "b6bdns5v",
    "texto": "El registro confirma PostgreSQL antes de publicar en BullMQ; si Redis falla en esa ventana hay que reconciliar account.registered y permitir reenvío de verificación.",
    "tipo": "trampa",
@@ -89,6 +279,56 @@
    "at": "2026-12-02T01:27:06.665Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "ll5i8phx",
+   "texto": "En las fichas Comercio/Layout del lienzo Aurora Store (proyecto cmx5418f8001fku20w5zzdacg), tras la corrección, los action.button y content.heading de Opciones/Galería/Mini-carrito/Encabezado/Pie usan brand:primary y brand:text (cero #00D4FF y cero #ffffff en get_design).",
+   "tipo": "dato",
+   "rol": "revisor-ux",
+   "run": null,
+   "at": "2026-12-02T01:23:44.485Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "o1idgh35",
+   "texto": "En las fichas Comercio/Layout del lienzo Aurora Store, los action.button y content.heading ya usan brand:primary / brand:text (sin #00D4FF ni #ffffff); al armar o revisar get_design hay que barrer toda prop cuyo nombre contenga color (color, accentColor, subtitleColor, color2).",
+   "tipo": "dato",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T01:19:20.298Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "rzdcdaq6",
+   "texto": "packages/ui exporta @aurora/ui/season-theme-server con validateSeasonTheme (lista cerrada en un Set) y la validación de href interno: quien integre el tema de temporada (proveedor de tema de E0, campañas de E4, pantalla de E10) tiene que pasar la respuesta de la API por ese validador y nunca confiar en ella directa; además banner.text se muestra con textContent/JSX y banner.href solo si pasó safeInternalHref, que corta el redirect abierto (//host, /\\host, %2f%2f).",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T01:16:06.101Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "7jkf437a",
+   "texto": "Tras integrar tokens con season-theme-server, `pnpm --filter @aurora/ui test` corre vitest (37) y test:season (7); el verify completo del paquete incluye check:tokens, check:contrast:verify y check:brand-swap.",
+   "tipo": "comando",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T01:12:14.430Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "2ck16ovu",
+   "texto": "En las fichas Comercio/Layout de GRYDEX (proyecto cmx5418f8001fku20w5zzdacg), varios action.button de K4, K5, K9, L2 y L4 quedaron con color #00D4FF: hay que forzar brand:primary o color:Acento y revisar get_design (no solo la captura).",
+   "tipo": "trampa",
+   "rol": "revisor-ux",
+   "run": null,
+   "at": "2026-12-02T01:12:13.567Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "cfsida79",
@@ -121,6 +361,26 @@
    "de": "Marcelo"
   },
   {
+   "id": "u4aq8ucc",
+   "texto": "En packages/ui, safeInternalHref no puede usar /[\\u0000-\\u0020]/ en el regex: eslint no-control-regex lo rechaza; validar esos códigos con charCodeAt (hasUnsafeHrefChars) y dejar el %encoded en el regex.",
+   "tipo": "trampa",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T01:05:20.295Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "q1xw99dk",
+   "texto": "E0: los 10 de comercio y los 4 de layout están en GRYDEX (proyecto cmx5418f8001fku20w5zzdacg) en ocho páginas «Comercio · …» / «Layout · …» y documentados en design/sistema/componentes.md §9–§12, con recorridos de teclado en §8.",
+   "tipo": "dato",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T01:05:17.945Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "gwxuoh6r",
    "texto": "En esta máquina los puertos 5432 y 6379 están ocupados por grydex_postgres y grydex_redis, por lo que Compose no pudo iniciar PostgreSQL y Redis con los puertos predeterminados.",
    "tipo": "trampa",
@@ -131,6 +391,36 @@
    "de": "Marcelo"
   },
   {
+   "id": "oqai1ww6",
+   "texto": "packages/ui no trae ningún origen externo (tipografías .woff2 locales, sin Google Fonts ni CDN, sin @import remoto), así que las webs de Aurora Store pueden servirse con CSP font-src 'self' y style-src 'self'; cada tarea que agregue un asset al paquete tiene que mantener eso.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T01:00:05.640Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "gxrwwvdi",
+   "texto": "El tema de temporada se prende solo con el atributo data-season en &lt;html&gt; sobre un CSS estático (themes/&lt;id&gt;.css ya importado): quien lo maneje (E0 frontend, E4, E10) tiene que validar el id contra la lista cerrada de themes/*.css y escribirlo con setAttribute, nunca inyectando HTML ni un &lt;style&gt; con el valor que venga de la API.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T01:00:03.698Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "ko37i0c9",
+   "texto": "En B1 Button y B11 FilterChip el estado error no aplica: un botón no se valida y si falla un filtro el aviso lo da el listado; la variante danger del botón no es un estado de error (tarjeta Estados del lienzo y componentes.md).",
+   "tipo": "dato",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T00:54:46.117Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "hqld8k46",
    "texto": "E2 API: 7 tareas creadas (TASK-20 a TASK-27) — plataforma (vars de entorno), 5 de dev-backend (contratos+migración TASK-21, registro/verificación TASK-22, login/refresh/invitado TASK-23, OAuth/recuperación TASK-24, perfil/direcciones/preferencias TASK-25), calidad-sonar (TASK-26) y documentador (TASK-27); no hay tareas de diseñador-ux ni dev-frontend porque el ítem no incluye pantallas.",
    "tipo": "dato",
@@ -139,6 +429,26 @@
    "at": "2026-12-02T00:54:17.385Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "uxf0d352",
+   "texto": "En packages/ui, `pnpm run test` (Vitest 37/37) y el verify completo pasan fuera del sandbox; el EPERM de esbuild al spawn solo aparece en entornos restringidos.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T00:53:59.947Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "nrkgb6qp",
+   "texto": "En las fichas Base de GRYDEX, Button (B1) y FilterChip (B11) documentan error como no aplicable (motivo en la tarjeta Estados); al revisar hay que alinear componentes.md y la nota de sección si dicen «los seis estados».",
+   "tipo": "trampa",
+   "rol": "revisor-ux",
+   "run": null,
+   "at": "2026-12-02T00:51:30.688Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "mmz6hxom",
@@ -159,6 +469,16 @@
    "at": "2026-12-02T00:47:27.233Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "a67rkqg5",
+   "texto": "Los tokens de E0 se verifican con `pnpm --filter @aurora/ui verify` (lint, typecheck, check:tokens, check:contrast --check, check:brand-swap, test, audit). Para regenerar la documentación: `generate:tokens-md` escribe design/sistema/tokens.md y `check:contrast` escribe contraste.md.",
+   "tipo": "comando",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T00:45:51.614Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "ui8vkxpa",
@@ -189,6 +509,16 @@
    "at": "2026-12-02T00:45:30.044Z",
    "veces": 1,
    "de": "Marcelo"
+  },
+  {
+   "id": "51ot2do5",
+   "texto": "E0: los 23 componentes base están diseñados en GRYDEX (proyecto cmx5418f8001fku20w5zzdacg) en siete páginas «Base · …» y documentados en design/sistema/componentes.md con estados aplicables, motivos de los no aplicables, a11y y textos.",
+   "tipo": "dato",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T00:44:32.579Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "e9e306e2",
