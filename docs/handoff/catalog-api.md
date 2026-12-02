@@ -96,7 +96,9 @@ apps/api/src/modules/catalog/
 
 **Listo — stock interno:** `StockService` + `InternalStockController` (`POST /internal/stock/reserve|confirm|release`) con `SELECT FOR UPDATE`, TTL 15 min y eventos `stock.changed` / `stock.back_in_stock`. `expirePendingReservations()` listo para el worker.
 
-**Pendiente en tareas siguientes:** admin variantes/ajustes de stock, workers BullMQ y semilla.
+**Listo — admin variantes/stock:** `AdminVariantsController` + métodos en `AdminCatalogService` (SKU único, ajustes con `SELECT FOR UPDATE`, delete con limpieza de ajustes/reservas).
+
+**Pendiente en tareas siguientes:** workers BullMQ y semilla.
 
 ### PricingClient (E4)
 
@@ -159,14 +161,15 @@ PATCH  /admin/products/:id/archive       ✅
 POST   /admin/products/:id/photos        ✅ (multipart/form-data, campo: file → MinIO)
 PATCH  /admin/products/:id/photos/order  ✅
 DELETE /admin/products/:id/photos/:photoId ✅
-POST   /admin/products/:id/variants
-PATCH  /admin/variants/:id
-DELETE /admin/variants/:id
-POST   /admin/variants/:id/stock-adjustments
+POST   /admin/products/:id/variants      ✅
+PATCH  /admin/variants/:id               ✅
+DELETE /admin/variants/:id               ✅
+POST   /admin/variants/:id/stock-adjustments ✅
 ```
 
 Al publicar/archivar: se encolan `catalog.index` y `catalog.event` (`product.updated`).
 Sin variantes no se puede publicar (422). Fotos: magic bytes jpeg/png/webp (no se confía en el Content-Type del cliente), máx. 5 MB, EXIF/metadatos strippeados antes de MinIO, `alt` ≤ 200, clave `products/<product_id>/<uuid>.<ext>`.
+Variantes: SKU único global (422 `"SKU duplicado"`); `PATCH` encola `product.updated` + `catalog.index`. Ajustes de stock: `delta ≠ 0`, `reason` obligatorio (1–200), `stock_on_hand` no puede quedar negativo ni por debajo de `stock_reserved` (bloqueo `SELECT FOR UPDATE`); registra `StockAdjustment`; encola `catalog.index` + `stock.changed`; si el disponible pasa de 0 a >0 también `stock.back_in_stock`.
 
 ### Interna (header `X-Internal-Token`)
 
@@ -436,7 +439,60 @@ curl -X POST http://localhost:4000/admin/collections \
 
 **Response 201:** colección con `active: true` por defecto.
 
+### POST /admin/products/:id/variants
+
+```bash
+curl -X POST http://localhost:4000/admin/products/<product-id>/variants \
+  -H 'Content-Type: application/json' \
+  -b 'access_token=<jwt-admin>' \
+  -d '{"sku":"ZAP-NEG-38","color":"negro","size":"38"}'
+```
+
+**Response 201:**
+```json
+{
+  "id": "v1...",
+  "sku": "ZAP-NEG-38",
+  "color": "negro",
+  "size": "38",
+  "stock_on_hand": 0,
+  "stock_reserved": 0,
+  "stock_available": 0,
+  "in_stock": false,
+  "low_stock": false
+}
+```
+
+SKU duplicado → 422 `"SKU duplicado"` (también ante carrera P2002). Jobs `catalog.index` + `catalog.event` (`product.updated`) encolados.
+
+### PATCH /admin/variants/:id
+
+```bash
+curl -X PATCH http://localhost:4000/admin/variants/<variant-id> \
+  -H 'Content-Type: application/json' \
+  -b 'access_token=<jwt-admin>' \
+  -d '{"color":"blanco","size":"39"}'
+```
+
+**Response 200:** variante actualizada; jobs `catalog.index` + `catalog.event` (`product.updated`) encolados.
+
+### DELETE /admin/variants/:id
+
+```bash
+curl -X DELETE http://localhost:4000/admin/variants/<variant-id> \
+  -b 'access_token=<jwt-admin>'
+```
+
+**Response 204.** Borra en transacción los `StockAdjustment` y las reservas no `pending`, luego la variante; encola `catalog.index` + `catalog.event` (`product.updated`). Si hay reservas `pending` → 422 `"No se puede eliminar la variante: tiene reservas pendientes"`.
+
 ### POST /admin/variants/:id/stock-adjustments
+
+```bash
+curl -X POST http://localhost:4000/admin/variants/<variant-id>/stock-adjustments \
+  -H 'Content-Type: application/json' \
+  -b 'access_token=<jwt-admin>' \
+  -d '{"delta":-2,"reason":"merma por revisión de inventario físico"}'
+```
 
 **Request:**
 ```json
@@ -457,6 +513,8 @@ curl -X POST http://localhost:4000/admin/collections \
   "created_at": "2026-01-01T10:00:00Z"
 }
 ```
+
+Stock resultante negativo → 422 `"El stock resultante no puede ser negativo"`. Sin `reason` → 422 `"El motivo es obligatorio"`.
 
 ---
 
@@ -509,4 +567,4 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 
 - Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice y el worker de indexación).
 - Cache de `price_final` si E4 está lento (el cliente ya hace batch por página vía `product_ids`).
-- Admin (variantes/ajustes si faltan), workers BullMQ (`catalog.expire-reservations` llama a `StockService.expirePendingReservations`) y semilla de 60 productos.
+- Workers BullMQ (`catalog.expire-reservations` llama a `StockService.expirePendingReservations`) y semilla de 60 productos.

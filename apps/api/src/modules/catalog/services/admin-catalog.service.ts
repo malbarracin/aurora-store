@@ -15,8 +15,9 @@ import type {
   ProductPhoto as ProductPhotoContract,
   ProductStatus as ProductStatusContract,
   ProductVariant as ProductVariantContract,
+  StockAdjustmentResult,
 } from '@aurora/contracts/catalog';
-import { Prisma, ProductStatus } from '@prisma/client';
+import { Prisma, ProductStatus, ReservationStatus } from '@prisma/client';
 import type { Queue } from 'bullmq';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CATALOG_JOBS, CATALOG_QUEUE } from '../catalog.constants';
@@ -24,10 +25,13 @@ import type { AdminProductQueryDto } from '../dto/admin-product-query.dto';
 import type { CreateCategoryDto } from '../dto/create-category.dto';
 import type { CreateCollectionDto } from '../dto/create-collection.dto';
 import type { CreateProductDto } from '../dto/create-product.dto';
+import type { CreateVariantDto } from '../dto/create-variant.dto';
 import type { PhotosOrderDto } from '../dto/photos-order.dto';
+import type { StockAdjustmentDto } from '../dto/stock-adjustment.dto';
 import type { UpdateCategoryDto } from '../dto/update-category.dto';
 import type { UpdateCollectionDto } from '../dto/update-collection.dto';
 import type { UpdateProductDto } from '../dto/update-product.dto';
+import type { UpdateVariantDto } from '../dto/update-variant.dto';
 import {
   ALLOWED_PHOTO_MIME,
   detectImageMime,
@@ -408,6 +412,230 @@ export class AdminCatalogService {
         product_id_collection_id: { product_id: productId, collection_id: collectionId },
       },
     });
+  }
+
+  async createVariant(productId: string, dto: CreateVariantDto): Promise<ProductVariantContract> {
+    const product = await this.findProductOrThrow(productId);
+    const sku = dto.sku.trim();
+    await this.ensureUniqueSku(sku);
+
+    const variant = await this.prisma.variant
+      .create({
+        data: {
+          product_id: productId,
+          sku,
+          color: dto.color?.trim() ?? null,
+          size: dto.size?.trim() ?? null,
+          stock_on_hand: 0,
+          stock_reserved: 0,
+        },
+      })
+      .catch((error: unknown) => this.rethrowDuplicateSku(error));
+
+    await this.enqueueProductUpdated(product.id, product.status);
+    return this.toVariant(variant);
+  }
+
+  async updateVariant(variantId: string, dto: UpdateVariantDto): Promise<ProductVariantContract> {
+    const existing = await this.findVariantOrThrow(variantId);
+    if (dto.sku !== undefined) {
+      await this.ensureUniqueSku(dto.sku.trim(), variantId);
+    }
+
+    const variant = await this.prisma.variant
+      .update({
+        where: { id: variantId },
+        data: {
+          ...(dto.sku !== undefined ? { sku: dto.sku.trim() } : {}),
+          ...(dto.color !== undefined ? { color: dto.color.trim() } : {}),
+          ...(dto.size !== undefined ? { size: dto.size.trim() } : {}),
+        },
+      })
+      .catch((error: unknown) => this.rethrowDuplicateSku(error));
+
+    const product = await this.prisma.product.findUniqueOrThrow({
+      where: { id: existing.product_id },
+      select: { id: true, status: true },
+    });
+    await this.enqueueProductUpdated(product.id, product.status);
+
+    return this.toVariant(variant);
+  }
+
+  async deleteVariant(variantId: string): Promise<void> {
+    const existing = await this.findVariantOrThrow(variantId);
+
+    await this.prisma.$transaction(async (tx) => {
+      const pendingCount = await tx.stockReservation.count({
+        where: { variant_id: variantId, status: ReservationStatus.pending },
+      });
+      if (pendingCount > 0) {
+        throw new UnprocessableEntityException({
+          message: 'No se puede eliminar la variante: tiene reservas pendientes',
+          details: {
+            variant_id: ['No se puede eliminar la variante: tiene reservas pendientes'],
+          },
+        });
+      }
+
+      await tx.stockAdjustment.deleteMany({ where: { variant_id: variantId } });
+      await tx.stockReservation.deleteMany({ where: { variant_id: variantId } });
+      await tx.variant.delete({ where: { id: variantId } });
+    });
+
+    const product = await this.prisma.product.findUniqueOrThrow({
+      where: { id: existing.product_id },
+      select: { id: true, status: true },
+    });
+    await this.enqueueProductUpdated(product.id, product.status);
+  }
+
+  async adjustStock(
+    variantId: string,
+    dto: StockAdjustmentDto,
+    createdBy: string,
+  ): Promise<StockAdjustmentResult> {
+    const reason = dto.reason.trim();
+    if (!reason) {
+      throw new UnprocessableEntityException({
+        message: 'El motivo es obligatorio',
+        details: { reason: ['El motivo es obligatorio'] },
+      });
+    }
+    if (dto.delta === 0) {
+      throw new UnprocessableEntityException({
+        message: 'Datos inválidos',
+        details: { delta: ['delta no puede ser 0'] },
+      });
+    }
+
+    type LockedVariant = {
+      id: string;
+      product_id: string;
+      stock_on_hand: number;
+      stock_reserved: number;
+    };
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<LockedVariant[]>`
+        SELECT id, product_id, stock_on_hand, stock_reserved
+        FROM "Variant"
+        WHERE id = ${variantId}
+        FOR UPDATE
+      `;
+      const locked = rows[0];
+      if (!locked) {
+        throw new NotFoundException('Variante no encontrada');
+      }
+
+      const onHandBefore = Number(locked.stock_on_hand);
+      const reserved = Number(locked.stock_reserved);
+      const availableBefore = onHandBefore - reserved;
+      const onHandAfter = onHandBefore + dto.delta;
+
+      if (onHandAfter < 0) {
+        throw new UnprocessableEntityException({
+          message: 'El stock resultante no puede ser negativo',
+          details: { delta: ['El stock resultante no puede ser negativo'] },
+        });
+      }
+      if (onHandAfter < reserved) {
+        throw new UnprocessableEntityException({
+          message: 'El stock resultante no puede ser negativo',
+          details: { delta: ['El stock resultante no puede ser menor que el reservado'] },
+        });
+      }
+
+      const updated = await tx.variant.update({
+        where: { id: locked.id },
+        data: { stock_on_hand: onHandAfter },
+      });
+
+      const adjustment = await tx.stockAdjustment.create({
+        data: {
+          variant_id: locked.id,
+          product_id: locked.product_id,
+          delta: dto.delta,
+          reason,
+          created_by: createdBy,
+        },
+      });
+
+      const availableAfter = updated.stock_on_hand - updated.stock_reserved;
+      return {
+        adjustment,
+        productId: locked.product_id,
+        variantId: locked.id,
+        availableBefore,
+        availableAfter,
+        stockOnHand: updated.stock_on_hand,
+      };
+    });
+
+    const updatedAt = new Date().toISOString();
+    await this.catalogQueue.add(CATALOG_JOBS.INDEX, { product_id: result.productId });
+    await this.catalogQueue.add(CATALOG_JOBS.EVENT, {
+      event: 'stock.changed',
+      variant_id: result.variantId,
+      product_id: result.productId,
+      stock_available: result.availableAfter,
+      updated_at: updatedAt,
+    });
+    if (result.availableBefore === 0 && result.availableAfter > 0) {
+      await this.catalogQueue.add(CATALOG_JOBS.EVENT, {
+        event: 'stock.back_in_stock',
+        variant_id: result.variantId,
+        product_id: result.productId,
+        updated_at: updatedAt,
+      });
+    }
+
+    this.logger.log({
+      msg: 'Stock adjusted',
+      variant_id: result.variantId,
+      delta: dto.delta,
+      reason,
+    });
+
+    return {
+      adjustment_id: result.adjustment.id,
+      variant_id: result.variantId,
+      delta: dto.delta,
+      reason,
+      stock_on_hand: result.stockOnHand,
+      created_at: result.adjustment.created_at.toISOString(),
+    };
+  }
+
+  private async findVariantOrThrow(id: string) {
+    const variant = await this.prisma.variant.findUnique({ where: { id } });
+    if (!variant) {
+      throw new NotFoundException('Variante no encontrada');
+    }
+    return variant;
+  }
+
+  private async ensureUniqueSku(sku: string, excludeId?: string): Promise<void> {
+    const existing = await this.prisma.variant.findUnique({ where: { sku } });
+    if (existing && existing.id !== excludeId) {
+      throw new UnprocessableEntityException({
+        message: 'SKU duplicado',
+        details: { sku: ['SKU duplicado'] },
+      });
+    }
+  }
+
+  private rethrowDuplicateSku(error: unknown): never {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new UnprocessableEntityException({
+        message: 'SKU duplicado',
+        details: { sku: ['SKU duplicado'] },
+      });
+    }
+    throw error;
   }
 
   private async enqueueProductUpdated(productId: string, status: string): Promise<void> {
