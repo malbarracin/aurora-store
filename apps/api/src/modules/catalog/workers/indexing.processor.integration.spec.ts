@@ -151,4 +151,24 @@ describe('IndexingProcessor Meilisearch integration', () => {
       cause: { code: 'document_not_found' },
     });
   });
+
+  it('CA-10.3 double catalog.index upsert keeps a single document by id', async () => {
+    await prisma.product.update({
+      where: { id: productId },
+      data: { status: ProductStatus.published, name: 'Zapatilla Running Negra v1' },
+    });
+    await processor.process(indexJob(productId));
+
+    await prisma.product.update({
+      where: { id: productId },
+      data: { name: 'Zapatilla Running Negra v2' },
+    });
+    await processor.process(indexJob(productId));
+
+    const client = new Meilisearch({ host: meiliHost, apiKey: 'masterKey' });
+    const stats = await client.index(PRODUCTS_INDEX).getStats();
+    expect(stats.numberOfDocuments).toBe(1);
+    const doc = await client.index<ProductSearchDocument>(PRODUCTS_INDEX).getDocument(productId);
+    expect(doc.name).toBe('Zapatilla Running Negra v2');
+  });
 });

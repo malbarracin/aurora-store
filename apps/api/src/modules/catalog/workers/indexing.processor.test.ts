@@ -216,6 +216,61 @@ describe('IndexingProcessor / EventsProcessor / ExpirationProcessor (unit)', () 
       processor.process(jobStub(CATALOG_JOBS.INDEX, {} as CatalogIndexJobData)),
     ).rejects.toBeInstanceOf(UnrecoverableError);
   });
+
+  it('CA-10.2 deletes draft or missing product from index (not published)', async () => {
+    const draft = buildIndexing({
+      product: {
+        id: 'prod-draft',
+        status: 'draft',
+        category: { slug: 'mujer', name: 'Mujer' },
+        photos: [],
+        variants: [],
+      },
+    });
+    await draft.processor.process(jobStub(CATALOG_JOBS.INDEX, { product_id: 'prod-draft' }));
+    expect(draft.deleteDocument).toHaveBeenCalledWith('prod-draft');
+    expect(draft.addDocuments).not.toHaveBeenCalled();
+
+    const missing = buildIndexing({ product: null });
+    await missing.processor.process(jobStub(CATALOG_JOBS.INDEX, { product_id: 'gone' }));
+    expect(missing.deleteDocument).toHaveBeenCalledWith('gone');
+    expect(missing.addDocuments).not.toHaveBeenCalled();
+  });
+
+  it('CA-10.3 re-index same product_id upserts once per success (no duplicate docs)', async () => {
+    const { processor, addDocuments: addDocs } = buildIndexing();
+    await processor.process(jobStub(CATALOG_JOBS.INDEX, { product_id: 'prod-1' }));
+    await processor.process(jobStub(CATALOG_JOBS.INDEX, { product_id: 'prod-1' }));
+    expect(addDocs).toHaveBeenCalledTimes(2);
+    for (const call of addDocs.mock.calls) {
+      const docs = call[0] as Array<{ id: string }>;
+      expect(docs).toHaveLength(1);
+      expect(docs[0]?.id).toBe('prod-1');
+    }
+  });
+
+  it('rejects unknown catalog job name as UnrecoverableError', async () => {
+    const { processor } = buildIndexing();
+    await expect(processor.process(jobStub('catalog.unknown', {}))).rejects.toBeInstanceOf(
+      UnrecoverableError,
+    );
+  });
+
+  it('catalog.event rejects missing payload or product_id', async () => {
+    const { processor } = buildIndexing();
+    await expect(processor.process(jobStub(CATALOG_JOBS.EVENT, null as never))).rejects.toBeInstanceOf(
+      UnrecoverableError,
+    );
+    await expect(
+      processor.process(
+        jobStub(CATALOG_JOBS.EVENT, {
+          event: 'product.updated',
+          status: 'published',
+          updated_at: '2026-01-01T00:00:00Z',
+        } as never),
+      ),
+    ).rejects.toBeInstanceOf(UnrecoverableError);
+  });
 });
 
 describe('ExpirationProcessor scheduler', () => {
@@ -238,5 +293,21 @@ describe('ExpirationProcessor scheduler', () => {
 
     await processor.handle(jobStub(CATALOG_JOBS.EXPIRE_RESERVATIONS, {}));
     expect(expirePendingReservations).toHaveBeenCalledTimes(1);
+  });
+
+  it('CA-9.4 handle passes Date to expirePendingReservations', async () => {
+    const expirePendingReservations = vi.fn().mockResolvedValue(0);
+    const processor = new ExpirationProcessor(
+      { expirePendingReservations } as never,
+      { upsertJobScheduler: vi.fn() } as never,
+    );
+    const before = Date.now();
+    await processor.handle(jobStub(CATALOG_JOBS.EXPIRE_RESERVATIONS, {}));
+    const after = Date.now();
+    expect(expirePendingReservations).toHaveBeenCalledTimes(1);
+    const arg = expirePendingReservations.mock.calls[0]?.[0] as Date;
+    expect(arg).toBeInstanceOf(Date);
+    expect(arg.getTime()).toBeGreaterThanOrEqual(before);
+    expect(arg.getTime()).toBeLessThanOrEqual(after);
   });
 });
