@@ -26,12 +26,6 @@ export class SearchQueryDto {
   @IsString()
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Slug de colección' })
-  @IsOptional()
-  @Transform(trimString)
-  @IsString()
-  collection?: string;
-
   @ApiPropertyOptional({ description: 'Color' })
   @IsOptional()
   @Transform(trimString)

@@ -69,12 +69,10 @@ export class SearchService {
     });
     this.logger.log(`catalog search duration_ms=${Date.now() - started} hits=${result.hits.length}`);
 
-    const categoryLabels = new Map<string, string>();
-    for (const hit of result.hits) {
-      if (hit.category_slug && hit.category_name) {
-        categoryLabels.set(hit.category_slug, hit.category_name);
-      }
-    }
+    const categoryLabels = await this.resolveCategoryLabels(
+      Object.keys(result.facetDistribution?.category_slug ?? {}),
+      result.hits,
+    );
 
     const items = await Promise.all(result.hits.map((hit) => this.toProductCard(hit)));
 
@@ -103,7 +101,9 @@ export class SearchService {
     return { suggestions };
   }
 
-  buildFilter(query: Pick<SearchQueryDto, 'category' | 'collection' | 'color' | 'size' | 'min_price' | 'max_price' | 'in_stock'>): string[] {
+  buildFilter(
+    query: Pick<SearchQueryDto, 'category' | 'color' | 'size' | 'min_price' | 'max_price' | 'in_stock'>,
+  ): string[] {
     const parts: string[] = ['status = published'];
 
     if (query.category) {
@@ -124,10 +124,43 @@ export class SearchService {
     if (query.max_price !== undefined) {
       parts.push(`price_list <= ${query.max_price}`);
     }
-    // collection no está en filterableAttributes del índice; se ignora hasta que el worker lo indexe.
-    void query.collection;
 
     return parts;
+  }
+
+  /** Resuelve labels de categoría para todas las facetas, no solo las de la página actual. */
+  private async resolveCategoryLabels(
+    facetSlugs: string[],
+    hits: ProductSearchDocument[],
+  ): Promise<Map<string, string>> {
+    const labels = new Map<string, string>();
+    for (const hit of hits) {
+      if (hit.category_slug && hit.category_name) {
+        labels.set(hit.category_slug, hit.category_name);
+      }
+    }
+
+    const missing = facetSlugs.filter((slug) => !labels.has(slug));
+    if (missing.length === 0) {
+      return labels;
+    }
+
+    const index = this.meilisearch.getClient().index<ProductSearchDocument>(PRODUCTS_INDEX);
+    await Promise.all(
+      missing.map(async (slug) => {
+        const sample = await index.search('', {
+          filter: [`status = published`, `category_slug = ${this.quote(slug)}`],
+          limit: 1,
+          attributesToRetrieve: ['category_slug', 'category_name'],
+        });
+        const hit = sample.hits[0];
+        if (hit?.category_slug && hit.category_name) {
+          labels.set(hit.category_slug, hit.category_name);
+        }
+      }),
+    );
+
+    return labels;
   }
 
   private quote(value: string): string {

@@ -41,4 +41,22 @@ describe('PricingClient', () => {
     const client = new PricingClient(config);
     await expect(client.getPriceFinal('prod-1')).resolves.toBe(99900);
   });
+
+  it('ADR-004 uses 500 ms AbortSignal timeout', async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ price_final: 100 }),
+      }),
+    );
+    const config = {
+      get: () => 'http://e4.local',
+    } as unknown as ConfigService;
+    const client = new PricingClient(config);
+    await client.getPriceFinal('prod-1');
+    expect(timeoutSpy).toHaveBeenCalledWith(500);
+    timeoutSpy.mockRestore();
+  });
 });

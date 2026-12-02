@@ -26,7 +26,7 @@ export class PricingClient {
       const response = await fetch(`${baseUrl}/prices/${encodeURIComponent(productId)}`, {
         method: 'GET',
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(2_000),
+        signal: AbortSignal.timeout(500),
       });
       if (!response.ok) {
         this.logger.warn(`E4 unavailable, returning price_final: null (product_id=${productId}, status=${response.status})`);

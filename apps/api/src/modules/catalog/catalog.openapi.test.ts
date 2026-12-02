@@ -11,5 +11,13 @@ describe('Catalog OpenAPI product detail and search', () => {
     expect(openapi.paths['/products/{slug}']).toBeDefined();
     expect(openapi.paths['/search']).toBeDefined();
     expect(openapi.paths['/search/autocomplete']).toBeDefined();
+
+    const searchParams = (
+      openapi.paths['/search'] as {
+        get: { parameters: Array<{ name: string }> };
+      }
+    ).get.parameters.map((param) => param.name);
+    expect(searchParams).toContain('in_stock');
+    expect(searchParams).not.toContain('collection');
   });
 });

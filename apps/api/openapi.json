@@ -124,6 +124,15 @@
             }
           },
           {
+            "name": "in_stock",
+            "required": false,
+            "in": "query",
+            "description": "Solo con stock",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",

@@ -73,7 +73,9 @@ apps/api/src/modules/catalog/
     └── catalog.seed.ts                # 60 productos con variantes, stock y fotos
 ```
 
-**Listo en `CatalogModule`:** cola BullMQ `catalog`, `InternalTokenGuard` + `InternalStockController` (excluido del OpenAPI), índice Meilisearch `products` al arrancar (sinónimos `remera ↔ camiseta`), `GET /health/ready`, **ficha** `GET /products/:slug` (`CatalogController` + `CatalogService` + `PricingClient` con degradación a E4) y **búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`). Prisma global en `apps/api/src/database/`. Admin, stock interno, workers y semilla se completan en tareas siguientes.
+**Listo en `CatalogModule`:** cola BullMQ `catalog`, `InternalTokenGuard` + `InternalStockController` (excluido del OpenAPI), índice Meilisearch `products` al arrancar (sinónimos `remera ↔ camiseta`), `GET /health/ready`, **ficha** `GET /products/:slug` (`CatalogController` + `CatalogService` + `PricingClient` con degradación a E4, timeout 500 ms según ADR-004) y **búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`). Prisma global en `apps/api/src/database/`. Admin, stock interno, workers y semilla se completan en tareas siguientes.
+
+Filtros de `/search`: `q` (obligatorio), `category`, `color`, `size`, `min_price`, `max_price`, `in_stock`, `page`, `limit`. El filtro `collection` no se expone todavía: el índice Meilisearch aún no tiene `collection_slugs` filtrable (queda para cuando el worker de indexación lo agregue).
 
 ---
 
@@ -295,8 +297,13 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 ## Contratos que deja para otros módulos
 
 - **E3 WEB**: todos los endpoints públicos de arriba; tipos en `packages/contracts/src/catalog/`.
-- **E4 API**: recibe eventos `product.updated` de la cola `catalog`; provee `price_final` a través de `E4_API_URL`.
+- **E4 API**: recibe eventos `product.updated` de la cola `catalog`; provee `price_final` a través de `E4_API_URL` (cliente con timeout 500 ms; si no hay batch, E3 hace una llamada por hit en búsqueda).
 - **E5 API**: usa los endpoints públicos del catálogo (product, variants, stock).
 - **E6 API (Checkout)**: usa `/internal/stock/reserve`, `/internal/stock/confirm/:id`, `/internal/stock/release/:id` con `X-Internal-Token`.
 - **E8 API, E9 API**: consumen eventos `product.updated`, `stock.changed`, `stock.back_in_stock` desde la cola `catalog`.
 - **E10 API (Backoffice)**: usa todos los endpoints `/admin/*`.
+
+## Qué falta o queda para después
+
+- Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice y el worker de indexación).
+- Batch/cache de `price_final` cuando E4 exponga un endpoint de precios múltiples.
