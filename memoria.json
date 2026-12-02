@@ -1,6 +1,216 @@
 {
  "items": [
   {
+   "id": "broqxslz",
+   "texto": "Vitest en apps/api no transforma la sintaxis de decoradores (`@Controller` en un archivo de prueba da \"SyntaxError: Invalid or unexpected token\"): en las pruebas que arman un módulo Nest, aplicar los decoradores como llamadas (`Controller('x')(Clase)`, `Get()(proto, 'metodo', descriptor)`, `Module({...})(Clase)`); ejemplo en `apps/api/src/common/filters/throttle.test.ts`.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-01T20:52:39.055Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "d2yjb284",
+   "texto": "El rate limit de la API (ThrottlerGuard global) solo cuenta rutas de controladores: los 404 de rutas inexistentes y `/docs` no pasan por el guard; para probar CA-3.4 usar `GET /health` (110 pedidos → 100×200 y 10×429). Además, arrancar la API reescribe `apps/api/openapi.json` con JSON expandido distinto del versionado (solo formato): restaurarlo si no es parte de la tarea.",
+   "tipo": "trampa",
+   "rol": "ing-api-base",
+   "run": null,
+   "at": "2026-12-01T20:46:25.555Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "bk7vbysn",
+   "texto": "En este entorno Prisma db seed falla con spawn EPERM al iniciar el comando de semilla, y Docker deniega el acceso al motor; repetir la semilla y la integración fuera del sandbox.",
+   "tipo": "trampa",
+   "rol": "ing-api-base",
+   "run": null,
+   "at": "2026-12-01T20:33:16.817Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "g4qndxnf",
+   "texto": "Mailpit persiste sus correos en el volumen `mailpit_data:/data` (`MP_DATABASE=/data/mailpit.db`) y, como Meilisearch, se construye con `dockerfile_inline` (FROM axllent/mailpit:v1.24 + mkdir/chown 1000:1000 /data) porque `/data` no existe en la imagen oficial y el volumen nacería con dueño root; para probarlo: `POST :8025/api/v1/send` y `GET :8025/api/v1/messages` tras `down` + `up`.",
+   "tipo": "decision",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-01T20:17:26.958Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "xohwn8fs",
+   "texto": "Vitest con --pool=threads ejecuta las pruebas en este entorno Windows, donde el pool predeterminado falla con spawn EPERM.",
+   "tipo": "trampa",
+   "rol": "ing-api-base",
+   "run": null,
+   "at": "2026-12-01T20:16:45.551Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "egsvly7s",
+   "texto": "En este entorno Windows Next.js 16 dev falla al iniciar el proceso hijo con spawn EPERM; comprobar los puertos y páginas fuera del sandbox con Node 24.",
+   "tipo": "trampa",
+   "rol": "ing-web-base",
+   "run": null,
+   "at": "2026-12-01T20:15:43.750Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ttppnm29",
+   "texto": "El Compose no tiene ningún contenedor root: Meilisearch se construye con `dockerfile_inline` (FROM getmeili/meilisearch:v1.14 + chown 1000:1000 /meili_data) para que su volumen nuevo nazca con dueño 1000, y MinIO (chainguard, uid 65532) escribe sin chown porque `/data` es 0777 en la imagen; un volumen con nombre vacío hereda dueño y permisos de la carpeta de la imagen donde se monta.",
+   "tipo": "decision",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-01T20:14:34.643Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "nc3u3k8i",
+   "texto": "El acceso al motor Docker por npipe fue denegado en el entorno del tester; docker compose config sí funciona sin acceso al motor.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-01T20:12:21.649Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "zywre03k",
+   "texto": "MinIO en el Compose usa `cgr.dev/chainguard/minio` fijada por digest y corre como uid 65532 (Meilisearch como 1000); `curl http://localhost:9000` sin más devuelve 403 (API S3 anónima) y solo redirige (307 a :9001) con User-Agent de navegador: para comprobar que está vivo usar `curl http://localhost:9000/minio/health/live` → 200.",
+   "tipo": "trampa",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-01T20:10:23.891Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "pj7ueuvy",
+   "texto": "En esta PC los puertos 5432 y 6379 están ocupados por contenedores de otro proyecto (grydex_postgres, grydex_redis): para probar el Compose sin tocarlos, usar `docker compose -p <otro-nombre> -f docker-compose.yml -f <override fuera del repo>` con `ports: !override` en postgres y redis; no hay Python utilizable (pyenv sin versión).",
+   "tipo": "trampa",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-01T20:03:55.010Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ga6q0wrp",
+   "texto": "La imagen `minio/minio:RELEASE.2025-04-22T22-12-26Z` de la especificación no se puede descargar: el repositorio `minio/minio` ya no existe en Docker Hub (404) y quay.io responde 401; las otras cuatro imágenes de apoyo sí bajan.",
+   "tipo": "trampa",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-01T20:03:53.132Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "obm05n8v",
+   "texto": "En este entorno de Windows node --test falla con spawn EPERM; ejecutar directamente el archivo que usa node:test permite correr las pruebas sin proceso hijo.",
+   "tipo": "trampa",
+   "rol": "ing-monorepo",
+   "run": null,
+   "at": "2026-12-01T20:03:00.410Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "kc36lclq",
+   "texto": "Si node_modules se instaló con otro almacén de pnpm (p. ej. --store-dir local), `pnpm install` sin TTY aborta con ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY; verify ya pasa `--config.confirmModulesPurge=false`, y las copias o cachés de prueba hay que crearlas fuera del árbol del repo (o en rutas ya ignoradas) para que no queden versionadas.",
+   "tipo": "trampa",
+   "rol": "ing-monorepo",
+   "run": null,
+   "at": "2026-12-01T19:56:32.215Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "m9l44vse",
+   "texto": "En Windows, manage-package-manager-versions=false evita que pnpm active un lanzador de su versión gestionada con comillas inválidas; Corepack sigue pudiendo utilizar la versión fijada en packageManager.",
+   "tipo": "trampa",
+   "rol": "ing-monorepo",
+   "run": null,
+   "at": "2026-12-01T19:49:19.638Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "8gl155rp",
+   "texto": "Turborepo necesita TURBO_CACHE_DIR dentro del área permitida en este entorno; además pnpm hijo intenta crear su versión fijada fuera de ella y falla por permisos.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-01T19:33:32.212Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "8bjyvma5",
+   "texto": "typescript-eslint 8.74.0 aborta al cargar con TypeScript 7.0.2; ESLint no llega a analizar archivos y solicita usar la API de TypeScript 6.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-01T19:27:51.395Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "nkk97p40",
+   "texto": "La tarea TASK-8 (rate limit CA-3.4) existe como tarea separada porque @nestjs/throttler genera su propia respuesta de error y hay que asegurarse de que AllExceptionsFilter la intercepta; si TASK-4 lo resuelve, TASK-8 se cierra sin cambios.",
+   "tipo": "trampa",
+   "rol": "lider-tecnico",
+   "run": null,
+   "at": "2026-12-01T19:23:29.358Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "jckltnig",
+   "texto": "Para NestJS 11 en este monorepo: usar @nestjs/bullmq@11.0.5 (no 12.x que es para NestJS 12), @nestjs/config@4.0.4 (3.x no soporta NestJS 11), @nestjs/throttler@6.8.0. El salto de versiones de config (3.x → 4.x → 12.x) no es intuitivo; 4.x es la correcta para NestJS 11.",
+   "tipo": "trampa",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-01T19:21:38.074Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "6iedqf2b",
+   "texto": "Versiones fijadas para E1: NestJS 11.2.12 (el ítem especifica v11; v12 está disponible pero no fue elegida), @nestjs/config 4.0.4 (última compatible con NestJS 11), @nestjs/swagger 11.4.8 (legacy en dist-tags), Prisma 7.10.1 (8.x está en RC; @prisma/client tiene latest: 7.10.1 pero prisma CLI tiene latest: 8.0.0-rc), Next.js 16.4.6, TypeScript 7.0.2, pnpm 12.25.1, Turborepo 2.11.13.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-01T19:21:33.272Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "9qw6udk4",
+   "texto": "apps/web y apps/admin arrancan E1 sin packages/ui (que entrega E0); usan Tailwind directo hasta que E0 esté disponible; esto evita una dependencia circular entre E0 y E1.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T19:16:08.884Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "7y194ov8",
+   "texto": "E1 no depende de ningún otro hito pero todos los demás dependen de él; los requerimientos completos están en specs/e1-plataforma-base/requerimientos.md con 10 historias (HU-1 a HU-10), criterios ejecutables y el inventario técnico con puertos y versiones exactas.",
+   "tipo": "dato",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-01T19:16:06.823Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "yq67euj8",
    "texto": "Al refinar Aurora Store, varios «Incluye» llegaron cortados a media palabra (…); hay que completarlos contra la ficha de Notion del hito, no dejar elipses.",
    "tipo": "trampa",
