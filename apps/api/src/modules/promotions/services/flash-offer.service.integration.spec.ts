@@ -118,6 +118,23 @@ describe('FlashOfferService.decrementStock (integración Testcontainers)', () =>
     });
   }
 
+  it('CA-TASK-32 #7 decremento feliz deja stock_remaining > 0 y no encola sold_out', async () => {
+    const offer = await createOffer(5, 1);
+    const flash = service();
+
+    await expect(
+      flash.decrementStock({
+        flash_offer_id: offer.id,
+        quantity: 2,
+        order_id: '00000000-0000-4000-8000-000000000030',
+      }),
+    ).resolves.toEqual({ stock_remaining: 2 });
+
+    const updated = await prisma.flashOffer.findUniqueOrThrow({ where: { id: offer.id } });
+    expect(updated).toMatchObject({ stock_sold: 3, status: 'active' });
+    expect(queueAdd).not.toHaveBeenCalled();
+  });
+
   it('CA-5.2 / CA-TASK-32 #7 dos decrementos concurrentes de la última unidad: uno 200 y uno 409', async () => {
     const offer = await createOffer(1, 0);
     const flash = service();

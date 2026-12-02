@@ -109,4 +109,34 @@ describe('CampaignTransitionProcessor', () => {
     });
     expect(invalidation.forProducts).toHaveBeenCalledWith(['p1']);
   });
+
+  it('activa ofertas relámpago upcoming al llegar starts_at', async () => {
+    const now = new Date('2026-11-29T03:00:00.000Z');
+    const offer = { id: 'f1', product_id: 'p1' };
+    const prisma = {
+      campaign: {
+        findMany: vi.fn().mockResolvedValue([]),
+        update: vi.fn(),
+      },
+      flashOffer: {
+        findMany: vi.fn().mockResolvedValueOnce([offer]).mockResolvedValueOnce([]),
+        update: vi.fn(),
+      },
+    };
+    const invalidation = { forCampaign: vi.fn(), forProducts: vi.fn() };
+    const processor = new CampaignTransitionProcessor(
+      prisma as never,
+      { now: () => now },
+      invalidation as unknown as PricingInvalidationService,
+      { add: vi.fn(), upsertJobScheduler: vi.fn() } as unknown as Queue,
+    );
+
+    await processor.handle({ id: 'job-4' } as Job);
+
+    expect(prisma.flashOffer.update).toHaveBeenCalledWith({
+      where: { id: 'f1' },
+      data: { status: 'active' },
+    });
+    expect(invalidation.forProducts).toHaveBeenCalledWith(['p1']);
+  });
 });

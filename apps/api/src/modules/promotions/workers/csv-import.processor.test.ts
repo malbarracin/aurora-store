@@ -1,4 +1,4 @@
-import type { Job } from 'bullmq';
+import { UnrecoverableError, type Job } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
 import { PROMOTIONS_JOBS } from '../promotions.constants';
 import type { CsvImportJobData, CsvImportService } from '../services/csv-import.service';
@@ -30,5 +30,19 @@ describe('CsvImportProcessor', () => {
       processor.handle({ id: 'job-csv', name: PROMOTIONS_JOBS.CSV_IMPORT, data } as Job<CsvImportJobData>),
     ).resolves.toEqual(result);
     expect(imports.process).toHaveBeenCalledWith(data);
+  });
+
+  it('rechaza job.name distinto de promotions.csv-import', async () => {
+    const imports = { process: vi.fn() };
+    const processor = new CsvImportProcessor(imports as unknown as CsvImportService);
+
+    await expect(
+      processor.handle({
+        id: 'job-csv-bad',
+        name: 'promotions.event',
+        data: { total_rows: 0, rows: [], errors: [], performed_by: 'u', role: 'admin' },
+      } as Job<CsvImportJobData>),
+    ).rejects.toBeInstanceOf(UnrecoverableError);
+    expect(imports.process).not.toHaveBeenCalled();
   });
 });

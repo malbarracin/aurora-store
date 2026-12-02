@@ -35,6 +35,20 @@ describe('InternalFlashController', () => {
     expect(source).toContain('InternalTokenGuard');
     expect(source).toContain("Controller('internal/promotions/flash-stock')");
     expect(source).toContain('decrement');
+
+    const guardSource = readFileSync(
+      resolve(__dirname, '../../catalog/guards/internal-token.guard.ts'),
+      'utf8',
+    );
+    expect(guardSource).toContain('timingSafeEqual');
+
+    const serviceSource = readFileSync(
+      resolve(__dirname, '../services/flash-offer.service.ts'),
+      'utf8',
+    );
+    expect(serviceSource).toContain('FOR UPDATE');
+    expect(serviceSource).toContain('FLASH_OFFER_SOLD_OUT');
+    expect(serviceSource).toContain('flash_offer.sold_out');
   });
 
   it('delega el decremento al FlashOfferService con el body validado', async () => {

@@ -105,6 +105,17 @@ describe('PromotionsProcessor / EventsProcessor / CampaignTransitionProcessor (u
     await expect(
       processor.process(jobStub(PROMOTIONS_JOBS.EVENT, { event: 'unknown' } as never)),
     ).rejects.toBeInstanceOf(UnrecoverableError);
+
+    await expect(
+      processor.process(
+        jobStub(PROMOTIONS_JOBS.EVENT, {
+          event: 'campaign.started',
+          campaign_id: '',
+          slug: 'black-friday',
+          started_at: '2026-11-29T03:00:00.000Z',
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnrecoverableError);
   });
 
   it('CA-TASK-32 #3 campaign-transition usa upsertJobScheduler cada 60 s', () => {
