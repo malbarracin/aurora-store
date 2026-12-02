@@ -696,6 +696,18 @@
                     "isEmailVerified": {
                       "type": "boolean"
                     },
+                    "dni": {
+                      "type": "string",
+                      "maxLength": 8
+                    },
+                    "phone": {
+                      "type": "string",
+                      "maxLength": 20
+                    },
+                    "birthDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"

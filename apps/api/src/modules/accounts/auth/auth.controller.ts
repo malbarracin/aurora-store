@@ -47,7 +47,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   @ApiBody({ schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', format: 'email' }, password: { type: 'string', format: 'password' } } } })
-  @ApiResponse({ status: 200, description: 'Sesión iniciada', schema: { type: 'object', required: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'createdAt'], properties: { id: { type: 'string' }, firstName: { type: 'string' }, lastName: { type: 'string' }, email: { type: 'string', format: 'email' }, isEmailVerified: { type: 'boolean' }, createdAt: { type: 'string', format: 'date-time' } } } })
+  @ApiResponse({ status: 200, description: 'Sesión iniciada', schema: { type: 'object', required: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'createdAt'], properties: { id: { type: 'string' }, firstName: { type: 'string' }, lastName: { type: 'string' }, email: { type: 'string', format: 'email' }, isEmailVerified: { type: 'boolean' }, dni: { type: 'string', maxLength: 8 }, phone: { type: 'string', maxLength: 20 }, birthDate: { type: 'string', format: 'date' }, createdAt: { type: 'string', format: 'date-time' } } } })
   @ApiResponse({ status: 401, description: 'Credenciales inválidas', schema: errorSchema('INVALID_CREDENTIALS') })
   @ApiResponse({ status: 403, description: 'Email no verificado', schema: errorSchema('EMAIL_NOT_VERIFIED') })
   @ApiResponse({ status: 429, description: 'Cuenta bloqueada', schema: errorSchema('ACCOUNT_LOCKED') })
