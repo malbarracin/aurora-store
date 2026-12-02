@@ -166,6 +166,165 @@
           "health"
         ]
       }
+    },
+    "/products/{slug}": {
+      "get": {
+        "operationId": "CatalogController_getProductBySlug",
+        "summary": "Ficha de producto publicado por slug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "example": "zapatilla-running-negra",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ProductDetail con variantes, fotos, SEO y precios"
+          },
+          "404": {
+            "description": "Producto no existe o está archivado"
+          }
+        },
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "SearchController_search",
+        "summary": "Búsqueda de productos con filtros y facetas (Meilisearch)",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Texto de búsqueda (obligatorio)",
+            "schema": {
+              "type": "string",
+              "example": "zapatila negra"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Slug de categoría",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "required": false,
+            "in": "query",
+            "description": "Color",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Talle",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio mínimo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "max_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio máximo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "in_stock",
+            "required": false,
+            "in": "query",
+            "description": "Solo con stock",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "default": 20,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultados paginados con facetas"
+          },
+          "400": {
+            "description": "Parámetro q vacío o inválido"
+          }
+        },
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/search/autocomplete": {
+      "get": {
+        "operationId": "SearchController_autocomplete",
+        "summary": "Autocompletado de búsqueda (máx. 5 sugerencias)",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Prefijo de búsqueda (mín. 2 caracteres)",
+            "schema": {
+              "type": "string",
+              "example": "zap"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de sugerencias"
+          },
+          "400": {
+            "description": "Parámetro q con menos de 2 caracteres"
+          }
+        },
+        "tags": [
+          "search"
+        ]
+      }
     }
   },
   "info": {

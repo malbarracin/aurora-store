@@ -4,10 +4,12 @@ import { CATALOG_QUEUE } from './catalog.constants';
 import { CatalogController } from './controllers/catalog.controller';
 import { InternalStockController } from './controllers/internal-stock.controller';
 import { ReadyController } from './controllers/ready.controller';
+import { SearchController } from './controllers/search.controller';
 import { InternalTokenGuard } from './guards/internal-token.guard';
 import { CatalogService } from './services/catalog.service';
 import { MeilisearchIndexService } from './services/meilisearch-index.service';
 import { PricingClient } from './services/pricing.client';
+import { SearchService } from './services/search.service';
 
 @Module({
   imports: [
@@ -21,8 +23,14 @@ import { PricingClient } from './services/pricing.client';
       },
     }),
   ],
-  controllers: [CatalogController, ReadyController, InternalStockController],
-  providers: [InternalTokenGuard, MeilisearchIndexService, CatalogService, PricingClient],
-  exports: [BullModule, InternalTokenGuard, MeilisearchIndexService, CatalogService, PricingClient],
+  controllers: [ReadyController, InternalStockController, CatalogController, SearchController],
+  providers: [
+    InternalTokenGuard,
+    MeilisearchIndexService,
+    PricingClient,
+    CatalogService,
+    SearchService,
+  ],
+  exports: [BullModule, InternalTokenGuard, MeilisearchIndexService, CatalogService, PricingClient, SearchService],
 })
 export class CatalogModule {}
