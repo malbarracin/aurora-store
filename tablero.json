@@ -464,7 +464,7 @@
       "budgetTokens": null,
       "spent": {
         "usd": 0,
-        "tokens": 5534455,
+        "tokens": 6802503,
         "runs": {
           "20261202-2a93": {
             "usd": 0,
@@ -474,13 +474,13 @@
               "cursor": 0,
               "codex": 0
             },
-            "tokens": 5534455,
+            "tokens": 6802503,
             "toolTokens": {
               "cursor": 2010812,
-              "codex": 3523643
+              "codex": 4791691
             },
             "loops": 6,
-            "redoTokens": 2614382,
+            "redoTokens": 3882430,
             "roles": {
               "analista": {
                 "kiro": {
@@ -540,9 +540,9 @@
               },
               "plataforma": {
                 "codex": {
-                  "tokens": 1525849,
-                  "steps": 2,
-                  "redo": 1
+                  "tokens": 2793897,
+                  "steps": 3,
+                  "redo": 2
                 }
               }
             }
@@ -550,24 +550,20 @@
         }
       },
       "stalled": null,
-      "waiting": {
-        "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
-        "text": "espera una respuesta",
-        "at": "2026-12-02T12:13:45.576Z"
-      },
+      "waiting": null,
       "times": {
         "startedAt": "2026-12-02T11:47:23.753Z",
         "releasedAt": null,
         "workedMs": 0,
         "stalledMs": 0,
-        "waitingMs": 0,
+        "waitingMs": 140677,
         "stalls": 0,
         "reopened": 0
       },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T12:13:45.576Z"
+      "updatedAt": "2026-12-02T12:16:06.253Z"
     },
     {
       "id": "P-5",
@@ -1479,6 +1475,14 @@
       "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
       "account": "opensoma.app@gmail.com",
       "text": "espera una respuesta"
+    },
+    {
+      "at": "2026-12-02T12:16:06.253Z",
+      "kind": "answered",
+      "id": "P-4",
+      "title": "E3 API — Catálogo y búsqueda",
+      "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+      "account": "opensoma.app@gmail.com"
     }
   ],
   "deadline": null,
