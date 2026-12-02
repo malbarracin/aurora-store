@@ -38,4 +38,16 @@ describe('InternalTokenGuard', () => {
     const guard = createGuard(secret);
     expect(() => guard.canActivate(createContext('wrong-secret') as never)).toThrow(UnauthorizedException);
   });
+
+  it('CA-TASK-4 #3 accepts X-Internal-Token when the header arrives as an array', () => {
+    const guard = createGuard(secret);
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          headers: { [INTERNAL_TOKEN_HEADER]: [secret] },
+        }),
+      }),
+    };
+    expect(guard.canActivate(context as never)).toBe(true);
+  });
 });

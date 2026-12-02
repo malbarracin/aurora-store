@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_JOBS, CATALOG_QUEUE } from './catalog.constants';
@@ -26,7 +26,22 @@ describe('CatalogModule scaffolding', () => {
 
   it('CA-TASK-4 #3 excludes internal stock controller from OpenAPI', () => {
     const controller = readFileSync(resolve(__dirname, 'controllers/internal-stock.controller.ts'), 'utf8');
+    const openapi = readFileSync(resolve(__dirname, '../../../openapi.json'), 'utf8');
     expect(controller).toContain('@ApiExcludeController()');
     expect(controller).toContain('InternalTokenGuard');
+    expect(openapi).not.toContain('/internal/stock');
+  });
+
+  it('CA-TASK-4 #7 OpenAPI documents GET /health/ready', () => {
+    const openapi = JSON.parse(readFileSync(resolve(__dirname, '../../../openapi.json'), 'utf8')) as {
+      paths: Record<string, unknown>;
+    };
+    expect(openapi.paths['/health/ready']).toBeDefined();
+  });
+
+  it('CA-TASK-4 scaffolding keeps controllers, services, workers, dto and seed folders', () => {
+    for (const folder of ['controllers', 'services', 'workers', 'dto', 'seed', 'guards']) {
+      expect(existsSync(resolve(__dirname, folder))).toBe(true);
+    }
   });
 });

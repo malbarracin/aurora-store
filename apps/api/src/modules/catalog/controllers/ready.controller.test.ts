@@ -65,4 +65,46 @@ describe('ReadyController', () => {
       checks: { db: 'ok', redis: 'ok', meilisearch: 'error' },
     });
   });
+
+  it('CA-TASK-4 #7 returns 503 with failed check detail when PostgreSQL is down', async () => {
+    const config = { get: () => undefined } as unknown as ConfigService;
+    const meilisearch = {
+      isHealthy: vi.fn().mockResolvedValue(true),
+    } as unknown as MeilisearchIndexService;
+
+    const controller = new ReadyController(config, meilisearch);
+    const response = createResponse();
+
+    vi.spyOn(controller as never, 'checkDatabase' as never).mockResolvedValue('error' as never);
+    vi.spyOn(controller as never, 'checkRedis' as never).mockResolvedValue('ok' as never);
+
+    const body = await controller.ready(response as never);
+
+    expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
+    expect(body).toEqual({
+      status: 'error',
+      checks: { db: 'error', redis: 'ok', meilisearch: 'ok' },
+    });
+  });
+
+  it('CA-TASK-4 #7 returns 503 with failed check detail when Redis is down', async () => {
+    const config = { get: () => undefined } as unknown as ConfigService;
+    const meilisearch = {
+      isHealthy: vi.fn().mockResolvedValue(true),
+    } as unknown as MeilisearchIndexService;
+
+    const controller = new ReadyController(config, meilisearch);
+    const response = createResponse();
+
+    vi.spyOn(controller as never, 'checkDatabase' as never).mockResolvedValue('ok' as never);
+    vi.spyOn(controller as never, 'checkRedis' as never).mockResolvedValue('error' as never);
+
+    const body = await controller.ready(response as never);
+
+    expect(response.statusCode).toBe(HttpStatus.SERVICE_UNAVAILABLE);
+    expect(body).toEqual({
+      status: 'error',
+      checks: { db: 'ok', redis: 'error', meilisearch: 'ok' },
+    });
+  });
 });
