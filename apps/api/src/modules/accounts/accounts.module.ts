@@ -16,6 +16,8 @@ import { AddressesService } from './addresses/addresses.service';
 import { PreferencesController } from './preferences/preferences.controller';
 import { PreferencesService } from './preferences/preferences.service';
 import { AccountsDatabase as AccountsDatabaseAlias, AccountsService } from './accounts.service';
+import { MeController } from './me/me.controller';
+import { MeService } from './me/me.service';
 
 @Module({
   imports: [
@@ -26,7 +28,7 @@ import { AccountsDatabase as AccountsDatabaseAlias, AccountsService } from './ac
       defaultJobOptions: { attempts: 3, backoff: { type: 'exponential', delay: 1000 } },
     }),
   ],
-  controllers: [AuthController, AddressesController, PreferencesController],
+  controllers: [AuthController, MeController, AddressesController, PreferencesController],
   providers: [
     AccountsDatabase,
     AccountsDatabaseAlias,
@@ -34,6 +36,7 @@ import { AccountsDatabase as AccountsDatabaseAlias, AccountsService } from './ac
     AddressesService,
     PreferencesService,
     AuthService,
+    MeService,
     JwtStrategy,
     GoogleStrategy,
     GoogleCallbackGuard,
