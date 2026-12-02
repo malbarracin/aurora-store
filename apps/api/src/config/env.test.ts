@@ -24,4 +24,16 @@ describe('configuration', () => {
     expect(() => validateEnvironment({ ...valid, MEILISEARCH_API_KEY: undefined })).toThrow('MEILISEARCH_API_KEY');
     expect(() => validateEnvironment({ ...valid, INTERNAL_API_SECRET: undefined })).toThrow('INTERNAL_API_SECRET');
   });
+
+  it('applies catalog home and MinIO defaults when optional vars are omitted', () => {
+    expect(validateEnvironment(valid)).toMatchObject({
+      E4_API_URL: '',
+      HOME_FEATURED_MAX: 12,
+      HOME_BEST_SELLERS_MAX: 8,
+      MINIO_ENDPOINT: 'localhost',
+      MINIO_PORT: 9000,
+      MINIO_USE_SSL: false,
+      MINIO_CATALOG_BUCKET: 'catalog',
+    });
+  });
 });

@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+const booleanFromEnv = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+  .transform((value) => value === true || value === 'true' || value === '1');
+
 const schema = z.object({
   DATABASE_URL: z.url().refine((value) => /^postgres(?:ql)?:/.test(value), 'Must be a PostgreSQL URL'),
   REDIS_URL: z.url().refine((value) => /^rediss?:/.test(value), 'Must be a Redis URL'),
@@ -10,6 +14,13 @@ const schema = z.object({
   MEILISEARCH_HOST: z.url(),
   MEILISEARCH_API_KEY: z.string().min(1),
   INTERNAL_API_SECRET: z.string().min(1),
+  E4_API_URL: z.union([z.url(), z.literal('')]).default(''),
+  HOME_FEATURED_MAX: z.coerce.number().int().positive().default(12),
+  HOME_BEST_SELLERS_MAX: z.coerce.number().int().positive().default(8),
+  MINIO_ENDPOINT: z.string().min(1).default('localhost'),
+  MINIO_PORT: z.coerce.number().int().min(1).max(65535).default(9000),
+  MINIO_USE_SSL: booleanFromEnv.default(false),
+  MINIO_CATALOG_BUCKET: z.string().min(1).default('catalog'),
 });
 
 export type Environment = z.infer<typeof schema>;
