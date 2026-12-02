@@ -28,7 +28,7 @@ export class GuestMiddleware implements NestMiddleware, OnModuleDestroy {
       }
       const id = randomUUID();
       await this.redis.set(`guest:${id}`, '1', 'EX', GUEST_TTL_SECONDS);
-      if (cookies) delete cookies.guestId;
+      request.cookies = { ...cookies, guestId: id };
       response.cookie('guestId', id, {
         httpOnly: true, secure: true, sameSite: 'lax', path: '/',
         maxAge: GUEST_TTL_SECONDS * 1000, domain: this.domain,

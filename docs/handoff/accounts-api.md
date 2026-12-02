@@ -67,6 +67,8 @@ El frontend debe hacer todas las llamadas con `credentials: 'include'` para que 
 
 Cuando el `access_token` expira, el cliente llama a `POST /auth/refresh` para obtener un nuevo par de cookies sin que el usuario tenga que volver a loguearse.
 
+Al cerrar sesión se revoca el token de renovación y se borran las cookies. Un `access_token` emitido previamente sigue siendo válido hasta su vencimiento, de hasta 15 minutos, porque el guard valida el JWT sin consultar la revocación de la sesión.
+
 ## Lo que exporta este módulo para otros módulos de la API
 
 ```ts
@@ -103,7 +105,7 @@ E6 API (checkout) usa `isEmailVerified` para bloquear compras de cuentas sin ema
 
 ### `GuestIdParam`
 
-Decorador de parámetro que lee el `guestId` de la cookie de invitado. Devuelve `string | undefined`; si no hay cookie, devuelve `undefined`.
+Decorador de parámetro que lee el `guestId` de la petición. El middleware crea uno cuando falta la cookie o no identifica una sesión activa y lo deja disponible en la misma petición, además de enviarlo en la respuesta. Devuelve `string | undefined` si se usa fuera de una ruta cubierta por el middleware.
 
 ```ts
 @Get('carrito')
