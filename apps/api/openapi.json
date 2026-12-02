@@ -6,15 +6,45 @@
         "operationId": "HealthController_check",
         "parameters": [],
         "responses": {
-          "200": { "description": "Dependencies are healthy" },
-          "503": { "description": "A dependency is unavailable" }
+          "200": {
+            "description": "Dependencies are healthy"
+          },
+          "503": {
+            "description": "A dependency is unavailable"
+          }
         },
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "ReadyController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "PostgreSQL, Redis and Meilisearch are ready"
+          },
+          "503": {
+            "description": "At least one dependency is unavailable"
+          }
+        },
+        "tags": [
+          "health"
+        ]
       }
     }
   },
-  "info": { "title": "Aurora Store API", "description": "", "version": "1.0", "contact": {} },
+  "info": {
+    "title": "Aurora Store API",
+    "description": "",
+    "version": "1.0",
+    "contact": {}
+  },
   "tags": [],
   "servers": [],
-  "components": { "schemas": {} }
+  "components": {
+    "schemas": {}
+  }
 }

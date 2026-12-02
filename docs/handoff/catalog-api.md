@@ -19,7 +19,7 @@ MINIO_CATALOG_BUCKET=catalog
 
 # Meilisearch
 MEILISEARCH_HOST=http://localhost:7700
-MEILISEARCH_API_KEY=changeme
+MEILISEARCH_API_KEY=masterKey
 
 # E4 API (opcional: si está vacío, price_final = null)
 E4_API_URL=
@@ -72,6 +72,8 @@ apps/api/src/modules/catalog/
 └── seed/
     └── catalog.seed.ts                # 60 productos con variantes, stock y fotos
 ```
+
+**Andamiaje listo en `CatalogModule`:** cola BullMQ `catalog` (jobs `catalog.index`, `catalog.event`, `catalog.expire-reservations`), `InternalTokenGuard` + `InternalStockController` con `@ApiExcludeController`, configuración del índice Meilisearch `products` al arrancar (incl. sinónimos `remera ↔ camiseta`), y `GET /health/ready` (DB + Redis + Meilisearch). Controllers/services/workers restantes se completan en tareas siguientes.
 
 ---
 

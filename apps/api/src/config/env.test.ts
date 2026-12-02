@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { validateEnvironment } from './env';
 
-const valid = { DATABASE_URL: 'postgresql://user:password@localhost/db', REDIS_URL: 'redis://localhost:6379', CORS_ORIGINS: 'http://localhost:3000' };
+const valid = {
+  DATABASE_URL: 'postgresql://user:password@localhost/db',
+  REDIS_URL: 'redis://localhost:6379',
+  CORS_ORIGINS: 'http://localhost:3000',
+  MEILISEARCH_HOST: 'http://localhost:7700',
+  MEILISEARCH_API_KEY: 'masterKey',
+  INTERNAL_API_SECRET: 'changeme-internal-secret',
+};
 
 describe('configuration', () => {
   it('CA-9.3 identifies a missing DATABASE_URL', () => {
@@ -10,5 +17,11 @@ describe('configuration', () => {
 
   it('uses the specified throttle defaults', () => {
     expect(validateEnvironment(valid)).toMatchObject({ API_PORT: 4000, THROTTLE_TTL: 60, THROTTLE_LIMIT: 100 });
+  });
+
+  it('CA-TASK-4 requires MEILISEARCH_HOST, MEILISEARCH_API_KEY and INTERNAL_API_SECRET', () => {
+    expect(() => validateEnvironment({ ...valid, MEILISEARCH_HOST: undefined })).toThrow('MEILISEARCH_HOST');
+    expect(() => validateEnvironment({ ...valid, MEILISEARCH_API_KEY: undefined })).toThrow('MEILISEARCH_API_KEY');
+    expect(() => validateEnvironment({ ...valid, INTERNAL_API_SECRET: undefined })).toThrow('INTERNAL_API_SECRET');
   });
 });
