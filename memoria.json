@@ -1,6 +1,46 @@
 {
  "items": [
   {
+   "id": "x4wc87vy",
+   "texto": "SonarQube responde en localhost:9100, pero el motor Docker devuelve permiso denegado y pnpm run verify falla con spawn EPERM en el postinstall de Prisma en este entorno.",
+   "tipo": "trampa",
+   "rol": "calidad-sonar",
+   "run": null,
+   "at": "2026-12-02T00:24:05.143Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "own7or4o",
+   "texto": "`node scripts/generate-openapi.cjs` regenera `apps/api/openapi.json` desde el código (borra el archivo, arranca `apps/api/dist/main.js` y lo detiene cuando lo escribió): necesita `pnpm build` antes, `.env` y PostgreSQL y Redis levantados; el CI lo corre antes de subir el artefacto.",
+   "tipo": "comando",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-02T00:18:58.172Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "b7b4gij5",
+   "texto": "En esta PC los puertos 3000 y 3001 también están ocupados por procesos node de otro proyecto (escuchan en 0.0.0.0 y ::): `curl http://localhost:3000` contesta el otro proyecto (307 a /en/login); para probar las webs de Aurora en contenedores publicados en 127.0.0.1 usar `curl http://127.0.0.1:3000`, o probar `pnpm dev` dentro de un contenedor con postgres y redis en `--network container:<ese contenedor>`.",
+   "tipo": "trampa",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-02T00:14:18.440Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "2lek4hh3",
+   "texto": "pnpm 12.25.1 rechaza con ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION un lockfile con paquetes publicados hace menos de ~1 día (`pnpm install --frozen-lockfile` falla en CI y en los Dockerfiles): al sumar o actualizar dependencias, revisar que el lockfile no fije versiones recién publicadas; para reproducir el CI en local sin tocar la PC, correr los pasos en `node:24.0.0-bookworm` con el socket de Docker montado y `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`.",
+   "tipo": "trampa",
+   "rol": "devops",
+   "run": null,
+   "at": "2026-12-02T00:14:16.398Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "broqxslz",
    "texto": "Vitest en apps/api no transforma la sintaxis de decoradores (`@Controller` en un archivo de prueba da \"SyntaxError: Invalid or unexpected token\"): en las pruebas que arman un módulo Nest, aplicar los decoradores como llamadas (`Controller('x')(Clase)`, `Get()(proto, 'metodo', descriptor)`, `Module({...})(Clase)`); ejemplo en `apps/api/src/common/filters/throttle.test.ts`.",
    "tipo": "trampa",
