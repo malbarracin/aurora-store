@@ -96,6 +96,8 @@ export class MeService {
       const account = await tx.account.findUnique({ where: { id: accountId } });
       if (!account?.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
       await tx.account.update({ where: { id: accountId }, data: { firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, googleId: null, isActive: false } });
+      await tx.address.deleteMany({ where: { accountId } });
+      await tx.preference.deleteMany({ where: { accountId } });
       const now = new Date();
       await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null }, data: { revokedAt: now } });
       await tx.oneTimeToken.updateMany({ where: { accountId, usedAt: null }, data: { usedAt: now } });

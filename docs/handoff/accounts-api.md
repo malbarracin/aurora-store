@@ -8,7 +8,7 @@ Están implementadas las rutas autenticadas `GET /me`, `PATCH /me`, `POST /me/pa
 
 Toda operación sobre `/me` comprueba `isActive` antes de leer o modificar datos: una cuenta anonimizada responde `401 UNAUTHORIZED` aunque el `access_token` todavía no haya vencido, tanto en la repetición de `DELETE /me` como en `PATCH /me` posterior al borrado. Los logs de cambio de contraseña y borrado incluyen `correlationId`, igual que el resto del módulo.
 
-El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia `OTP_VERIFY_TTL_HOURS` (la misma que la verificación de registro) y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta, revoca todas las sesiones e invalida los tokens de un solo uso pendientes (verificación, cambio de email y recuperación), sin eliminar direcciones ni pedidos asociados. Además, `POST /auth/verify-email` responde `400 TOKEN_INVALID` si la cuenta del token no está activa, así un enlace emitido antes del borrado no puede reescribir el email de una cuenta anonimizada.
+El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia `OTP_VERIFY_TTL_HOURS` (la misma que la verificación de registro) y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta, elimina sus direcciones y preferencias, revoca todas las sesiones e invalida los tokens de un solo uso pendientes (verificación, cambio de email y recuperación). Además, `POST /auth/verify-email` responde `400 TOKEN_INVALID` si la cuenta del token no está activa, así un enlace emitido antes del borrado no puede reescribir el email de una cuenta anonimizada.
 
 `POST /me/password` y `DELETE /me` responden `200` con `{ "message": "..." }`, igual que el resto de las rutas de cuentas (`Contraseña actualizada` y `Cuenta anonimizada`).
 
@@ -31,7 +31,9 @@ Para el frontend: después de confirmar un cambio de email, la renovación de se
 
 ### Borrado de cuenta
 
-Además de los datos personales, `DELETE /me` anula `googleId`: si la persona vuelve a entrar con Google se crea una cuenta nueva. Las direcciones y preferencias de la cuenta se conservan (ver pendientes en `docs/seguridad/accounts.md`).
+Además de los datos personales, `DELETE /me` anula `googleId`: si la persona vuelve a entrar con Google se crea una cuenta nueva. Las direcciones y preferencias de la cuenta se eliminan físicamente en la misma transacción.
+
+El modelo de pedidos todavía no existe en esta base, por lo que la desvinculación de pedidos no está implementada ni puede verificarse aquí. El módulo de pedidos deberá integrar esa operación sin borrar los pedidos al anonimizar la cuenta y guardar una copia inmutable de la dirección de envío en `shippingAddress`, sin depender de una dirección de la cuenta.
 
 ## Estado de la implementación de cuentas
 
@@ -54,7 +56,7 @@ Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/re
 
 ## Rutas disponibles
 
-Implementadas actualmente: registro, verificación, reenvío, login, refresh, logout y logout-all, direcciones (`/me/addresses`) y preferencias (`/me/preferences`).
+Están implementadas las rutas de autenticación, perfil, direcciones (`/me/addresses`) y preferencias (`/me/preferences`) enumeradas a continuación.
 
 El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
 

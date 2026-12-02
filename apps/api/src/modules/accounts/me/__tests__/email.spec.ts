@@ -21,6 +21,7 @@ describe('POST /me/email', () => {
     const newEmail = uniqueEmail('me-new');
     const requested = await fetch(`${h.base}/me/email`, { method: 'POST', headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify({ newEmail }) });
     expect(requested.status).toBe(200);
+    expect(await requested.json()).toEqual({ message: 'Verificá el nuevo email para confirmar el cambio' });
     const event = (await h.events()).find((item) => item.event === 'account.email_verification_requested' && item.accountId === account.id && item.email === newEmail);
     expect(event?.token).toBeTruthy();
     const verify = await h.post('/auth/verify-email', { token: event!.token });

@@ -25,15 +25,23 @@ const toDto = (row: Address): AddressDto => ({
 export class AddressesService {
   constructor(@Inject(AccountsDatabase) private readonly db: AccountsDatabase) {}
 
+  private async assertActive(accountId: string): Promise<void> {
+    const account = await this.db.account.findUnique({ where: { id: accountId }, select: { isActive: true } });
+    if (!account?.isActive) throw new HttpException({ code: 'UNAUTHORIZED', message: 'Sesión no válida' }, 401);
+  }
+
   async list(accountId: string): Promise<AddressDto[]> {
+    await this.assertActive(accountId);
     const rows = await this.db.address.findMany({ where: { accountId }, orderBy: { createdAt: 'asc' } });
     return rows.map(toDto);
   }
 
   async create(accountId: string, data: CreateAddressDto): Promise<AddressDto> {
     const row = await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Account" WHERE id = ${accountId} FOR UPDATE`;
+      const account = await tx.account.findUnique({ where: { id: accountId }, select: { isActive: true } });
+      if (!account?.isActive) throw new HttpException({ code: 'UNAUTHORIZED', message: 'Sesión no válida' }, 401);
       if (data.isDefault) {
-        await tx.$queryRaw`SELECT id FROM "Account" WHERE id = ${accountId} FOR UPDATE`;
         await tx.address.updateMany({ where: { accountId, isDefault: true }, data: { isDefault: false } });
       }
       return tx.address.create({ data: { ...data, accountId } });
@@ -43,9 +51,9 @@ export class AddressesService {
 
   async update(accountId: string, id: string, data: UpdateAddressDto): Promise<AddressDto> {
     const row = await this.db.$transaction(async (tx) => {
-      if (data.isDefault === true) {
-        await tx.$queryRaw`SELECT id FROM "Account" WHERE id = ${accountId} FOR UPDATE`;
-      }
+      await tx.$queryRaw`SELECT id FROM "Account" WHERE id = ${accountId} FOR UPDATE`;
+      const account = await tx.account.findUnique({ where: { id: accountId }, select: { isActive: true } });
+      if (!account?.isActive) throw new HttpException({ code: 'UNAUTHORIZED', message: 'Sesión no válida' }, 401);
       const owned = await tx.address.findFirst({ where: { id, accountId }, select: { id: true } });
       if (!owned) throw notFound();
       if (data.isDefault === true) {
@@ -57,6 +65,7 @@ export class AddressesService {
   }
 
   async remove(accountId: string, id: string): Promise<{ message: string }> {
+    await this.assertActive(accountId);
     const deleted = await this.db.address.deleteMany({ where: { id, accountId } });
     if (deleted.count === 0) throw notFound();
     return { message: 'Dirección eliminada' };

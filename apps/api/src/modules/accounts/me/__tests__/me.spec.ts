@@ -68,9 +68,10 @@ describe('GET/PATCH /me', () => {
   });
 
   it('CA-7.4: sin cookie responde 401', async () => {
-    for (const path of ['/me', '/me/password', '/me/email']) {
-      const response = await fetch(`${h.base}${path}`, { method: path === '/me' ? 'GET' : 'POST', headers: { 'content-type': 'application/json' } });
+    for (const path of ['/me', '/me/password', '/me/email', '/me/addresses', '/me/preferences']) {
+      const response = await fetch(`${h.base}${path}`, { method: path === '/me' || path.endsWith('addresses') || path.endsWith('preferences') ? 'GET' : 'POST', headers: { 'content-type': 'application/json' } });
       expect(response.status).toBe(401);
+      expect(await response.json()).toMatchObject({ code: 'UNAUTHORIZED' });
     }
   });
 
@@ -94,6 +95,12 @@ describe('GET/PATCH /me', () => {
     expect(h.openapi.paths['/me']?.delete).toBeTruthy();
     expect(h.openapi.paths['/me/password']?.post).toBeTruthy();
     expect(h.openapi.paths['/me/email']?.post).toBeTruthy();
+    expect(h.openapi.paths['/me/addresses']?.get).toBeTruthy();
+    expect(h.openapi.paths['/me/addresses']?.post).toBeTruthy();
+    expect(h.openapi.paths['/me/addresses/{id}']?.patch).toBeTruthy();
+    expect(h.openapi.paths['/me/addresses/{id}']?.delete).toBeTruthy();
+    expect(h.openapi.paths['/me/preferences']?.get).toBeTruthy();
+    expect(h.openapi.paths['/me/preferences']?.patch).toBeTruthy();
   });
 
   it('CA-14: el 200 de GET /me declara content.schema en el documento versionado', () => {
