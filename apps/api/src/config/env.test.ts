@@ -17,6 +17,19 @@ const valid = {
 };
 
 describe('configuration', () => {
+  it('validates promotion defaults and rejects invalid values', () => {
+    expect(validateEnvironment(valid)).toMatchObject({
+      PROMOTIONS_FREE_SHIPPING_THRESHOLD: 5000000,
+      PROMOTIONS_SHIPPING_AMOUNT: 150000,
+      PROMOTIONS_CACHE_TTL_PRODUCT: 60,
+      PROMOTIONS_CACHE_TTL_CAMPAIGN: 30,
+      PROMOTIONS_CACHE_TTL_FLASH: 10,
+    });
+    expect(validateEnvironment({ ...valid, PROMOTIONS_FREE_SHIPPING_THRESHOLD: '0' }).PROMOTIONS_FREE_SHIPPING_THRESHOLD).toBe(0);
+    for (const key of ['PROMOTIONS_FREE_SHIPPING_THRESHOLD', 'PROMOTIONS_SHIPPING_AMOUNT', 'PROMOTIONS_CACHE_TTL_PRODUCT', 'PROMOTIONS_CACHE_TTL_CAMPAIGN', 'PROMOTIONS_CACHE_TTL_FLASH']) {
+      expect(() => validateEnvironment({ ...valid, [key]: '-1' })).toThrow(key);
+    }
+  });
   it('CA-9.3 identifies a missing DATABASE_URL', () => {
     expect(() => validateEnvironment({ ...valid, DATABASE_URL: undefined })).toThrow('DATABASE_URL');
   });
