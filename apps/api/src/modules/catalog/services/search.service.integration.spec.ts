@@ -104,6 +104,9 @@ describe('SearchService Meilisearch integration', () => {
 
     const pricing = {
       getPriceFinal: vi.fn().mockResolvedValue(null),
+      getFinalPrices: vi.fn().mockImplementation(async (ids: string[]) => {
+        return new Map(ids.map((id) => [id, null]));
+      }),
     } as unknown as PricingClient;
 
     service = new SearchService(meili, pricing);

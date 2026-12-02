@@ -120,7 +120,7 @@ describe('CatalogService product detail integration', () => {
     } as unknown as PricingClient;
 
     // CatalogService expects PrismaService; the generated client is compatible for these queries.
-    service = new CatalogService(prisma as never, config, pricing);
+    service = new CatalogService(prisma as never, pricing, config);
   }, 120_000);
 
   afterAll(async () => {

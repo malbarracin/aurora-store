@@ -18,6 +18,138 @@
         ]
       }
     },
+    "/categories": {
+      "get": {
+        "operationId": "CatalogController_listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Listado de categorías"
+          }
+        },
+        "summary": "Listar categorías",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/categories/{slug}/products": {
+      "get": {
+        "operationId": "CatalogController_listCategoryProducts",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "mujer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado con facetas"
+          }
+        },
+        "summary": "Productos publicados de una categoría",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/collections": {
+      "get": {
+        "operationId": "CatalogController_listCollections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Listado de colecciones activas"
+          }
+        },
+        "summary": "Listar colecciones activas",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/collections/{slug}": {
+      "get": {
+        "operationId": "CatalogController_getCollection",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "nueva-temporada"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Colección"
+          }
+        },
+        "summary": "Detalle de una colección",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/collections/{slug}/products": {
+      "get": {
+        "operationId": "CatalogController_listCollectionProducts",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "nueva-temporada"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado con facetas"
+          }
+        },
+        "summary": "Productos publicados de una colección",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/products": {
+      "get": {
+        "operationId": "CatalogController_listProducts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Listado paginado con facetas"
+          }
+        },
+        "summary": "Listado general de productos publicados",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/home": {
+      "get": {
+        "operationId": "CatalogController_getHome",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Secciones de la home"
+          }
+        },
+        "summary": "Home: destacados, colecciones activas y más vendidos",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/health/ready": {
       "get": {
         "operationId": "ReadyController_ready",

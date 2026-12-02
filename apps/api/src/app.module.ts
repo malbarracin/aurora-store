@@ -8,9 +8,9 @@ import { correlationId } from './common/correlation';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.interceptor';
 import { Environment, validateEnvironment } from './config/env';
-import { PrismaModule } from './database/prisma.module';
 import { HealthModule } from './health/health.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { PrismaModule } from './prisma/prisma.module';
 import { ExampleModule } from './queue/example.module';
 
 @Module({

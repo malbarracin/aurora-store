@@ -74,7 +74,8 @@ export class SearchService {
       result.hits,
     );
 
-    const items = await Promise.all(result.hits.map((hit) => this.toProductCard(hit)));
+    const prices = await this.pricing.getFinalPrices(result.hits.map((hit) => hit.id));
+    const items = result.hits.map((hit) => this.toProductCard(hit, prices.get(hit.id) ?? null));
 
     return {
       items,
@@ -167,8 +168,7 @@ export class SearchService {
     return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
   }
 
-  private async toProductCard(hit: ProductSearchDocument): Promise<ProductCard> {
-    const priceFinal = await this.pricing.getPriceFinal(hit.id);
+  private toProductCard(hit: ProductSearchDocument, priceFinal: number | null): ProductCard {
     return {
       id: hit.id,
       name: hit.name,

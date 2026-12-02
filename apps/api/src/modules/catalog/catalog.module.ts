@@ -31,6 +31,6 @@ import { SearchService } from './services/search.service';
     CatalogService,
     SearchService,
   ],
-  exports: [BullModule, InternalTokenGuard, MeilisearchIndexService, CatalogService, SearchService],
+  exports: [BullModule, InternalTokenGuard, MeilisearchIndexService, CatalogService, PricingClient, SearchService],
 })
 export class CatalogModule {}

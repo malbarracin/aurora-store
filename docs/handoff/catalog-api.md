@@ -73,9 +73,41 @@ apps/api/src/modules/catalog/
     └── catalog.seed.ts                # 60 productos con variantes, stock y fotos
 ```
 
-**Listo en `CatalogModule`:** cola BullMQ `catalog`, `InternalTokenGuard` + `InternalStockController` (excluido del OpenAPI), índice Meilisearch `products` al arrancar (sinónimos `remera ↔ camiseta`), `GET /health/ready`, **ficha** `GET /products/:slug` (`CatalogController` + `CatalogService` + `PricingClient` con degradación a E4, timeout 500 ms según ADR-004) y **búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`). Prisma global en `apps/api/src/database/`. Admin, stock interno, workers y semilla se completan en tareas siguientes.
+**Listo en `CatalogModule`:**
+- Cola BullMQ `catalog` (jobs `catalog.index`, `catalog.event`, `catalog.expire-reservations`).
+- `InternalTokenGuard` + `InternalStockController` con `@ApiExcludeController`.
+- Índice Meilisearch `products` al arrancar (sinónimos `remera ↔ camiseta`).
+- `GET /health/ready` (DB + Redis + Meilisearch).
+- Endpoints públicos de listado y home: `CatalogController` + `CatalogService` + `PricingClient` + `ProductQueryDto`.
+- **Ficha** `GET /products/:slug` (variants, photos, collections, SEO, `price_list` / `price_final`).
+- **Búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`).
+- `PrismaModule` global (`apps/api/src/prisma/`) para acceso a PostgreSQL con adapter `PrismaPg`.
 
-Filtros de `/search`: `q` (obligatorio), `category`, `color`, `size`, `min_price`, `max_price`, `in_stock`, `page`, `limit`. El filtro `collection` no se expone todavía: el índice Meilisearch aún no tiene `collection_slugs` filtrable (queda para cuando el worker de indexación lo agregue).
+**Pendiente en tareas siguientes:** admin, stock interno, workers y semilla.
+
+### PricingClient (E4)
+
+- Variable: `E4_API_URL` (vacía → `price_final: null` sin error).
+- Contrato asumido: `GET {E4_API_URL}/prices?product_ids=id1,id2` → `{ items: [{ product_id, price_final }] }` o `{ prices: { [id]: number } }`.
+- Timeout 500 ms (ADR-004); cualquier fallo → `price_final: null` y log `warn`.
+- Listados y búsqueda usan `getFinalPrices` (una llamada batch por página); la ficha usa `getPriceFinal`.
+
+### Query de listados
+
+| Param | Valores / notas |
+| --- | --- |
+| `category`, `collection` | slug |
+| `color`, `size` | case-insensitive sobre variantes |
+| `min_price`, `max_price` | centavos ARS |
+| `order` | `price_asc` \| `price_desc` \| `newest` \| `best_seller` \| `relevance` |
+| `page` | default 1 |
+| `limit` | default 20, máx. 100 (se trunca) |
+
+`best_seller` / home `best_sellers` cuentan unidades de `StockReservation` con status `confirmed`.
+
+### Filtros de `/search`
+
+`q` (obligatorio), `category`, `color`, `size`, `min_price`, `max_price`, `in_stock`, `page`, `limit`. El filtro `collection` no se expone todavía: el índice Meilisearch aún no tiene `collection_slugs` filtrable (queda para cuando el worker de indexación lo agregue).
 
 ---
 
@@ -84,16 +116,16 @@ Filtros de `/search`: `q` (obligatorio), `category`, `color`, `size`, `min_price
 ### Públicas (sin autenticación)
 
 ```
-GET  /categories                        → { items: Category[] }
-GET  /categories/:slug/products         → { items, total, page, limit, facets }
-GET  /collections                       → { items: Collection[] }
-GET  /collections/:slug                 → Collection
-GET  /collections/:slug/products        → { items, total, page, limit, facets }
-GET  /products                          → { items, total, page, limit, facets }
-GET  /products/:slug                    → ProductDetail
-GET  /search?q=...                      → { items, total, page, limit, facets }
-GET  /search/autocomplete?q=...         → { suggestions: string[] }
-GET  /home                              → { featured, collections, best_sellers }
+GET  /categories                        → { items: Category[] }          ✅
+GET  /categories/:slug/products         → { items, total, page, limit, facets } ✅
+GET  /collections                       → { items: Collection[] }        ✅
+GET  /collections/:slug                 → Collection                     ✅
+GET  /collections/:slug/products        → { items, total, page, limit, facets } ✅
+GET  /products                          → { items, total, page, limit, facets } ✅
+GET  /products/:slug                    → ProductDetail                  ✅
+GET  /search?q=...                      → { items, total, page, limit, facets } ✅
+GET  /search/autocomplete?q=...         → { suggestions: string[] }      ✅
+GET  /home                              → { featured, collections, best_sellers } ✅
 ```
 
 ### Administración (cookie `access_token`, rol `admin`)
@@ -131,6 +163,81 @@ POST  /internal/stock/release/:reservationId
 ---
 
 ## Ejemplos de llamadas
+
+### GET /categories
+
+**Response 200:**
+```json
+{
+  "items": [
+    {
+      "id": "c1...",
+      "name": "Mujer",
+      "slug": "mujer",
+      "description": "Catálogo mujer",
+      "image_url": null
+    }
+  ]
+}
+```
+
+### GET /categories/mujer/products?order=price_asc&color=negro&size=38&page=1&limit=20
+
+**Response 200:**
+```json
+{
+  "items": [
+    {
+      "id": "p1...",
+      "name": "Remera Básica",
+      "slug": "remera-basica",
+      "price_list": 500000,
+      "price_final": null,
+      "featured": true,
+      "in_stock": true,
+      "cover_url": "http://localhost:9000/catalog/products/cheap/a.jpg",
+      "category": { "id": "c1...", "name": "Mujer", "slug": "mujer" }
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "limit": 20,
+  "facets": {
+    "category": [{ "value": "mujer", "label": "Mujer", "count": 1 }],
+    "color": [{ "value": "negro", "count": 1 }],
+    "size": [{ "value": "38", "count": 1 }],
+    "price_ranges": [{ "min": 0, "max": 500000, "count": 1 }]
+  }
+}
+```
+
+**Response 404 (slug inexistente):**
+```json
+{
+  "code": "NOT_FOUND",
+  "message": "Categoría no encontrada",
+  "correlationId": "uuid"
+}
+```
+
+### GET /home
+
+**Response 200:**
+```json
+{
+  "featured": [ /* ProductCard[] ≤ HOME_FEATURED_MAX */ ],
+  "collections": [
+    {
+      "id": "col1...",
+      "name": "Nueva temporada",
+      "slug": "nueva-temporada",
+      "active": true,
+      "image_url": "http://img/col.jpg"
+    }
+  ],
+  "best_sellers": [ /* ProductCard[] ≤ HOME_BEST_SELLERS_MAX */ ]
+}
+```
 
 ### GET /products/zapatilla-running-negra
 
@@ -297,7 +404,7 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 ## Contratos que deja para otros módulos
 
 - **E3 WEB**: todos los endpoints públicos de arriba; tipos en `packages/contracts/src/catalog/`.
-- **E4 API**: recibe eventos `product.updated` de la cola `catalog`; provee `price_final` a través de `E4_API_URL` (cliente con timeout 500 ms; si no hay batch, E3 hace una llamada por hit en búsqueda).
+- **E4 API**: recibe eventos `product.updated` de la cola `catalog`; provee `price_final` a través de `E4_API_URL` (cliente con timeout 500 ms; listados y búsqueda hacen batch por página con `product_ids`).
 - **E5 API**: usa los endpoints públicos del catálogo (product, variants, stock).
 - **E6 API (Checkout)**: usa `/internal/stock/reserve`, `/internal/stock/confirm/:id`, `/internal/stock/release/:id` con `X-Internal-Token`.
 - **E8 API, E9 API**: consumen eventos `product.updated`, `stock.changed`, `stock.back_in_stock` desde la cola `catalog`.
@@ -306,4 +413,5 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 ## Qué falta o queda para después
 
 - Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice y el worker de indexación).
-- Batch/cache de `price_final` cuando E4 exponga un endpoint de precios múltiples.
+- Cache de `price_final` si E4 está lento (el cliente ya hace batch por página vía `product_ids`).
+- Admin, stock interno, workers BullMQ y semilla de 60 productos.

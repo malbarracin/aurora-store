@@ -14,12 +14,14 @@ const schema = z.object({
   MEILISEARCH_HOST: z.url(),
   MEILISEARCH_API_KEY: z.string().min(1),
   INTERNAL_API_SECRET: z.string().min(1),
+  /** Vacío = E4 no disponible; price_final queda null. */
+  E4_API_URL: z.union([z.url(), z.literal('')]).default(''),
+  HOME_FEATURED_MAX: z.coerce.number().int().positive().default(12),
+  HOME_BEST_SELLERS_MAX: z.coerce.number().int().positive().default(8),
   MINIO_ENDPOINT: z.string().min(1).default('localhost'),
   MINIO_PORT: z.coerce.number().int().min(1).max(65535).default(9000),
   MINIO_USE_SSL: booleanFromEnv.default(false),
   MINIO_CATALOG_BUCKET: z.string().min(1).default('catalog'),
-  /** Vacío = E4 no disponible; price_final queda null. */
-  E4_API_URL: z.string().default(''),
 });
 
 export type Environment = z.infer<typeof schema>;
