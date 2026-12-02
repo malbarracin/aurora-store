@@ -11,7 +11,11 @@ describe('límite de recuperación', () => {
   it('CA-6.1: acepta cinco pedidos por IP en 60 segundos y rechaza el sexto', async () => {
     const email = uniqueEmail('forgot-rate');
     const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) statuses.push((await h.post('/auth/forgot-password', { email })).status);
+    for (let i = 0; i < 6; i++) {
+      const response = await h.post('/auth/forgot-password', { email });
+      statuses.push(response.status);
+      if (i === 5) expect(await response.json()).toMatchObject({ code: 'RATE_LIMIT_EXCEEDED', correlationId: 'test' });
+    }
     expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
   });
 });

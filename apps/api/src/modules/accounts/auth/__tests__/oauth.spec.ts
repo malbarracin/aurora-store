@@ -18,10 +18,22 @@ describe('OAuth Google', () => {
     expect(setCookie(response, 'google_oauth_state')).toContain('HttpOnly');
   });
 
-  it('CA-5.4: callback sin state responde 302 con ?error=', async () => {
+  it('CA-5.4: callback sin state rechaza la solicitud', async () => {
     const response = await fetch(`${h.base}/auth/google/callback`, { redirect: 'manual' });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'OAUTH_STATE_INVALID' });
+  });
+
+  it('CA-5.4: error de Google con state válido redirige sin cookies de sesión', async () => {
+    const start = await fetch(`${h.base}/auth/google`, { redirect: 'manual' });
+    const state = new URL(start.headers.get('location')!).searchParams.get('state')!;
+    const response = await fetch(`${h.base}/auth/google/callback?error=access_denied&state=${state}`, {
+      redirect: 'manual', headers: { cookie: `google_oauth_state=${state}` },
+    });
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toContain('?error=');
+    expect(response.headers.get('location')).toContain('?error=oauth_failed');
+    expect(response.headers.getSetCookie().join(' ')).not.toContain('access_token=');
+    expect(response.headers.getSetCookie().join(' ')).not.toContain('refresh_token=');
   });
 
   it('CA-5.2: el servicio crea una cuenta Google nueva verificada y abre sesión', async () => {

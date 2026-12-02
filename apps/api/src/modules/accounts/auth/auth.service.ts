@@ -237,12 +237,13 @@ export class AuthService implements OnModuleDestroy {
     _json?: { email_verified?: boolean };
   }, guestId: string | undefined, correlationId: string) {
     const email = profile.emails?.[0]?.value?.trim().toLowerCase();
-    if (!email || profile._json?.email_verified === false) throw error(403, 'EMAIL_NOT_VERIFIED', 'Google no confirmó el email');
+    if (!email || profile._json?.email_verified !== true) throw error(403, 'EMAIL_NOT_VERIFIED', 'Google no confirmó el email');
     let account = await this.db.account.findUnique({ where: { googleId: profile.id } });
     let created = false;
     if (!account) {
       account = await this.db.account.findUnique({ where: { email } });
       if (account) {
+        if (!account.isActive || (account.googleId && account.googleId !== profile.id)) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
         account = await this.db.account.update({ where: { id: account.id }, data: { googleId: profile.id, isEmailVerified: true } });
       } else {
         const firstName = (profile.name?.givenName ?? profile.displayName?.split(/\s+/)[0] ?? 'Cliente').slice(0, 60);

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Injectable, CanActivate, ExecutionContext, Inject } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, Inject, HttpException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthGuard, PassportStrategy } from '@nestjs/passport';
 import { Strategy, Profile } from 'passport-google-oauth20';
@@ -67,12 +67,20 @@ export class GoogleCallbackGuard extends AuthGuard('google') {
     const response = http.getResponse<Response>();
     const cookies = request.cookies as Record<string, string> | undefined;
     const state = request.query.state;
-    if (request.query.error || typeof state !== 'string' || !cookies?.google_oauth_state || state !== cookies.google_oauth_state) {
+    if (typeof state !== 'string' || !cookies?.google_oauth_state || state !== cookies.google_oauth_state) {
       response.clearCookie('google_oauth_state', { httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/google/callback' });
-      response.redirect(`${this.config.get('FRONTEND_URL', { infer: true }).replace(/\/$/, '')}?error=`);
-      return false;
+      throw new HttpException({ code: 'OAUTH_STATE_INVALID', message: 'Estado OAuth inválido' }, 400);
     }
     response.clearCookie('google_oauth_state', { httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/google/callback' });
-    return super.canActivate(context) as Promise<boolean>;
+    if (request.query.error) {
+      response.redirect(`${this.config.get('FRONTEND_URL', { infer: true }).replace(/\/$/, '')}?error=oauth_failed`);
+      return false;
+    }
+    try {
+      return await super.canActivate(context) as boolean;
+    } catch {
+      response.redirect(`${this.config.get('FRONTEND_URL', { infer: true }).replace(/\/$/, '')}?error=oauth_failed`);
+      return false;
+    }
   }
 }
