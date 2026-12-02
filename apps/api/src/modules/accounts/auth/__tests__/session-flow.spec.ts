@@ -100,4 +100,41 @@ describe('CA-3 y CA-4 sesión con PostgreSQL y Redis reales', () => {
     });
     expect(refreshAfterLogout.status).toBe(401);
   }, 120_000);
+
+  it('CA-4.4 /auth/logout-all invalida los refresh tokens de todas las sesiones', async () => {
+    const email = `${randomUUID()}@example.com`;
+    await registerVerified(email);
+
+    const firstLogin = await login(email);
+    const secondLogin = await login(email);
+    expect(firstLogin.status).toBe(200);
+    expect(secondLogin.status).toBe(200);
+
+    const firstCookies = cookiePairs(firstLogin);
+    const secondCookies = cookiePairs(secondLogin);
+    const firstAccess = firstCookies.find((cookie) => cookie.startsWith('access_token='));
+    const firstRefresh = firstCookies.find((cookie) => cookie.startsWith('refresh_token='));
+    const secondAccess = secondCookies.find((cookie) => cookie.startsWith('access_token='));
+    const secondRefresh = secondCookies.find((cookie) => cookie.startsWith('refresh_token='));
+    expect(firstAccess).toBeTruthy();
+    expect(firstRefresh).toBeTruthy();
+    expect(secondAccess).toBeTruthy();
+    expect(secondRefresh).toBeTruthy();
+
+    const root = firstLogin.url.slice(0, firstLogin.url.indexOf('/auth/login'));
+    const logoutAll = await fetch(`${root}/auth/logout-all`, {
+      method: 'POST',
+      headers: { cookie: secondAccess!, 'x-correlation-id': 'logout-all-test' },
+    });
+    expect(logoutAll.status).toBe(200);
+
+    for (const refresh of [firstRefresh!, secondRefresh!]) {
+      const response = await fetch(`${root}/auth/refresh`, {
+        method: 'POST',
+        headers: { cookie: refresh, 'x-correlation-id': 'refresh-after-logout-all-test' },
+      });
+      expect(response.status).toBe(401);
+      expect((await response.json() as { code: string }).code).toBe('TOKEN_EXPIRED');
+    }
+  }, 120_000);
 });

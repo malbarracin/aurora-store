@@ -77,7 +77,7 @@ export class AuthController {
   @UseGuards(SessionGuard)
   @ApiResponse({ status: 200, description: 'Todas las sesiones cerradas', schema: messageSchema('Todas las sesiones cerradas') })
   @ApiResponse({ status: 401, description: 'No autenticado', schema: errorSchema('UNAUTHORIZED') })
-  logoutAll(@Res({ passthrough: true }) response: Response, @CurrentClient() client: ClientPayload) {
-    return this.auth.logoutAll(response, client);
+  logoutAll(@Req() request: Request, @Res({ passthrough: true }) response: Response, @CurrentClient() client: ClientPayload) {
+    return this.auth.logoutAll(response, client, correlationId(request));
   }
 }

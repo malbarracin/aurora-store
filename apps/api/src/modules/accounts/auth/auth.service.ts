@@ -325,13 +325,13 @@ export class AuthService {
     return { message: 'Sesión cerrada' };
   }
 
-  async logoutAll(response: Response, client: ClientPayload): Promise<{ message: string }> {
+  async logoutAll(response: Response, client: ClientPayload, correlationId: string): Promise<{ message: string }> {
     await this.db.refreshToken.updateMany({
       where: { accountId: client.sub, revokedAt: null },
       data: { revokedAt: new Date() },
     });
     this.clearAuthCookies(response);
-    this.logger.info({ accountId: client.sub }, 'Todas las sesiones cerradas');
+    this.logger.info({ accountId: client.sub, correlationId }, 'Todas las sesiones cerradas');
     return { message: 'Todas las sesiones cerradas' };
   }
 }
