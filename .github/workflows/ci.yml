@@ -1,0 +1,65 @@
+# Verificación de cada pull request contra `main` (y de `main` después de integrar).
+# Cada paso corta el trabajo si falla: no hay `continue-on-error` ni `|| true`.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Permisos mínimos del token: solo leer el código.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Lint, tipos, pruebas y build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TURBO_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # actions/checkout@v4 (v4.4.0)
+        with:
+          persist-credentials: false
+
+      # pnpm va antes de Node para que setup-node encuentre el almacén y lo guarde en caché.
+      # La versión sale de `packageManager` en package.json.
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # actions/setup-node@v4 (v4.4.0)
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tipos
+        run: pnpm typecheck
+
+      # La prueba de integración levanta PostgreSQL con Testcontainers (Docker ya viene en el runner).
+      - name: Pruebas
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Guardar OpenAPI
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4 (v4.6.2)
+        with:
+          name: openapi
+          path: apps/api/openapi.json
+          if-no-files-found: error
