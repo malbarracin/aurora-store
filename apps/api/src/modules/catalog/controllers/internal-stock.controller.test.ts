@@ -43,6 +43,7 @@ describe('InternalStockController', () => {
     expect(source).toContain('@ApiExcludeController()');
     expect(source).toContain('InternalTokenGuard');
     expect(source).toContain("Controller('internal/stock')");
+    expect(source).toContain('ParseUUIDPipe');
     expect(openapi).not.toContain('/internal/stock');
   });
 

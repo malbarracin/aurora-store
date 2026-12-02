@@ -302,4 +302,76 @@ describe('StockService internal reservations (integration)', () => {
     expect(delta).toBeGreaterThanOrEqual(14 * 60 * 1000);
     expect(delta).toBeLessThanOrEqual(16 * 60 * 1000);
   });
+
+  it('release and expire race on same pending reservation: one effect, stock_reserved >= 0', async () => {
+    const variant = await createVariant(1, 0);
+    const reserved = await service.reserve({
+      variant_id: variant.id,
+      quantity: 1,
+      order_id: 'ord-race-release-expire',
+    });
+
+    await prisma.stockReservation.update({
+      where: { id: reserved.reservation_id },
+      data: { expires_at: new Date(Date.now() - 1_000) },
+    });
+
+    const [releaseResult, expireCount] = await Promise.all([
+      asHttp(() => service.release(reserved.reservation_id)),
+      service.expirePendingReservations(new Date()),
+    ]);
+
+    const after = await prisma.variant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(after.stock_reserved).toBeGreaterThanOrEqual(0);
+    expect(after.stock_reserved).toBe(0);
+    expect(after.stock_on_hand).toBe(1);
+
+    const reservation = await prisma.stockReservation.findUniqueOrThrow({
+      where: { id: reserved.reservation_id },
+    });
+    expect([ReservationStatus.released, ReservationStatus.expired]).toContain(reservation.status);
+
+    const releaseWon = releaseResult.status === 200;
+    const expireWon = expireCount === 1;
+    expect(Number(releaseWon) + Number(expireWon)).toBe(1);
+    if (releaseWon) {
+      expect(reservation.status).toBe(ReservationStatus.released);
+    } else {
+      expect(reservation.status).toBe(ReservationStatus.expired);
+    }
+  });
+
+  it('confirm and release race on same pending reservation: one terminal status, stock_reserved >= 0', async () => {
+    const variant = await createVariant(2, 0);
+    const reserved = await service.reserve({
+      variant_id: variant.id,
+      quantity: 1,
+      order_id: 'ord-race-confirm-release',
+    });
+
+    const [confirmResult, releaseResult] = await Promise.all([
+      asHttp(() => service.confirm(reserved.reservation_id)),
+      asHttp(() => service.release(reserved.reservation_id)),
+    ]);
+
+    const statuses = [confirmResult.status, releaseResult.status].sort();
+    expect(statuses).toEqual([200, 409]);
+
+    const after = await prisma.variant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(after.stock_reserved).toBeGreaterThanOrEqual(0);
+    expect(after.stock_reserved).toBe(0);
+
+    const reservation = await prisma.stockReservation.findUniqueOrThrow({
+      where: { id: reserved.reservation_id },
+    });
+    expect([ReservationStatus.confirmed, ReservationStatus.released]).toContain(reservation.status);
+
+    if (reservation.status === ReservationStatus.confirmed) {
+      expect(after.stock_on_hand).toBe(1);
+      expect(confirmResult.status).toBe(200);
+    } else {
+      expect(after.stock_on_hand).toBe(2);
+      expect(releaseResult.status).toBe(200);
+    }
+  });
 });

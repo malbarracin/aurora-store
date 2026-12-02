@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { ReservationStatus } from '@prisma/client';
+import { Prisma, ReservationStatus } from '@prisma/client';
 import type { Queue } from 'bullmq';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CATALOG_JOBS, CATALOG_QUEUE } from '../catalog.constants';
@@ -20,6 +20,14 @@ type LockedVariantRow = {
   product_id: string;
   stock_on_hand: number;
   stock_reserved: number;
+};
+
+type LockedReservationRow = {
+  id: string;
+  variant_id: string;
+  quantity: number;
+  status: ReservationStatus;
+  expires_at: Date;
 };
 
 export type StockReserveResult = {
@@ -44,6 +52,8 @@ type CatalogDomainEvent =
       updated_at: string;
     };
 
+type TxClient = Prisma.TransactionClient;
+
 @Injectable()
 export class StockService {
   private readonly logger = new Logger(StockService.name);
@@ -62,13 +72,7 @@ export class StockService {
     const events: CatalogDomainEvent[] = [];
 
     const reservation = await this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<LockedVariantRow[]>`
-        SELECT id, product_id, stock_on_hand, stock_reserved
-        FROM "Variant"
-        WHERE id = ${dto.variant_id}
-        FOR UPDATE
-      `;
-      const variant = rows[0];
+      const variant = await this.lockVariant(tx, dto.variant_id);
       if (!variant) {
         throw new NotFoundException('Variante no encontrada');
       }
@@ -117,40 +121,39 @@ export class StockService {
 
   /**
    * Consolida la reserva: baja stock_on_hand y stock_reserved; status=confirmed.
+   * Bloquea primero StockReservation (FOR UPDATE) para serializar confirm/release/expire.
    */
   async confirm(reservationId: string): Promise<StockOkResult> {
     const events: CatalogDomainEvent[] = [];
 
     await this.prisma.$transaction(async (tx) => {
-      const reservation = await tx.stockReservation.findUnique({ where: { id: reservationId } });
+      const reservation = await this.lockReservation(tx, reservationId);
       if (!reservation) {
         throw new NotFoundException('Reserva no encontrada');
       }
 
-      if (reservation.status !== ReservationStatus.pending || reservation.expires_at.getTime() <= Date.now()) {
+      if (
+        reservation.status !== ReservationStatus.pending ||
+        expiresAtMs(reservation.expires_at) <= Date.now()
+      ) {
         throw new ConflictException('La reserva no está pendiente o ya expiró');
       }
 
-      const rows = await tx.$queryRaw<LockedVariantRow[]>`
-        SELECT id, product_id, stock_on_hand, stock_reserved
-        FROM "Variant"
-        WHERE id = ${reservation.variant_id}
-        FOR UPDATE
-      `;
-      const variant = rows[0];
+      const quantity = Number(reservation.quantity);
+      const variant = await this.lockVariant(tx, reservation.variant_id);
       if (!variant) {
         throw new NotFoundException('Variante no encontrada');
       }
 
-      if (Number(variant.stock_reserved) < reservation.quantity) {
+      if (Number(variant.stock_reserved) < quantity) {
         throw new ConflictException('Stock reservado inconsistente');
       }
 
       const updated = await tx.variant.update({
         where: { id: variant.id },
         data: {
-          stock_on_hand: { decrement: reservation.quantity },
-          stock_reserved: { decrement: reservation.quantity },
+          stock_on_hand: { decrement: quantity },
+          stock_reserved: { decrement: quantity },
         },
       });
 
@@ -171,12 +174,13 @@ export class StockService {
 
   /**
    * Libera unidades reservadas. Emite stock.back_in_stock si el disponible pasa de 0 a >0.
+   * Bloquea primero StockReservation (FOR UPDATE) para serializar confirm/release/expire.
    */
   async release(reservationId: string): Promise<StockOkResult> {
     const events: CatalogDomainEvent[] = [];
 
     await this.prisma.$transaction(async (tx) => {
-      const reservation = await tx.stockReservation.findUnique({ where: { id: reservationId } });
+      const reservation = await this.lockReservation(tx, reservationId);
       if (!reservation) {
         throw new NotFoundException('Reserva no encontrada');
       }
@@ -184,22 +188,21 @@ export class StockService {
         throw new ConflictException('La reserva no está pendiente');
       }
 
-      const rows = await tx.$queryRaw<LockedVariantRow[]>`
-        SELECT id, product_id, stock_on_hand, stock_reserved
-        FROM "Variant"
-        WHERE id = ${reservation.variant_id}
-        FOR UPDATE
-      `;
-      const variant = rows[0];
+      const quantity = Number(reservation.quantity);
+      const variant = await this.lockVariant(tx, reservation.variant_id);
       if (!variant) {
         throw new NotFoundException('Variante no encontrada');
+      }
+
+      if (Number(variant.stock_reserved) < quantity) {
+        throw new ConflictException('Stock reservado inconsistente');
       }
 
       const availableBefore = Number(variant.stock_on_hand) - Number(variant.stock_reserved);
 
       const updated = await tx.variant.update({
         where: { id: variant.id },
-        data: { stock_reserved: { decrement: reservation.quantity } },
+        data: { stock_reserved: { decrement: quantity } },
       });
 
       await tx.stockReservation.update({
@@ -246,30 +249,29 @@ export class StockService {
     const events: CatalogDomainEvent[] = [];
 
     const didExpire = await this.prisma.$transaction(async (tx) => {
-      const reservation = await tx.stockReservation.findUnique({ where: { id: reservationId } });
+      const reservation = await this.lockReservation(tx, reservationId);
       if (!reservation || reservation.status !== ReservationStatus.pending) {
         return false;
       }
-      if (reservation.expires_at.getTime() > Date.now()) {
+      if (expiresAtMs(reservation.expires_at) > Date.now()) {
         return false;
       }
 
-      const rows = await tx.$queryRaw<LockedVariantRow[]>`
-        SELECT id, product_id, stock_on_hand, stock_reserved
-        FROM "Variant"
-        WHERE id = ${reservation.variant_id}
-        FOR UPDATE
-      `;
-      const variant = rows[0];
+      const quantity = Number(reservation.quantity);
+      const variant = await this.lockVariant(tx, reservation.variant_id);
       if (!variant) {
         return false;
+      }
+
+      if (Number(variant.stock_reserved) < quantity) {
+        throw new ConflictException('Stock reservado inconsistente');
       }
 
       const availableBefore = Number(variant.stock_on_hand) - Number(variant.stock_reserved);
 
       const updated = await tx.variant.update({
         where: { id: variant.id },
-        data: { stock_reserved: { decrement: reservation.quantity } },
+        data: { stock_reserved: { decrement: quantity } },
       });
 
       await tx.stockReservation.update({
@@ -297,11 +299,39 @@ export class StockService {
     return didExpire;
   }
 
+  /** Bloquea la fila de reserva antes de tocar Variant (orden fijo: reserva → variante). */
+  private async lockReservation(
+    tx: TxClient,
+    reservationId: string,
+  ): Promise<LockedReservationRow | null> {
+    const rows = await tx.$queryRaw<LockedReservationRow[]>`
+      SELECT id, variant_id, quantity, status, expires_at
+      FROM "StockReservation"
+      WHERE id = ${reservationId}
+      FOR UPDATE
+    `;
+    return rows[0] ?? null;
+  }
+
+  private async lockVariant(tx: TxClient, variantId: string): Promise<LockedVariantRow | null> {
+    const rows = await tx.$queryRaw<LockedVariantRow[]>`
+      SELECT id, product_id, stock_on_hand, stock_reserved
+      FROM "Variant"
+      WHERE id = ${variantId}
+      FOR UPDATE
+    `;
+    return rows[0] ?? null;
+  }
+
   private async publishEvents(events: CatalogDomainEvent[]): Promise<void> {
     for (const payload of events) {
       await this.catalogQueue.add(CATALOG_JOBS.EVENT, payload);
     }
   }
+}
+
+function expiresAtMs(value: Date | string): number {
+  return new Date(value).getTime();
 }
 
 function stockChangedEvent(

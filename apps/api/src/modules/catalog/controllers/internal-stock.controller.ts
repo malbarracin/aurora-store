@@ -1,4 +1,4 @@
-import { Body, Controller, Inject, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Inject, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { ReserveStockDto } from '../dto/reserve-stock.dto';
 import { InternalTokenGuard } from '../guards/internal-token.guard';
@@ -20,12 +20,12 @@ export class InternalStockController {
   }
 
   @Post('confirm/:reservationId')
-  confirm(@Param('reservationId') reservationId: string) {
+  confirm(@Param('reservationId', ParseUUIDPipe) reservationId: string) {
     return this.stock.confirm(reservationId);
   }
 
   @Post('release/:reservationId')
-  release(@Param('reservationId') reservationId: string) {
+  release(@Param('reservationId', ParseUUIDPipe) reservationId: string) {
     return this.stock.release(reservationId);
   }
 }
