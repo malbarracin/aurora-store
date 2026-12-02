@@ -2,7 +2,33 @@
 
 Este documento fija los contratos que el módulo de cuentas deja para el resto de la API y para el frontend. Cualquier módulo que necesite autenticar rutas o leer el cliente actual trabaja contra lo que aquí se describe.
 
+## Estado de la implementación de registro y verificación
+
+Están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`, además de las exportaciones de sesión. Las demás rutas descritas más abajo corresponden al contrato previsto y se completan por separado. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+
+El JWT incluye `sessionId`, que identifica el token de renovación asociado y permite revocar la sesión actual aunque la cookie de renovación solo se envíe a `/auth/refresh`. La rotación conserva las filas revocadas para detectar reutilización y, si ocurre, revoca los tokens de toda la cuenta. `guestId` se almacena en Redis durante 90 días sin renovar el TTL en cada petición. La API habilita credenciales CORS para los orígenes configurados y `POST /auth/login` rechaza solicitudes de navegador cuyo `Origin` no esté permitido con `403 ORIGIN_NOT_ALLOWED`. La publicación de `account.logged_in` ocurre después de crear el token en PostgreSQL; un fallo de Redis en esa ventana requiere reconciliación y el inicio de sesión responde con error.
+
+El registro normaliza el email, guarda la contraseña con argon2id y rechaza contraseñas comunes mediante zxcvbn. El token de verificación es un UUID v4: PostgreSQL conserva únicamente su SHA-256 y el trabajo BullMQ contiene el token en claro para el servicio de notificaciones. El consumo del token y la verificación de la cuenta se confirman juntos en una transacción. Su vigencia se configura con `OTP_VERIFY_TTL_HOURS` (24 horas en el ejemplo). Reenvío permite cinco solicitudes por IP en 60 segundos; registro usa `THROTTLE_REGISTER_LIMIT` y `THROTTLE_TTL`.
+
+Los trabajos `account.registered` y `account.email_verification_requested` se publican en `accounts`, con `correlationId`; el segundo incluye `accountId`, `email` y `token`. Redis contiene temporalmente ese token, por lo que sus permisos y retención deben limitarse. La escritura en PostgreSQL y la publicación en Redis no forman una transacción distribuida: si Redis falla tras crear la cuenta, el registro responde con error y se puede solicitar un nuevo enlace con el reenvío. El evento de registro puede requerir reconciliación operativa en ese caso.
+
+Los logs de registro, verificación y reenvío incluyen `accountId` y `correlationId`, sin el token ni el email. Si falla la publicación en Redis, se registra el identificador, la correlación, los eventos afectados y el tipo de error, y se devuelve un error al cliente. El mensaje original de la excepción se omite porque podría contener datos sensibles. La plataforma aún no expone `/metrics`; queda pendiente instrumentar `accounts_registered_total` cuando se incorpore ese endpoint.
+
+Las pruebas de registro y verificación usan contenedores PostgreSQL y Redis reales: `pnpm --filter @aurora/api exec vitest run src/modules/accounts/auth/__tests__ --pool=threads`. La utilidad `isWeakPassword` queda disponible en `auth/password.ts` para recuperación y cambio de contraseña. Se agregaron los esquemas compartidos `VerifyEmailSchema`, `ResendVerificationSchema` y `AccountMessageSchema`, y la dependencia de contratos al paquete de API.
+
+Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/resend -H "Content-Type: application/json" -d '{"email":"ana@ejemplo.com"}'`. Mientras no exista el consumidor de notificaciones, el token se consulta en el trabajo BullMQ y Mailpit no envía el correo.
+
 ## Rutas disponibles
+
+Implementadas actualmente: registro, verificación y reenvío. Las demás rutas y exportaciones descritas en este documento corresponden al contrato previsto y se completarán en las siguientes entregas.
+
+El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
+
+El registro crea también la preferencia de newsletter y un token con vigencia `OTP_VERIFY_TTL_HOURS`. El reenvío para una cuenta inexistente devuelve el mismo mensaje genérico que para una cuenta pendiente. El token solo se guarda como SHA-256; su consumo y la verificación de la cuenta ocurren en una transacción.
+
+Los trabajos de la cola `accounts` incluyen `event` y `correlationId` además de los campos indicados abajo. El registro confirma PostgreSQL antes de publicar en Redis: si falla la publicación, la cuenta puede quedar creada sin ambos eventos. Hay que reconciliar `account.registered`; el reenvío permite solicitar otro token. El token en el trabajo es sensible y debe protegerse y eliminarse según la política del consumidor.
+
+Para probar estas rutas: `pnpm --filter @aurora/api test` ejecuta la integración con PostgreSQL en Testcontainers; requiere Docker. Las llamadas de ejemplo están más abajo. El envío de correo depende del módulo de notificaciones y todavía no está conectado.
 
 ### Autenticación
 
@@ -51,6 +77,8 @@ El frontend debe hacer todas las llamadas con `credentials: 'include'` para que 
 
 Cuando el `access_token` expira, el cliente llama a `POST /auth/refresh` para obtener un nuevo par de cookies sin que el usuario tenga que volver a loguearse.
 
+Al cerrar sesión se revoca el token de renovación y se borran las cookies. Un `access_token` emitido previamente sigue siendo válido hasta su vencimiento, de hasta 15 minutos, porque el guard valida el JWT sin consultar la revocación de la sesión.
+
 ## Lo que exporta este módulo para otros módulos de la API
 
 ```ts
@@ -79,6 +107,7 @@ interface ClientPayload {
   id: string;
   email: string;
   isEmailVerified: boolean;
+  sessionId: string;
 }
 ```
 
@@ -86,7 +115,7 @@ E6 API (checkout) usa `isEmailVerified` para bloquear compras de cuentas sin ema
 
 ### `GuestIdParam`
 
-Decorador de parámetro que lee el `guestId` de la cookie de invitado. Devuelve `string | undefined`; si no hay cookie, devuelve `undefined`.
+Decorador de parámetro que lee el `guestId` de la petición. El middleware crea uno cuando falta la cookie o no identifica una sesión activa y lo deja disponible en la misma petición, además de enviarlo en la respuesta. Devuelve `string | undefined` si se usa fuera de una ruta cubierta por el middleware.
 
 ```ts
 @Get('carrito')
@@ -136,7 +165,8 @@ import {
 | `TERMS_REQUIRED` | 422 | Registro sin `acceptTerms: true` |
 | `VALIDATION_ERROR` | 422 | Campo con formato inválido; `details` incluye la lista de campos |
 | `UNAUTHORIZED` | 401 | Ruta protegida sin sesión válida |
-| `RATE_LIMIT_EXCEEDED` | 429 | Demasiadas peticiones desde la misma IP |
+| `TOO_MANY_REQUESTS` | 429 | Demasiadas peticiones desde la misma IP en las rutas implementadas |
+| `RATE_LIMIT_EXCEEDED` | 429 | Código previsto en los contratos compartidos para otras rutas de cuentas |
 
 Todos los errores usan el formato estándar de la plataforma:
 ```json
@@ -169,8 +199,8 @@ curl -X POST http://localhost:4000/auth/register \
   -H "Content-Type: application/json" \
   -d '{"firstName":"Ana","lastName":"López","email":"ana@ejemplo.com","password":"Aurora2024!","acceptTerms":true}'
 
-# 2. Leer el token del email en Mailpit
-# GET http://localhost:8025/api/v1/messages → buscar el link con el token
+# 2. Obtener el token del trabajo account.email_verification_requested en BullMQ.
+# Mailpit recibirá el mensaje cuando exista el consumidor de notificaciones.
 
 # 3. Verificar email (reemplazar TOKEN)
 curl -X POST http://localhost:4000/auth/verify-email \

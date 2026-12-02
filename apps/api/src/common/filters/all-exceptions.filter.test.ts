@@ -5,6 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
 describe('standard errors', () => {
+  it('preserves domain error codes and validation details', () => {
+    const response = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+    const request = { headers: { 'x-correlation-id': 'test-id' } };
+    const host = { switchToHttp: () => ({ getRequest: () => request, getResponse: () => response }) } as unknown as ArgumentsHost;
+    const details = { fields: ['email'] };
+
+    new AllExceptionsFilter().catch(new HttpException({ code: 'VALIDATION_ERROR', message: 'Datos inválidos', details }, 422), host);
+
+    expect(response.json).toHaveBeenCalledWith({ code: 'VALIDATION_ERROR', message: 'Datos inválidos', details, correlationId: 'test-id' });
+  });
   it.each([
     ['CA-3.3', new HttpException('Not Found', HttpStatus.NOT_FOUND), 404],
     ['RN-2', new Error('private stack and details'), 500],
