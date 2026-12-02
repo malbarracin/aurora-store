@@ -1,0 +1,1584 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dependencies are healthy"
+          },
+          "503": {
+            "description": "A dependency is unavailable"
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/categories": {
+      "get": {
+        "operationId": "CatalogController_listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Listado de categorías"
+          }
+        },
+        "summary": "Listar categorías",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/categories/{slug}/products": {
+      "get": {
+        "operationId": "CatalogController_listCategoryProducts",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "mujer",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Slug de categoría",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collection",
+            "required": false,
+            "in": "query",
+            "description": "Slug de colección",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "required": false,
+            "in": "query",
+            "description": "Color de variante",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Talle de variante",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio mínimo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "max_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio máximo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "newest",
+              "type": "string",
+              "enum": [
+                "price_asc",
+                "price_desc",
+                "newest",
+                "best_seller",
+                "relevance"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado con facetas"
+          }
+        },
+        "summary": "Productos publicados de una categoría",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/collections": {
+      "get": {
+        "operationId": "CatalogController_listCollections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Listado de colecciones activas"
+          }
+        },
+        "summary": "Listar colecciones activas",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/collections/{slug}": {
+      "get": {
+        "operationId": "CatalogController_getCollection",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "nueva-temporada",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Colección"
+          }
+        },
+        "summary": "Detalle de una colección",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/collections/{slug}/products": {
+      "get": {
+        "operationId": "CatalogController_listCollectionProducts",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "nueva-temporada",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Slug de categoría",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collection",
+            "required": false,
+            "in": "query",
+            "description": "Slug de colección",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "required": false,
+            "in": "query",
+            "description": "Color de variante",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Talle de variante",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio mínimo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "max_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio máximo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "newest",
+              "type": "string",
+              "enum": [
+                "price_asc",
+                "price_desc",
+                "newest",
+                "best_seller",
+                "relevance"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado con facetas"
+          }
+        },
+        "summary": "Productos publicados de una colección",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/products": {
+      "get": {
+        "operationId": "CatalogController_listProducts",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Slug de categoría",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collection",
+            "required": false,
+            "in": "query",
+            "description": "Slug de colección",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "required": false,
+            "in": "query",
+            "description": "Color de variante",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Talle de variante",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio mínimo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "max_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio máximo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "newest",
+              "type": "string",
+              "enum": [
+                "price_asc",
+                "price_desc",
+                "newest",
+                "best_seller",
+                "relevance"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado con facetas"
+          }
+        },
+        "summary": "Listado general de productos publicados",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/products/{slug}": {
+      "get": {
+        "operationId": "CatalogController_getProductBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "zapatilla-running-negra",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ProductDetail con variantes, fotos, SEO y precios"
+          },
+          "404": {
+            "description": "Producto no existe o está archivado"
+          }
+        },
+        "summary": "Ficha de producto publicado por slug",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/home": {
+      "get": {
+        "operationId": "CatalogController_getHome",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Secciones de la home"
+          }
+        },
+        "summary": "Home: destacados, colecciones activas y más vendidos",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "SearchController_search",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Texto de búsqueda (obligatorio)",
+            "schema": {
+              "example": "zapatila negra",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Slug de categoría",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "color",
+            "required": false,
+            "in": "query",
+            "description": "Color",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "description": "Talle",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio mínimo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "max_price",
+            "required": false,
+            "in": "query",
+            "description": "Precio máximo en centavos ARS",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "in_stock",
+            "required": false,
+            "in": "query",
+            "description": "Solo con stock",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultados paginados con facetas"
+          },
+          "400": {
+            "description": "Parámetro q vacío o inválido"
+          }
+        },
+        "summary": "Búsqueda de productos con filtros y facetas (Meilisearch)",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/search/autocomplete": {
+      "get": {
+        "operationId": "SearchController_autocomplete",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Prefijo de búsqueda (mín. 2 caracteres)",
+            "schema": {
+              "example": "zap",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de sugerencias"
+          },
+          "400": {
+            "description": "Parámetro q con menos de 2 caracteres"
+          }
+        },
+        "summary": "Autocompletado de búsqueda (máx. 5 sugerencias)",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "ReadyController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "PostgreSQL, Redis and Meilisearch are ready"
+          },
+          "503": {
+            "description": "At least one dependency is unavailable"
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/admin/products": {
+      "get": {
+        "operationId": "AdminCatalogController_listProducts",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "published",
+                "archived"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de productos"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Listar productos (todos los estados)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogController_createProduct",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Producto creado (status=draft)"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear producto en borrador",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}": {
+      "get": {
+        "operationId": "AdminCatalogController_getProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Producto completo"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Detalle de producto (incluye draft/archived)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogController_updateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Producto actualizado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/publish": {
+      "patch": {
+        "operationId": "AdminCatalogController_publishProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Producto publicado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Publicar producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/archive": {
+      "patch": {
+        "operationId": "AdminCatalogController_archiveProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Producto archivado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Archivar producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/photos": {
+      "post": {
+        "operationId": "AdminCatalogController_uploadPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Foto creada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Subir foto de producto a MinIO",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/photos/order": {
+      "patch": {
+        "operationId": "AdminCatalogController_reorderPhotos",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotosOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fotos en el nuevo orden"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Reordenar fotos del producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/photos/{photoId}": {
+      "delete": {
+        "operationId": "AdminCatalogController_deletePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Foto eliminada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Eliminar foto de producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/categories": {
+      "post": {
+        "operationId": "AdminCatalogController_createCategory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Categoría creada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear categoría",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/categories/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogController_updateCategory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Categoría actualizada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar categoría",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections": {
+      "post": {
+        "operationId": "AdminCatalogController_createCollection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCollectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Colección creada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogController_updateCollection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCollectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Colección actualizada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections/{id}/products": {
+      "post": {
+        "operationId": "AdminCatalogController_associateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociateCollectionProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Colección con producto asociado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Asociar producto a colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections/{id}/products/{productId}": {
+      "delete": {
+        "operationId": "AdminCatalogController_dissociateProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Asociación eliminada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Desasociar producto de colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/variants": {
+      "post": {
+        "operationId": "AdminVariantsController_createVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Variante creada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear variante de producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/variants/{id}": {
+      "patch": {
+        "operationId": "AdminVariantsController_updateVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Variante actualizada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar variante",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminVariantsController_deleteVariant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Variante eliminada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Eliminar variante",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/variants/{id}/stock-adjustments": {
+      "post": {
+        "operationId": "AdminVariantsController_adjustStock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockAdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ajuste registrado y stock actualizado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Ajustar stock de una variante con motivo",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Aurora Store API",
+    "description": "",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "access_token": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "access_token"
+      }
+    },
+    "schemas": {
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Zapatilla Running Negra",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "example": "zapatilla-running-negra"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "price_list": {
+            "type": "number",
+            "example": 1299900,
+            "description": "Precio de lista en centavos ARS"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "featured": {
+            "type": "boolean",
+            "default": false
+          },
+          "seo_title": {
+            "type": "string",
+            "maxLength": 70
+          },
+          "seo_description": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "seo_image": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "price_list",
+          "category_id"
+        ]
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "price_list": {
+            "type": "number",
+            "description": "Precio de lista en centavos ARS"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "seo_title": {
+            "type": "string",
+            "maxLength": 70
+          },
+          "seo_description": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "seo_image": {
+            "type": "string"
+          }
+        }
+      },
+      "PhotoOrderItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "position"
+        ]
+      },
+      "PhotosOrderDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoOrderItemDto"
+            }
+          }
+        },
+        "required": [
+          "order"
+        ]
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Mujer",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "slug": {
+            "type": "string",
+            "example": "mujer"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "image_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "image_url": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateCollectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Nueva temporada",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "slug": {
+            "type": "string",
+            "example": "nueva-temporada"
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          },
+          "image_url": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string",
+            "description": "Producto opcional a asociar al crear"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateCollectionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "slug": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "image_url": {
+            "type": "string"
+          }
+        }
+      },
+      "AssociateCollectionProductDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "productId"
+        ]
+      },
+      "CreateVariantDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "example": "ZAP-NEG-38",
+            "minLength": 3,
+            "maxLength": 50
+          },
+          "color": {
+            "type": "string",
+            "example": "negro",
+            "maxLength": 50
+          },
+          "size": {
+            "type": "string",
+            "example": "38",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "sku"
+        ]
+      },
+      "UpdateVariantDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "example": "ZAP-NEG-39",
+            "minLength": 3,
+            "maxLength": 50
+          },
+          "color": {
+            "type": "string",
+            "example": "blanco",
+            "maxLength": 50
+          },
+          "size": {
+            "type": "string",
+            "example": "40",
+            "maxLength": 20
+          }
+        }
+      },
+      "StockAdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "delta": {
+            "type": "number",
+            "example": 5,
+            "description": "Variación de stock (≠ 0)"
+          },
+          "reason": {
+            "type": "string",
+            "example": "inventario físico",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "delta",
+          "reason"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @db.VarChar(100)
+  slug        String    @unique @db.VarChar(100)
+  description String?   @db.VarChar(500)
+  image_url   String?
+  products    Product[]
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  @@index([slug])
+}
+
+model Collection {
+  id         String              @id @default(uuid())
+  name       String              @db.VarChar(100)
+  slug       String              @unique @db.VarChar(100)
+  active     Boolean             @default(true)
+  image_url  String?
+  products   ProductCollection[]
+  created_at DateTime            @default(now())
+  updated_at DateTime            @updatedAt
+
+  @@index([slug])
+  @@index([active])
+}
+
+model ProductCollection {
+  product_id    String
+  collection_id String
+  product       Product    @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  collection    Collection @relation(fields: [collection_id], references: [id], onDelete: Cascade)
+
+  @@id([product_id, collection_id])
+}
+
+enum ProductStatus {
+  draft
+  published
+  archived
+}
+
+model Product {
+  id              String              @id @default(uuid())
+  name            String              @db.VarChar(200)
+  slug            String              @unique @db.VarChar(220)
+  description     String?             @db.VarChar(5000)
+  price_list      Int
+  status          ProductStatus       @default(draft)
+  category_id     String
+  category        Category            @relation(fields: [category_id], references: [id])
+  featured        Boolean             @default(false)
+  seo_title       String?             @db.VarChar(70)
+  seo_description String?             @db.VarChar(160)
+  seo_image       String?
+  variants        Variant[]
+  photos          ProductPhoto[]
+  collections     ProductCollection[]
+  adjustments     StockAdjustment[]
+  created_at      DateTime            @default(now())
+  updated_at      DateTime            @updatedAt
+
+  @@index([status])
+  @@index([category_id])
+  @@index([featured])
+  @@index([status, category_id])
+  @@index([status, featured])
+  @@index([slug])
+}
+
+model Variant {
+  id             String             @id @default(uuid())
+  product_id     String
+  product        Product            @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  sku            String             @unique @db.VarChar(50)
+  color          String?            @db.VarChar(50)
+  size           String?            @db.VarChar(20)
+  stock_on_hand  Int                @default(0)
+  stock_reserved Int                @default(0)
+  adjustments    StockAdjustment[]
+  reservations   StockReservation[]
+  created_at     DateTime           @default(now())
+  updated_at     DateTime           @updatedAt
+
+  @@index([product_id])
+  @@index([sku])
+}
+
+model ProductPhoto {
+  id         String   @id @default(uuid())
+  product_id String
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  minio_key  String
+  position   Int      @default(0)
+  alt        String?  @db.VarChar(200)
+  created_at DateTime @default(now())
+
+  @@index([product_id, position])
+}
+
+model StockAdjustment {
+  id         String   @id @default(uuid())
+  variant_id String
+  variant    Variant  @relation(fields: [variant_id], references: [id])
+  product_id String
+  product    Product  @relation(fields: [product_id], references: [id])
+  delta      Int
+  reason     String   @db.VarChar(200)
+  created_by String
+  created_at DateTime @default(now())
+
+  @@index([variant_id])
+  @@index([product_id])
+}
+
+enum ReservationStatus {
+  pending
+  confirmed
+  released
+  expired
+}
+
+model StockReservation {
+  id         String            @id @default(uuid())
+  variant_id String
+  variant    Variant           @relation(fields: [variant_id], references: [id])
+  quantity   Int
+  order_id   String
+  status     ReservationStatus @default(pending)
+  expires_at DateTime
+  created_at DateTime          @default(now())
+  updated_at DateTime          @updatedAt
+
+  @@index([variant_id, status])
+  @@index([status, expires_at])
+  @@index([order_id])
+}
