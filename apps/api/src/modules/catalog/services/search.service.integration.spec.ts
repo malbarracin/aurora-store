@@ -132,6 +132,20 @@ describe('SearchService Meilisearch integration', () => {
     expect(result.facets.category.some((facet) => facet.value === 'mujer')).toBe(true);
   });
 
+  it('CA-2.5 category facet labels resolve even when slug is not on the current page', async () => {
+    const result = await service.search({ q: 'zapatilla', limit: 1, page: 1 });
+    expect(result.items.length).toBe(1);
+    const categoryFacets = result.facets.category;
+    expect(categoryFacets.length).toBeGreaterThanOrEqual(2);
+    const mujer = categoryFacets.find((facet) => facet.value === 'mujer');
+    const hombre = categoryFacets.find((facet) => facet.value === 'hombre');
+    expect(mujer?.label).toBe('Mujer');
+    expect(hombre?.label).toBe('Hombre');
+    const pageSlug = result.items[0]?.category.slug;
+    const offPage = categoryFacets.find((facet) => facet.value !== pageSlug);
+    expect(offPage?.label).not.toBe(offPage?.value);
+  });
+
   it('CA-2.3 autocomplete returns at most 5 suggestions under 200 ms', async () => {
     const started = Date.now();
     const result = await service.autocomplete({ q: 'zap' });
