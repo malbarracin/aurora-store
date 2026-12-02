@@ -13,6 +13,8 @@ describe('DELETE /me', () => {
     expect(unauthenticated.status).toBe(401);
 
     const { registration, account } = await verifiedAccount(h, 'me-delete');
+    const other = await verifiedAccount(h, 'me-delete-other');
+    const otherAddress = await h.db.address.create({ data: { accountId: other.account.id, street: 'Otra', number: '1', city: 'CABA', province: 'Buenos Aires', postalCode: '1000' } });
     const address = await h.db.address.create({
       data: {
         accountId: account.id,
@@ -33,7 +35,10 @@ describe('DELETE /me', () => {
     const anonymized = await h.db.account.findUniqueOrThrow({ where: { id: account.id } });
     expect(anonymized).toMatchObject({ firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, googleId: null, isActive: false });
     expect(await h.db.refreshToken.count({ where: { accountId: account.id, revokedAt: null } })).toBe(0);
-    expect(await h.db.address.findUnique({ where: { id: address.id } })).toMatchObject({ id: address.id, accountId: account.id });
+    expect(await h.db.address.findUnique({ where: { id: address.id } })).toBeNull();
+    expect(await h.db.preference.findUnique({ where: { accountId: account.id } })).toBeNull();
+    expect(await h.db.address.findUnique({ where: { id: otherAddress.id } })).not.toBeNull();
+    expect(await h.db.preference.findUnique({ where: { accountId: other.account.id } })).not.toBeNull();
 
     const repeated = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
     expect(repeated.status).toBe(401);
