@@ -13,6 +13,16 @@ describe('DELETE /me', () => {
     expect(unauthenticated.status).toBe(401);
 
     const { registration, account } = await verifiedAccount(h, 'me-delete');
+    const address = await h.db.address.create({
+      data: {
+        accountId: account.id,
+        street: 'Av. Corrientes',
+        number: '100',
+        city: 'CABA',
+        province: 'Buenos Aires',
+        postalCode: '1000',
+      },
+    });
     const login = await h.post('/auth/login', { email: registration.email, password: registration.password });
     const cookie = cookiePair(login, 'access_token');
     const removed = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
@@ -22,5 +32,6 @@ describe('DELETE /me', () => {
     const anonymized = await h.db.account.findUniqueOrThrow({ where: { id: account.id } });
     expect(anonymized).toMatchObject({ firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, isActive: false });
     expect(await h.db.refreshToken.count({ where: { accountId: account.id, revokedAt: null } })).toBe(0);
+    expect(await h.db.address.findUnique({ where: { id: address.id } })).toMatchObject({ id: address.id, accountId: account.id });
   });
 });
