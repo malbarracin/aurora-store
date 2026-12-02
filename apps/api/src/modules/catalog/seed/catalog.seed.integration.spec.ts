@@ -220,4 +220,26 @@ describe('catalog.seed integration', () => {
       deterministicUuid('catalog-seed-photo:zapatilla-running-negra'),
     );
   });
+
+  it('borde: accesorios permiten size null, SEO presente y SKUs únicos', async () => {
+    await seedCatalog(buildDeps());
+
+    const accessories = await prisma.product.findMany({
+      where: { category: { slug: 'accesorios' } },
+      include: { variants: true },
+    });
+    expect(accessories).toHaveLength(SEED_PER_CATEGORY);
+    expect(accessories.some((p) => p.variants.some((v) => v.size === null))).toBe(true);
+
+    const all = await prisma.product.findMany({ include: { variants: true } });
+    for (const p of all) {
+      expect(p.seo_title?.length).toBeGreaterThan(0);
+      expect(p.seo_title!.length).toBeLessThanOrEqual(70);
+      expect(p.seo_description?.length).toBeGreaterThan(0);
+      expect(p.seo_description!.length).toBeLessThanOrEqual(160);
+    }
+
+    const skus = all.flatMap((p) => p.variants.map((v) => v.sku));
+    expect(new Set(skus).size).toBe(skus.length);
+  });
 });
