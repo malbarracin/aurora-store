@@ -122,7 +122,7 @@ describe('registro y verificación: bordes, errores y concurrencia', () => {
     expect(response.status).toBe(422);
     const body = await response.json();
     expect(body).toMatchObject({ code: 'VALIDATION_ERROR', message: expect.any(String), correlationId: 'test' });
-    expect(body.details.fields).toEqual(expect.arrayContaining(fields));
+    expect(body.details).toEqual(expect.arrayContaining(fields.map((field) => ({ field, message: expect.any(String) }))));
   });
 
   it.each([['objeto vacío', {}], ['null', null], ['una lista', []], ['un texto', 'hola']])(
@@ -182,7 +182,7 @@ describe('registro y verificación: bordes, errores y concurrencia', () => {
     'CA-2.3 %s → 422 VALIDATION_ERROR', async (_name, body) => {
       const response = await h.post('/auth/verify-email', body);
       expect(response.status).toBe(422);
-      expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: { fields: ['token'] } });
+      expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: [{ field: 'token', message: expect.any(String) }] });
     });
 
   it('CA-2.5 el token reenviado se guarda como hash y verifica la cuenta', async () => {
@@ -219,7 +219,7 @@ describe('registro y verificación: bordes, errores y concurrencia', () => {
   it('CA-2.5 email con formato inválido → 422 VALIDATION_ERROR', async () => {
     const response = await h.post('/auth/verify-email/resend', { email: 'no-es-email' });
     expect(response.status).toBe(422);
-    expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: { fields: ['email'] } });
+    expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: [{ field: 'email', message: expect.any(String) }] });
   });
 
   it('ningún token en claro de los eventos aparece en la base: solo su SHA-256', async () => {

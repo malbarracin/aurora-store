@@ -1,7 +1,6 @@
 import { Body, Controller, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import type { SchemaObject } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { Environment } from '../../../config/env';
@@ -13,9 +12,10 @@ import { correlationId } from '../../../common/correlation';
 import { AuthService } from './auth.service';
 import { parseLogin, parseRegister, parseResendVerification, parseVerifyEmail } from './dto/auth.dto';
 
-const errorSchema: SchemaObject = { type: 'object', required: ['code', 'message', 'correlationId'], properties: { code: { type: 'string' }, message: { type: 'string' }, correlationId: { type: 'string' }, details: { type: 'object', additionalProperties: true } } };
-const messageSchema: SchemaObject = { type: 'object', required: ['message'], properties: { message: { type: 'string', example: 'Email verificado' } } };
-const emailProperty = { type: 'string', format: 'email', example: 'cliente@example.com' } as const;
+const messageSchema = (example: string) => ({ type: 'object' as const, required: ['message'], properties: { message: { type: 'string' as const, example } } });
+const errorSchema = (...codes: string[]) => ({ type: 'object' as const, required: ['code', 'message', 'correlationId'], properties: { code: { type: 'string' as const, enum: codes, example: codes[0] }, message: { type: 'string' as const }, correlationId: { type: 'string' as const }, details: { type: 'array' as const, items: { type: 'object' as const, properties: { field: { type: 'string' as const }, message: { type: 'string' as const } } } } } });
+const errorContent = (errors: Record<string, string>) => ({ 'application/json': { schema: errorSchema(...Object.keys(errors)), examples: Object.fromEntries(Object.entries(errors).map(([code, message]) => [code, { value: { code, message, correlationId: 'ejemplo-correlacion' } }])) } });
+const emailProperty = { type: 'string' as const, format: 'email', example: 'cliente@example.com' };
 
 @ApiTags('accounts')
 @Controller('auth')
@@ -39,10 +39,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Iniciar sesión' })
   @ApiBody({ schema: { type: 'object', required: ['email', 'password'], properties: { email: emailProperty, password: { type: 'string', format: 'password' } } } })
   @ApiResponse({ status: 200, description: 'Perfil y cookies', schema: { type: 'object', required: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'createdAt'], properties: { id: { type: 'string' }, firstName: { type: 'string' }, lastName: { type: 'string' }, email: emailProperty, isEmailVerified: { type: 'boolean' }, createdAt: { type: 'string', format: 'date-time' }, dni: { type: 'string' }, phone: { type: 'string' }, birthDate: { type: 'string', format: 'date' } } } })
-  @ApiResponse({ status: 401, description: 'INVALID_CREDENTIALS', schema: errorSchema })
-  @ApiResponse({ status: 403, description: 'EMAIL_NOT_VERIFIED or ORIGIN_NOT_ALLOWED', schema: errorSchema })
-  @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema })
-  @ApiResponse({ status: 429, description: 'ACCOUNT_LOCKED', schema: errorSchema })
+  @ApiResponse({ status: 401, description: 'INVALID_CREDENTIALS', schema: errorSchema('INVALID_CREDENTIALS') })
+  @ApiResponse({ status: 403, description: 'EMAIL_NOT_VERIFIED or ORIGIN_NOT_ALLOWED', schema: errorSchema('EMAIL_NOT_VERIFIED', 'ORIGIN_NOT_ALLOWED') })
+  @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
+  @ApiResponse({ status: 429, description: 'ACCOUNT_LOCKED', schema: errorSchema('ACCOUNT_LOCKED') })
   async login(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response, @GuestIdParam() guestId?: string) {
     const result = await this.auth.login(parseLogin(body), guestId, correlationId(req));
     this.cookies(res, result);
@@ -53,7 +53,7 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Renovar sesión' })
   @ApiResponse({ status: 200, description: 'Cookies rotadas', schema: { type: 'object', properties: { ok: { type: 'boolean', example: true } } } })
-  @ApiResponse({ status: 401, description: 'TOKEN_EXPIRED', schema: errorSchema })
+  @ApiResponse({ status: 401, description: 'TOKEN_EXPIRED', schema: errorSchema('TOKEN_EXPIRED') })
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     try {
       const result = await this.auth.refresh((req.cookies as Record<string, string> | undefined)?.refresh_token, correlationId(req));
@@ -67,7 +67,7 @@ export class AuthController {
   @UseGuards(SessionGuard)
   @ApiOperation({ summary: 'Cerrar sesión actual' })
   @ApiResponse({ status: 200, description: 'Sesión cerrada', schema: { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean', example: true } } } })
-  @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema })
+  @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema('UNAUTHORIZED') })
   async logout(@CurrentClient() client: ClientPayload, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.logout(client.id, client.sessionId); this.cookies(res); return result;
   }
@@ -77,39 +77,36 @@ export class AuthController {
   @UseGuards(SessionGuard)
   @ApiOperation({ summary: 'Cerrar todas las sesiones' })
   @ApiResponse({ status: 200, description: 'Sesiones cerradas', schema: { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean', example: true } } } })
-  @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema })
+  @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema('UNAUTHORIZED') })
   async logoutAll(@CurrentClient() client: ClientPayload, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.logout(client.id); this.cookies(res); return result;
   }
 
   @Post('register')
   @Throttle({ default: { limit: () => Number(process.env.THROTTLE_REGISTER_LIMIT || 10), ttl: () => Number(process.env.THROTTLE_TTL || 60) * 1000 } })
-  @ApiOperation({ summary: 'Registrar una cuenta' })
-  @ApiBody({ schema: { type: 'object', required: ['firstName', 'lastName', 'email', 'password', 'acceptTerms'], properties: { firstName: { type: 'string', minLength: 1, maxLength: 60, example: 'Ana' }, lastName: { type: 'string', minLength: 1, maxLength: 60, example: 'Pérez' }, email: emailProperty, password: { type: 'string', minLength: 8, format: 'password' }, acceptTerms: { type: 'boolean', enum: [true] }, newsletter: { type: 'boolean', default: false } } } })
-  @ApiResponse({ status: 201, description: 'Cuenta creada', schema: messageSchema })
-  @ApiResponse({ status: 409, description: 'EMAIL_TAKEN', schema: errorSchema })
-  @ApiResponse({ status: 422, description: 'WEAK_PASSWORD, TERMS_REQUIRED o VALIDATION_ERROR', schema: errorSchema })
-  @ApiResponse({ status: 429, description: 'TOO_MANY_REQUESTS', schema: errorSchema })
-  register(@Body() body: unknown, @Req() req: Request) { return this.auth.register(parseRegister(body), correlationId(req)); }
+  @ApiBody({ schema: { type: 'object', required: ['firstName', 'lastName', 'email', 'password', 'acceptTerms'], properties: { firstName: { type: 'string', minLength: 1, maxLength: 60, example: 'Ana' }, lastName: { type: 'string', minLength: 1, maxLength: 60, example: 'López' }, email: { type: 'string', format: 'email', example: 'ana@example.com' }, password: { type: 'string', minLength: 8, format: 'password' }, acceptTerms: { type: 'boolean', enum: [true] }, newsletter: { type: 'boolean', default: false } } } })
+  @ApiResponse({ status: 201, description: 'Cuenta creada', schema: messageSchema('Verificá tu email para activar la cuenta') })
+  @ApiResponse({ status: 409, description: 'EMAIL_TAKEN', schema: errorSchema('EMAIL_TAKEN') })
+  @ApiResponse({ status: 422, description: 'WEAK_PASSWORD, TERMS_REQUIRED o VALIDATION_ERROR', content: errorContent({ WEAK_PASSWORD: 'La contraseña es demasiado débil', TERMS_REQUIRED: 'Aceptá los términos y condiciones', VALIDATION_ERROR: 'Revisá los campos ingresados' }) })
+  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
+  register(@Body() body: unknown, @Req() request: Request) { return this.auth.register(parseRegister(body), correlationId(request)); }
 
   @Post('verify-email')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Verificar email' })
-  @ApiBody({ schema: { type: 'object', required: ['token'], properties: { token: { type: 'string', example: 'cd4749f6-8518-4e59-bd6e-27c2ab5132a1' } } } })
-  @ApiResponse({ status: 200, description: 'Email verificado', schema: messageSchema })
-  @ApiResponse({ status: 400, description: 'TOKEN_INVALID o TOKEN_EXPIRED', schema: errorSchema })
-  @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema })
-  @ApiResponse({ status: 429, description: 'TOO_MANY_REQUESTS', schema: errorSchema })
-  verifyEmail(@Body() body: unknown, @Req() req: Request) { return this.auth.verifyEmail(parseVerifyEmail(body).token, correlationId(req)); }
+  @ApiBody({ schema: { type: 'object', required: ['token'], properties: { token: { type: 'string', example: 'token-de-verificacion' } } } })
+  @ApiResponse({ status: 200, description: 'Email verificado', schema: messageSchema('Email verificado') })
+  @ApiResponse({ status: 400, description: 'TOKEN_INVALID o TOKEN_EXPIRED', content: errorContent({ TOKEN_INVALID: 'El token no es válido', TOKEN_EXPIRED: 'El token venció o ya fue usado' }) })
+  @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
+  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
+  verify(@Body() body: unknown, @Req() request: Request) { return this.auth.verifyEmail(parseVerifyEmail(body).token, correlationId(request)); }
 
   @Post('verify-email/resend')
   @HttpCode(200)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Reenviar verificación' })
-  @ApiBody({ schema: { type: 'object', required: ['email'], properties: { email: emailProperty } } })
-  @ApiResponse({ status: 200, description: 'Solicitud recibida', schema: messageSchema })
-  @ApiResponse({ status: 400, description: 'EMAIL_ALREADY_VERIFIED', schema: errorSchema })
-  @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema })
-  @ApiResponse({ status: 429, description: 'TOO_MANY_REQUESTS', schema: errorSchema })
-  resend(@Body() body: unknown, @Req() req: Request) { return this.auth.resendVerification(parseResendVerification(body).email, correlationId(req)); }
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiBody({ schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email', example: 'ana@example.com' } } } })
+  @ApiResponse({ status: 200, description: 'Solicitud aceptada', schema: messageSchema('Si la dirección es válida, recibirás un nuevo email') })
+  @ApiResponse({ status: 400, description: 'EMAIL_ALREADY_VERIFIED', schema: errorSchema('EMAIL_ALREADY_VERIFIED') })
+  @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
+  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
+  resend(@Body() body: unknown, @Req() request: Request) { return this.auth.resendVerification(parseResendVerification(body).email, correlationId(request)); }
 }

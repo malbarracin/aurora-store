@@ -8,13 +8,23 @@ import { JwtStrategy } from './auth/strategies/jwt.strategy';
 import { SessionGuard } from './auth/guards/session.guard';
 import { OriginGuard } from './auth/guards/origin.guard';
 import { AuthController } from './auth/auth.controller';
+import { AccountsService, AccountsDatabase } from './accounts.service';
 import { AuthService } from './auth/auth.service';
-import { AccountsDatabase } from './auth/accounts.database';
+import { AccountsDatabase as AuthDatabase } from './auth/accounts.database';
 
 @Module({
   imports: [PassportModule, JwtModule.register({}), BullModule.registerQueue({ name: 'accounts', defaultJobOptions: { attempts: 3, backoff: { type: 'exponential', delay: 1000 } } })],
   controllers: [AuthController],
-  providers: [AccountsDatabase, AuthService, JwtStrategy, SessionGuard, OriginGuard, GuestMiddleware],
+  providers: [
+    AccountsDatabase,
+    AccountsService,
+    AuthDatabase,
+    AuthService,
+    JwtStrategy,
+    SessionGuard,
+    OriginGuard,
+    GuestMiddleware,
+  ],
   exports: [AuthService, SessionGuard, PassportModule],
 })
 export class AccountsModule implements NestModule {
