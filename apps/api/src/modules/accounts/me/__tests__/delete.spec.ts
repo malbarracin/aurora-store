@@ -40,6 +40,21 @@ describe('DELETE /me', () => {
     expect(await h.db.address.findUnique({ where: { id: otherAddress.id } })).not.toBeNull();
     expect(await h.db.preference.findUnique({ where: { accountId: other.account.id } })).not.toBeNull();
 
+    for (const [method, path, body] of [
+      ['GET', '/me/addresses', undefined],
+      ['POST', '/me/addresses', { street: 'Calle', number: '1', city: 'CABA', province: 'Buenos Aires', postalCode: '1000' }],
+      ['PATCH', `/me/addresses/${address.id}`, { city: 'CABA' }],
+      ['DELETE', `/me/addresses/${address.id}`, undefined],
+      ['GET', '/me/preferences', undefined],
+      ['PATCH', '/me/preferences', { newsletter: true }],
+    ] as const) {
+      const response = await fetch(`${h.base}${path}`, { method, headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toMatchObject({ code: 'UNAUTHORIZED', correlationId: 'test' });
+    }
+    expect(await h.db.address.count({ where: { accountId: account.id } })).toBe(0);
+    expect(await h.db.preference.count({ where: { accountId: account.id } })).toBe(0);
+
     const repeated = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
     expect(repeated.status).toBe(401);
     expect(await repeated.json()).toMatchObject({ code: 'UNAUTHORIZED', correlationId: 'test' });
