@@ -26,6 +26,7 @@ import { IndexingProcessor } from './workers/indexing.processor';
 
 @Module({
   imports: [
+    BullModule.registerQueue({ name: 'promotions' }),
     BullModule.registerQueue({
       name: CATALOG_QUEUE,
       defaultJobOptions: {
