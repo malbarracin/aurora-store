@@ -280,6 +280,31 @@ describe('Admin catalog (integration)', () => {
     expect(putObjectMock).not.toHaveBeenCalled();
   });
 
+  it('CA-5.6 accepts JPEG by magic bytes even if client Content-Type is wrong', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-magic-ok' } });
+    const product = await admin.createProduct({
+      name: 'Cintillo',
+      price_list: 80_000,
+      category_id: category.id,
+    });
+
+    const photo = await admin.uploadPhoto(
+      product.id,
+      jpegFile({
+        originalname: 'cover.bin',
+        mimetype: 'application/octet-stream',
+      }),
+      'a'.repeat(200),
+    );
+
+    expect(putObjectMock).toHaveBeenCalledWith(
+      expect.stringMatching(new RegExp(`^products/${product.id}/[0-9a-f-]{36}\\.jpg$`)),
+      expect.any(Buffer),
+      'image/jpeg',
+    );
+    expect(photo.alt).toBe('a'.repeat(200));
+  });
+
   it('CA-5.6 strips JPEG EXIF before putting the object in MinIO', async () => {
     const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-exif' } });
     const product = await admin.createProduct({
