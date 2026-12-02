@@ -2,6 +2,14 @@ packages:
   - apps/*
   - packages/*
 
+# Mitiga GHSA-qr28-fpjm-wq7f (decode-uri-component vía minio→query-string) y
+# GHSA-7cfw-w2rf-f3jc / GHSA-474x-hrwr-fgx4 (fast-xml-parser).
+# En pnpm 12 los overrides viven acá (package.json → pnpm.overrides ya no se lee).
+# stream-json no se fuerza: >=3.6 rompe el import Parser.js de minio@8.0.6 en Linux.
+overrides:
+  decode-uri-component: 0.5.1
+  fast-xml-parser: 5.12.1
+
 # Dependencias que pueden correr scripts al instalarse. Las demás quedan negadas a propósito:
 # son telemetría o binarios nativos opcionales que el proyecto no necesita.
 allowBuilds:

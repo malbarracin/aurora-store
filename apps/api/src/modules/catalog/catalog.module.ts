@@ -1,13 +1,21 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import type { Environment } from '../../config/env';
 import { CATALOG_QUEUE } from './catalog.constants';
+import { AdminCatalogController } from './controllers/admin-catalog.controller';
 import { CatalogController } from './controllers/catalog.controller';
 import { InternalStockController } from './controllers/internal-stock.controller';
 import { ReadyController } from './controllers/ready.controller';
 import { SearchController } from './controllers/search.controller';
 import { InternalTokenGuard } from './guards/internal-token.guard';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RolesGuard } from './guards/roles.guard';
+import { AdminCatalogService } from './services/admin-catalog.service';
 import { CatalogService } from './services/catalog.service';
 import { MeilisearchIndexService } from './services/meilisearch-index.service';
+import { MinioStorageService } from './services/minio-storage.service';
 import { PricingClient } from './services/pricing.client';
 import { SearchService } from './services/search.service';
 import { StockService } from './services/stock.service';
@@ -23,24 +31,44 @@ import { StockService } from './services/stock.service';
         removeOnFail: false,
       },
     }),
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Environment, true>) => ({
+        secret: config.get('JWT_ACCESS_SECRET', { infer: true }),
+      }),
+    }),
   ],
-  controllers: [ReadyController, InternalStockController, CatalogController, SearchController],
+  controllers: [
+    CatalogController,
+    SearchController,
+    ReadyController,
+    InternalStockController,
+    AdminCatalogController,
+  ],
   providers: [
     InternalTokenGuard,
+    JwtAuthGuard,
+    RolesGuard,
     MeilisearchIndexService,
-    PricingClient,
     CatalogService,
     SearchService,
     StockService,
+    PricingClient,
+    MinioStorageService,
+    AdminCatalogService,
   ],
   exports: [
     BullModule,
     InternalTokenGuard,
+    JwtAuthGuard,
+    RolesGuard,
     MeilisearchIndexService,
     CatalogService,
-    PricingClient,
     SearchService,
     StockService,
+    PricingClient,
+    MinioStorageService,
+    AdminCatalogService,
   ],
 })
 export class CatalogModule {}

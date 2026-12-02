@@ -27,6 +27,9 @@ E4_API_URL=
 # Servicio interno (compartido con E6)
 INTERNAL_API_SECRET=changeme-internal-secret
 
+# JWT de acceso (cookie access_token; misma clave que cuentas/E2)
+JWT_ACCESS_SECRET=changeme-jwt-access-secret
+
 # Home
 HOME_FEATURED_MAX=12
 HOME_BEST_SELLERS_MAX=8
@@ -56,7 +59,12 @@ apps/api/src/modules/catalog/
 │   ├── events.processor.ts            # job catalog.event → otros módulos
 │   └── expiration.processor.ts        # job catalog.expire-reservations (cada 60 s)
 ├── guards/
-│   └── internal-token.guard.ts        # valida X-Internal-Token
+│   ├── internal-token.guard.ts        # valida X-Internal-Token
+│   ├── jwt-auth.guard.ts              # cookie access_token (JWT)
+│   └── roles.guard.ts                 # Roles('admin')
+├── auth/
+│   ├── access-token.cookie.ts
+│   └── roles.decorator.ts
 ├── dto/
 │   ├── create-product.dto.ts
 │   ├── update-product.dto.ts
@@ -66,6 +74,8 @@ apps/api/src/modules/catalog/
 │   ├── update-category.dto.ts
 │   ├── create-collection.dto.ts
 │   ├── update-collection.dto.ts
+│   ├── photos-order.dto.ts
+│   ├── admin-product-query.dto.ts
 │   ├── stock-adjustment.dto.ts
 │   ├── reserve-stock.dto.ts
 │   └── product-query.dto.ts           # filtros, orden, paginación
@@ -81,11 +91,12 @@ apps/api/src/modules/catalog/
 - Endpoints públicos de listado y home: `CatalogController` + `CatalogService` + `PricingClient` + `ProductQueryDto`.
 - **Ficha** `GET /products/:slug` (variants, photos, collections, SEO, `price_list` / `price_final`).
 - **Búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`).
+- Admin productos/fotos/categorías/colecciones: `AdminCatalogController` + `AdminCatalogService` + `MinioStorageService` + `JwtAuthGuard`/`RolesGuard(admin)`.
 - `PrismaModule` global (`apps/api/src/prisma/`) para acceso a PostgreSQL con adapter `PrismaPg`.
 
 **Listo — stock interno:** `StockService` + `InternalStockController` (`POST /internal/stock/reserve|confirm|release`) con `SELECT FOR UPDATE`, TTL 15 min y eventos `stock.changed` / `stock.back_in_stock`. `expirePendingReservations()` listo para el worker.
 
-**Pendiente en tareas siguientes:** admin (variantes/ajustes si faltan), workers BullMQ y semilla.
+**Pendiente en tareas siguientes:** admin variantes/ajustes de stock, workers BullMQ y semilla.
 
 ### PricingClient (E4)
 
@@ -133,26 +144,29 @@ GET  /home                              → { featured, collections, best_seller
 ### Administración (cookie `access_token`, rol `admin`)
 
 ```
-POST   /admin/categories
-PATCH  /admin/categories/:id
-POST   /admin/collections
-PATCH  /admin/collections/:id
-POST   /admin/collections/:id/products
-DELETE /admin/collections/:id/products/:productId
-GET    /admin/products
-POST   /admin/products
-GET    /admin/products/:id
-PATCH  /admin/products/:id
-PATCH  /admin/products/:id/publish
-PATCH  /admin/products/:id/archive
-POST   /admin/products/:id/photos        (multipart/form-data, campo: file)
-PATCH  /admin/products/:id/photos/order
-DELETE /admin/products/:id/photos/:photoId
+POST   /admin/categories                 ✅
+PATCH  /admin/categories/:id             ✅
+POST   /admin/collections                ✅
+PATCH  /admin/collections/:id            ✅
+POST   /admin/collections/:id/products   ✅
+DELETE /admin/collections/:id/products/:productId ✅
+GET    /admin/products                   ✅
+POST   /admin/products                   ✅
+GET    /admin/products/:id               ✅
+PATCH  /admin/products/:id               ✅
+PATCH  /admin/products/:id/publish       ✅
+PATCH  /admin/products/:id/archive       ✅
+POST   /admin/products/:id/photos        ✅ (multipart/form-data, campo: file → MinIO)
+PATCH  /admin/products/:id/photos/order  ✅
+DELETE /admin/products/:id/photos/:photoId ✅
 POST   /admin/products/:id/variants
 PATCH  /admin/variants/:id
 DELETE /admin/variants/:id
 POST   /admin/variants/:id/stock-adjustments
 ```
+
+Al publicar/archivar: se encolan `catalog.index` y `catalog.event` (`product.updated`).
+Sin variantes no se puede publicar (422). Fotos: magic bytes jpeg/png/webp (no se confía en el Content-Type del cliente), máx. 5 MB, EXIF/metadatos strippeados antes de MinIO, `alt` ≤ 200, clave `products/<product_id>/<uuid>.<ext>`.
 
 ### Interna (header `X-Internal-Token`)
 
@@ -369,6 +383,58 @@ POST  /internal/stock/release/:reservationId
 ```
 
 Si el disponible de la variante pasa de 0 a >0, se encola además `stock.back_in_stock` en la cola `catalog` (job `catalog.event`).
+
+### POST /admin/products (cookie access_token, rol admin)
+
+```bash
+curl -X POST http://localhost:4000/admin/products \
+  -H 'Content-Type: application/json' \
+  -b 'access_token=<jwt-admin>' \
+  -d '{"name":"Zapatilla Running","price_list":1299900,"category_id":"<uuid>"}'
+```
+
+**Response 201:** producto con `status: "draft"`.
+
+### PATCH /admin/products/:id/publish
+
+```bash
+curl -X PATCH http://localhost:4000/admin/products/<id>/publish \
+  -b 'access_token=<jwt-admin>'
+```
+
+**Response 200:** `status: "published"`; jobs `catalog.index` + `catalog.event` (`product.updated`) encolados.
+
+### POST /admin/products/:id/photos
+
+```bash
+curl -X POST http://localhost:4000/admin/products/<id>/photos \
+  -b 'access_token=<jwt-admin>' \
+  -F 'file=@cover.jpg;type=image/jpeg'
+```
+
+**Response 201:** `{ "id": "...", "url": "http://localhost:9000/catalog/products/<id>/<uuid>.jpg", "alt": null, "position": 0 }`
+
+### POST /admin/categories
+
+```bash
+curl -X POST http://localhost:4000/admin/categories \
+  -H 'Content-Type: application/json' \
+  -b 'access_token=<jwt-admin>' \
+  -d '{"name":"Mujer","slug":"mujer"}'
+```
+
+**Response 201:** categoría creada. Slug duplicado → 422 `"slug duplicado"`.
+
+### POST /admin/collections
+
+```bash
+curl -X POST http://localhost:4000/admin/collections \
+  -H 'Content-Type: application/json' \
+  -b 'access_token=<jwt-admin>' \
+  -d '{"name":"Nueva temporada","slug":"nueva-temporada","productId":"<uuid-opcional>"}'
+```
+
+**Response 201:** colección con `active: true` por defecto.
 
 ### POST /admin/variants/:id/stock-adjustments
 

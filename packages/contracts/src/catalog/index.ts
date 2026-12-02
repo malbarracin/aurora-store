@@ -45,7 +45,10 @@ export interface ProductPhoto {
   position: number;
 }
 
+export type ProductStatus = 'draft' | 'published' | 'archived';
+
 export interface ProductDetail extends ProductCard {
+  status: ProductStatus;
   description: string | null;
   variants: ProductVariant[];
   photos: ProductPhoto[];

@@ -8,6 +8,7 @@ const valid = {
   MEILISEARCH_HOST: 'http://localhost:7700',
   MEILISEARCH_API_KEY: 'masterKey',
   INTERNAL_API_SECRET: 'changeme-internal-secret',
+  JWT_ACCESS_SECRET: 'changeme-jwt-access-secret',
   MINIO_ENDPOINT: 'localhost',
   MINIO_PORT: '9000',
   MINIO_USE_SSL: 'false',
@@ -30,6 +31,10 @@ describe('configuration', () => {
     expect(() => validateEnvironment({ ...valid, INTERNAL_API_SECRET: undefined })).toThrow('INTERNAL_API_SECRET');
   });
 
+  it('requires JWT_ACCESS_SECRET for admin cookie auth', () => {
+    expect(() => validateEnvironment({ ...valid, JWT_ACCESS_SECRET: undefined })).toThrow('JWT_ACCESS_SECRET');
+  });
+
   it('applies catalog home and MinIO defaults when optional vars are omitted', () => {
     expect(validateEnvironment(valid)).toMatchObject({
       E4_API_URL: '',
@@ -38,6 +43,8 @@ describe('configuration', () => {
       MINIO_ENDPOINT: 'localhost',
       MINIO_PORT: 9000,
       MINIO_USE_SSL: false,
+      MINIO_ACCESS_KEY: 'minioadmin',
+      MINIO_SECRET_KEY: 'minioadmin',
       MINIO_CATALOG_BUCKET: 'catalog',
     });
   });

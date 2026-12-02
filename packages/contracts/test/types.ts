@@ -61,6 +61,7 @@ const variant: ProductVariant = {
 const photo: ProductPhoto = { id: 'ph1', url: 'https://example.com/a.jpg', alt: null, position: 0 };
 const detail: ProductDetail = {
   ...card,
+  status: 'published',
   description: null,
   variants: [variant],
   photos: [photo],
