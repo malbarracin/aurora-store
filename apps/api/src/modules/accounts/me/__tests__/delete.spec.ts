@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness } from '../../auth/__tests__/harness';
 import type { Harness } from '../../auth/__tests__/session-helpers';
-import { cookiePair, isCleared, verifiedAccount } from '../../auth/__tests__/session-helpers';
+import { cookiePair, isCleared, uniqueEmail, verifiedAccount } from '../../auth/__tests__/session-helpers';
 
 describe('DELETE /me', () => {
   let h: Harness;
@@ -37,5 +37,43 @@ describe('DELETE /me', () => {
     const repeated = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
     expect(repeated.status).toBe(401);
     expect(await repeated.json()).toMatchObject({ code: 'UNAUTHORIZED', correlationId: 'test' });
+  });
+
+  it('un cambio de email pedido antes del borrado no se puede confirmar después', async () => {
+    const { registration, account } = await verifiedAccount(h, 'me-delete-otp');
+    const login = await h.post('/auth/login', { email: registration.email, password: registration.password });
+    const cookie = cookiePair(login, 'access_token');
+    const newEmail = uniqueEmail('me-delete-new');
+    const requested = await fetch(`${h.base}/me/email`, { method: 'POST', headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify({ newEmail }) });
+    expect(requested.status).toBe(200);
+    const event = (await h.events()).find((item) => item.event === 'account.email_verification_requested' && item.accountId === account.id && item.email === newEmail);
+    expect(event?.token).toBeTruthy();
+
+    const removed = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toEqual({ message: 'Cuenta anonimizada' });
+    expect(await h.db.oneTimeToken.count({ where: { accountId: account.id, usedAt: null } })).toBe(0);
+
+    const verify = await h.post('/auth/verify-email', { token: event!.token });
+    expect(verify.status).toBe(400);
+    expect(await verify.json()).toMatchObject({ code: 'TOKEN_EXPIRED' });
+    expect(await h.db.account.findUniqueOrThrow({ where: { id: account.id } })).toMatchObject({ email: null, isActive: false });
+    expect(await h.db.account.count({ where: { email: newEmail } })).toBe(0);
+  });
+
+  it('verify-email rechaza un token vigente de una cuenta inactiva', async () => {
+    const { registration, account } = await verifiedAccount(h, 'me-inactive-otp');
+    const login = await h.post('/auth/login', { email: registration.email, password: registration.password });
+    const cookie = cookiePair(login, 'access_token');
+    const newEmail = uniqueEmail('me-inactive-new');
+    await fetch(`${h.base}/me/email`, { method: 'POST', headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify({ newEmail }) });
+    const event = (await h.events()).find((item) => item.event === 'account.email_verification_requested' && item.accountId === account.id && item.email === newEmail);
+    await h.db.account.update({ where: { id: account.id }, data: { isActive: false } });
+
+    const verify = await h.post('/auth/verify-email', { token: event!.token });
+    expect(verify.status).toBe(400);
+    expect(await verify.json()).toMatchObject({ code: 'TOKEN_INVALID' });
+    expect((await h.db.account.findUniqueOrThrow({ where: { id: account.id } })).email).toBe(registration.email);
+    expect(await h.db.oneTimeToken.count({ where: { accountId: account.id, type: 'EMAIL_CHANGE', usedAt: null } })).toBe(1);
   });
 });

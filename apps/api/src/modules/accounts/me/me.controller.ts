@@ -61,11 +61,12 @@ export class MeController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Cambiar contraseña' })
   @ApiBody({ schema: { type: 'object', required: ['currentPassword', 'newPassword'], properties: { currentPassword: { type: 'string', format: 'password' }, newPassword: { type: 'string', minLength: 8, format: 'password' } } } })
-  @ApiResponse({ status: 200, description: 'Contraseña actualizada', schema: messageSchema('ok') })
+  @ApiResponse({ status: 200, description: 'Contraseña actualizada', schema: messageSchema('Contraseña actualizada') })
   @ApiResponse({ status: 401, description: 'UNAUTHORIZED o INVALID_CREDENTIALS', schema: errorSchema('UNAUTHORIZED', 'INVALID_CREDENTIALS') })
   @ApiResponse({ status: 422, description: 'WEAK_PASSWORD o VALIDATION_ERROR', schema: errorSchema('WEAK_PASSWORD', 'VALIDATION_ERROR') })
-  changePassword(@CurrentClient() client: ClientPayload, @Body() body: unknown, @Req() request: Request) {
-    return this.me.changePassword(client.id, client.sessionId, parse(ChangePasswordSchema, body, true), correlationId(request));
+  async changePassword(@CurrentClient() client: ClientPayload, @Body() body: unknown, @Req() request: Request) {
+    await this.me.changePassword(client.id, client.sessionId, parse(ChangePasswordSchema, body, true), correlationId(request));
+    return { message: 'Contraseña actualizada' };
   }
 
   @Post('email')
@@ -82,11 +83,11 @@ export class MeController {
   @Delete()
   @HttpCode(200)
   @ApiOperation({ summary: 'Anonimizar y desactivar cuenta' })
-  @ApiResponse({ status: 200, description: 'Cuenta anonimizada', schema: messageSchema('ok') })
+  @ApiResponse({ status: 200, description: 'Cuenta anonimizada', schema: messageSchema('Cuenta anonimizada') })
   @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema('UNAUTHORIZED') })
   async delete(@CurrentClient() client: ClientPayload, @Res({ passthrough: true }) res: Response, @Req() request: Request) {
-    const result = await this.me.delete(client.id, correlationId(request));
+    await this.me.delete(client.id, correlationId(request));
     this.clearCookies(res);
-    return result;
+    return { message: 'Cuenta anonimizada' };
   }
 }

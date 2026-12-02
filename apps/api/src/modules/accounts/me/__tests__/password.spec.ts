@@ -21,6 +21,7 @@ describe('POST /me/password', () => {
     expect(await weak.json()).toMatchObject({ code: 'WEAK_PASSWORD' });
     const changed = await fetch(`${h.base}/me/password`, { method: 'POST', headers: { cookie: access1, 'content-type': 'application/json' }, body: JSON.stringify({ currentPassword: registration.password, newPassword: 'Nueva!clave2026-rio' }) });
     expect(changed.status).toBe(200);
+    expect(await changed.json()).toEqual({ message: 'Contraseña actualizada' });
     const rows = await h.db.refreshToken.findMany({ where: { accountId: account.id } });
     expect(rows.filter((row) => row.revokedAt === null)).toHaveLength(1);
   });

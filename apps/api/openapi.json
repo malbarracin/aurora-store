@@ -1382,7 +1382,7 @@
                   "properties": {
                     "message": {
                       "type": "string",
-                      "example": "ok"
+                      "example": "Cuenta anonimizada"
                     }
                   }
                 }
@@ -1482,7 +1482,7 @@
                   "properties": {
                     "message": {
                       "type": "string",
-                      "example": "ok"
+                      "example": "Contraseña actualizada"
                     }
                   }
                 }

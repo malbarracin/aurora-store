@@ -82,7 +82,7 @@ export class MeService {
     const account = await this.db.account.findUnique({ where: { id: accountId } });
     if (!account?.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
     const otp = createOtp();
-    await this.db.oneTimeToken.create({ data: { accountId, tokenHash: otp.tokenHash, type: 'EMAIL_CHANGE', newEmail, expiresAt: new Date(Date.now() + 24 * 3_600_000) } });
+    await this.db.oneTimeToken.create({ data: { accountId, tokenHash: otp.tokenHash, type: 'EMAIL_CHANGE', newEmail, expiresAt: new Date(Date.now() + this.config.get('OTP_VERIFY_TTL_HOURS', { infer: true }) * 3_600_000) } });
     await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId, email: newEmail, token: otp.token, correlationId });
     this.logger.info({ accountId, correlationId }, 'Cambio de email solicitado');
     return { message: 'Verificá el nuevo email para confirmar el cambio' };
@@ -93,7 +93,9 @@ export class MeService {
       const account = await tx.account.findUnique({ where: { id: accountId } });
       if (!account?.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
       await tx.account.update({ where: { id: accountId }, data: { firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, isActive: false } });
-      await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null }, data: { revokedAt: new Date() } });
+      const now = new Date();
+      await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null }, data: { revokedAt: now } });
+      await tx.oneTimeToken.updateMany({ where: { accountId, usedAt: null }, data: { usedAt: now } });
     });
     this.logger.info({ accountId, correlationId }, 'Cuenta anonimizada');
     return { ok: true };

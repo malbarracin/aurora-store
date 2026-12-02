@@ -121,6 +121,8 @@ export class AuthService implements OnModuleDestroy {
       if (!found || (found.type !== 'EMAIL_VERIFICATION' && found.type !== 'EMAIL_CHANGE')) throw error(400, 'TOKEN_INVALID', 'El enlace no es válido');
       const result = await tx.oneTimeToken.updateMany({ where: { id: found.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
       if (result.count !== 1) throw error(400, 'TOKEN_EXPIRED', 'El enlace venció o ya fue usado');
+      const account = await tx.account.findUnique({ where: { id: found.accountId }, select: { isActive: true } });
+      if (!account?.isActive) throw error(400, 'TOKEN_INVALID', 'El enlace no es válido');
       if (found.type === 'EMAIL_CHANGE') {
         if (!found.newEmail) throw error(400, 'TOKEN_INVALID', 'El enlace no es válido');
         try {

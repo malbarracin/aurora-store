@@ -8,7 +8,9 @@ Están implementadas las rutas autenticadas `GET /me`, `PATCH /me`, `POST /me/pa
 
 Toda operación sobre `/me` comprueba `isActive` antes de leer o modificar datos: una cuenta anonimizada responde `401 UNAUTHORIZED` aunque el `access_token` todavía no haya vencido, tanto en la repetición de `DELETE /me` como en `PATCH /me` posterior al borrado. Los logs de cambio de contraseña y borrado incluyen `correlationId`, igual que el resto del módulo.
 
-El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia de 24 horas y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta y revoca todas las sesiones sin eliminar direcciones ni pedidos asociados.
+El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia `OTP_VERIFY_TTL_HOURS` (la misma que la verificación de registro) y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta, revoca todas las sesiones e invalida los tokens de un solo uso pendientes (verificación, cambio de email y recuperación), sin eliminar direcciones ni pedidos asociados. Además, `POST /auth/verify-email` responde `400 TOKEN_INVALID` si la cuenta del token no está activa, así un enlace emitido antes del borrado no puede reescribir el email de una cuenta anonimizada.
+
+`POST /me/password` y `DELETE /me` responden `200` con `{ "message": "..." }`, igual que el resto de las rutas de cuentas (`Contraseña actualizada` y `Cuenta anonimizada`).
 
 ## Estado de la implementación de cuentas
 
