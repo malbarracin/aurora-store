@@ -45,7 +45,12 @@ describe('registro HTTP y PostgreSQL', () => {
   });
   it('CA-1.5 devuelve todos los campos inválidos', async () => {
     const response = await h.post('/auth/register', { ...validRegistration('incorrecto'), firstName: '' });
-    expect(response.status).toBe(422); expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: { fields: expect.arrayContaining(['email', 'firstName']) } });
+    expect(response.status).toBe(422); expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: expect.arrayContaining([{ field: 'email', message: expect.any(String) }, { field: 'firstName', message: expect.any(String) }]) });
+  });
+  it('CA-1.5 informa todos los campos incluso con términos y contraseña inválidos', async () => {
+    const response = await h.post('/auth/register', { ...validRegistration('incorrecto'), password: 'corta', acceptTerms: false });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR', correlationId: 'test', details: expect.arrayContaining(['email', 'password', 'acceptTerms'].map((field) => ({ field, message: expect.any(String) }))) });
   });
   it('documenta las tres rutas con esquemas de pedido, respuesta y errores', () => {
     for (const path of ['/auth/register', '/auth/verify-email', '/auth/verify-email/resend']) {

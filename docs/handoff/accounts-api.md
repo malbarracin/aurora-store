@@ -18,6 +18,16 @@ Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/re
 
 ## Rutas disponibles
 
+Implementadas actualmente: registro, verificación y reenvío. Las demás rutas y exportaciones descritas en este documento corresponden al contrato previsto y se completarán en las siguientes entregas.
+
+El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
+
+El registro crea también la preferencia de newsletter y un token con vigencia `OTP_VERIFY_TTL_HOURS`. El reenvío para una cuenta inexistente devuelve el mismo mensaje genérico que para una cuenta pendiente. El token solo se guarda como SHA-256; su consumo y la verificación de la cuenta ocurren en una transacción.
+
+Los trabajos de la cola `accounts` incluyen `event` y `correlationId` además de los campos indicados abajo. El registro confirma PostgreSQL antes de publicar en Redis: si falla la publicación, la cuenta puede quedar creada sin ambos eventos. Hay que reconciliar `account.registered`; el reenvío permite solicitar otro token. El token en el trabajo es sensible y debe protegerse y eliminarse según la política del consumidor.
+
+Para probar estas rutas: `pnpm --filter @aurora/api test` ejecuta la integración con PostgreSQL en Testcontainers; requiere Docker. Las llamadas de ejemplo están más abajo. El envío de correo depende del módulo de notificaciones y todavía no está conectado.
+
 ### Autenticación
 
 | Método | Ruta | Autenticación | Descripción |

@@ -9,13 +9,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
     const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    const body = exception instanceof HttpException ? exception.getResponse() : undefined;
-    const domain = body && typeof body === 'object' && 'code' in body && typeof body.code === 'string' ? body : undefined;
     const id = correlationId(request);
+    const body = exception instanceof HttpException ? exception.getResponse() : undefined;
+    const domain = typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string' ? body : undefined;
     response.setHeader('x-correlation-id', id);
     response.status(status).json({
       code: status >= 500 ? 'INTERNAL_SERVER_ERROR' : domain?.code ?? HttpStatus[status] ?? 'INTERNAL_SERVER_ERROR',
-      message: status >= 500 ? 'Internal server error' : exception instanceof HttpException ? exception.message : 'Request failed',
+      message: status >= 500 ? 'Internal server error' : domain && 'message' in domain ? domain.message : exception instanceof HttpException ? exception.message : 'Request failed',
       ...(status < 500 && domain && 'details' in domain ? { details: domain.details } : {}),
       correlationId: id,
     });

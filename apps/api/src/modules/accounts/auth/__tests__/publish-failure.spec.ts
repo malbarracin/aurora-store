@@ -71,19 +71,19 @@ describe('fallo de publicación de eventos y validación del cuerpo', () => {
     for (const path of ['/auth/register', '/auth/verify-email', '/auth/verify-email/resend']) {
       const response = await h.post(path, []);
       expect(response.status, path).toBe(422);
-      expect(await response.json(), path).toMatchObject({ code: 'VALIDATION_ERROR', details: { fields: ['body'] } });
+      expect(await response.json(), path).toMatchObject({ code: 'VALIDATION_ERROR', details: [{ field: 'body', message: expect.any(String) }] });
     }
   });
 
   it('CA-1.5 los códigos TERMS_REQUIRED y WEAK_PASSWORD son solo del registro', async () => {
     const verify = await h.post('/auth/verify-email', { acceptTerms: false, password: 'abc' });
     expect(verify.status).toBe(422);
-    expect(await verify.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: { fields: ['token'] } });
+    expect(await verify.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: [{ field: 'token', message: expect.any(String) }] });
     const empty = await h.post('/auth/verify-email', { token: '' });
     expect(empty.status).toBe(422);
-    expect(await empty.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: { fields: ['token'] } });
+    expect(await empty.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: [{ field: 'token', message: expect.any(String) }] });
     const resend = await h.post('/auth/verify-email/resend', { acceptTerms: false, password: 'abc' });
     expect(resend.status).toBe(422);
-    expect(await resend.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: { fields: ['email'] } });
+    expect(await resend.json()).toMatchObject({ code: 'VALIDATION_ERROR', details: [{ field: 'email', message: expect.any(String) }] });
   });
 });
