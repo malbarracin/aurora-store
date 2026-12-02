@@ -1,6 +1,216 @@
 {
  "items": [
   {
+   "id": "09kbt8kf",
+   "texto": "En la cobertura de borrado de cuenta, las direcciones asociadas pueden comprobarse con Prisma local y deben sobrevivir a la anonimización; la entidad Pedidos pertenece a E7 API y no existe en E2/TASK-16.",
+   "tipo": "dato",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T03:31:34.008Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ua2g3kzk",
+   "texto": "Para probar el flujo de sesión de E2 TASK-23 con PostgreSQL/Redis reales: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/session-flow.spec.ts src/modules/accounts/session.test.ts src/modules/accounts/accounts.cases.integration.test.ts",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T03:14:55.239Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "dk4ewu26",
+   "texto": "E2 TASK-23: `/auth/refresh`, `/auth/logout` y `/auth/logout-all` pasan las pruebas reales de PostgreSQL/Redis; refresh está alineado con OpenAPI y logout-all inválida todas las sesiones.",
+   "tipo": "dato",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T03:04:41.997Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "yb59ohqr",
+   "texto": "Para probar E2 TASK-14: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/login.spec.ts src/modules/accounts/auth/__tests__/refresh.spec.ts src/modules/accounts/auth/__tests__/guest.spec.ts — 53 pruebas pasan con PostgreSQL y Redis reales.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T02:40:32.201Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "3qkx29ia",
+   "texto": "En las pruebas de integración de cuentas, `POST /auth/register` corta en 429 después de 10 altas por minuto: poner `process.env.THROTTLE_REGISTER_LIMIT = '1000'` antes de pedir (ya lo hace `apps/api/src/modules/accounts/auth/__tests__/session-helpers.ts`, que además trae `verifiedAccount`, helpers de cookies y un `ProbeController` para probar guard y decoradores).",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T02:10:14.091Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "upz424uo",
+   "texto": "apps/api/openapi.json está versionado y no se regenera con las pruebas: al agregar rutas hay que correr `pnpm --filter @aurora/api build` + `node scripts/generate-openapi.cjs` (con PostgreSQL y Redis arriba) y guardar el archivo, o queda solo con las rutas viejas.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T01:49:30.045Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "hrl5t10l",
+   "texto": "Vitest no transforma decoradores en los archivos de prueba; aplicar Module(...) como llamada permite probar controladores Nest en integración.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T01:45:04.791Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "sn50kwq9",
+   "texto": "En esta copia la ejecución de Vitest falla porque no están instaladas las dependencias; el entorno disponible usa Node 22 y pnpm 10, diferentes de los requeridos.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T01:37:20.801Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "b6bdns5v",
+   "texto": "El registro confirma PostgreSQL antes de publicar en BullMQ; si Redis falla en esa ventana hay que reconciliar account.registered y permitir reenvío de verificación.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T01:27:06.665Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "cfsida79",
+   "texto": "Desde la sesión de tester Prisma y Docker sí funcionan (sin EPERM): si falta el cliente (`Cannot find module '.prisma/client/default'`) corré `pnpm exec prisma generate` en apps/api; el SQL de una migración se contrasta con `pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` y la deriva con `migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` (con DATABASE_URL a un Postgres limpio).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T01:11:58.012Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "j6l0kmdu",
+   "texto": "Arrancar la API (`tsx src/main.ts` o `pnpm dev`) reescribe `apps/api/openapi.json` con otro formato (mismo contenido, JSON expandido): después de probar el arranque, restaurar el archivo si la tarea no cambió rutas; para arrancar sin `.env`, exportar `.env.example` en el shell y pisar DATABASE_URL/REDIS_URL/API_PORT (ej. 55432/56379/4010).",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T01:06:57.511Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "h81ir04v",
+   "texto": "En este entorno Prisma falla con EPERM al tocar su caché y Docker deniega acceso; la migración de cuentas debe contrastarse con Prisma y aplicarse en PostgreSQL limpio fuera del sandbox.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T01:06:07.109Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "gwxuoh6r",
+   "texto": "En esta máquina los puertos 5432 y 6379 están ocupados por grydex_postgres y grydex_redis, por lo que Compose no pudo iniciar PostgreSQL y Redis con los puertos predeterminados.",
+   "tipo": "trampa",
+   "rol": "plataforma",
+   "run": null,
+   "at": "2026-12-02T01:04:26.865Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "hqld8k46",
+   "texto": "E2 API: 7 tareas creadas (TASK-20 a TASK-27) — plataforma (vars de entorno), 5 de dev-backend (contratos+migración TASK-21, registro/verificación TASK-22, login/refresh/invitado TASK-23, OAuth/recuperación TASK-24, perfil/direcciones/preferencias TASK-25), calidad-sonar (TASK-26) y documentador (TASK-27); no hay tareas de diseñador-ux ni dev-frontend porque el ítem no incluye pantallas.",
+   "tipo": "dato",
+   "rol": "lider-tecnico",
+   "run": null,
+   "at": "2026-12-02T00:54:17.385Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "mmz6hxom",
+   "texto": "E2 API: la tarea de contratos Zod + migración Prisma (TASK-12) es prerequisito de todas las de backend; login/refresh/invitado (TASK-14) es prerequisito de perfil (TASK-16) y de direcciones+preferencias (TASK-17); registro/verificación (TASK-13), OAuth/recuperación (TASK-15) van en paralelo con login (TASK-14) porque todas dependen solo de TASK-12.",
+   "tipo": "dato",
+   "rol": "lider-tecnico",
+   "run": null,
+   "at": "2026-12-02T00:47:30.515Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "azrgejnr",
+   "texto": "E2 API no tiene pantallas ni frontend: las únicas tareas son de plataforma (variables de entorno), dev-backend (5 tareas: contratos+migración, registro/verificación, login/refresh/invitado, OAuth/recuperación, perfil/dirección/preferencias) y cierre (calidad-sonar, documentador).",
+   "tipo": "dato",
+   "rol": "lider-tecnico",
+   "run": null,
+   "at": "2026-12-02T00:47:27.233Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ui8vkxpa",
+   "texto": "E2 API: la cola BullMQ se llama `accounts`; los eventos `account.email_verification_requested` y `account.password_reset_requested` incluyen el token en claro en el payload para que E9 API construya el link del email.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T00:45:32.361Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "nhw0zhu1",
+   "texto": "E2 API: los tokens de acceso se extraen de la cookie `access_token` (no del header Authorization); la estrategia JWT usa `ExtractJwt.fromExtractors([fromCookie('access_token')])`; el frontend necesita `credentials: 'include'` en cada fetch.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T00:45:31.519Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "c6v2051s",
+   "texto": "E2 API: el bloqueo de cuenta por intentos fallidos de login se implementa con una clave Redis `login:fail:<email>` con TTL de 15 minutos (no con columna en Account); el desbloqueo automático es simplemente que Redis expira la clave.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T00:45:30.044Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "e9e306e2",
+   "texto": "E2 API: la rotación del refresh_token incluye detección de reutilización: si llega un token ya rotado (posible robo de sesión), se invalidan todos los tokens de la cuenta en lugar de solo rechazar el pedido.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-02T00:37:09.672Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "lg6jdmm7",
+   "texto": "E2 API: los tokens de un solo uso (verificación de email y recuperación de contraseña) se guardan como hash en la tabla OneTimeToken para no exponer el token en claro; la concurrencia (dos usos simultáneos del mismo token) se resuelve con una transacción atómica que marca usedAt antes de responder.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-02T00:37:07.425Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "x4wc87vy",
    "texto": "SonarQube responde en localhost:9100, pero el motor Docker devuelve permiso denegado y pnpm run verify falla con spawn EPERM en el postinstall de Prisma en este entorno.",
    "tipo": "trampa",
