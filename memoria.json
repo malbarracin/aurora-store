@@ -181,6 +181,56 @@
    "de": "Marcelo"
   },
   {
+   "id": "v6kknpvy",
+   "texto": "Si Docker Compose falla escribiendo un Dockerfile inline por cuota de /tmp, ejecutarlo con TMPDIR=\"$HOME/.cache/tmp-prisma\" tras crear ese directorio.",
+   "tipo": "trampa",
+   "rol": "plataforma",
+   "run": null,
+   "at": "2026-12-02T12:10:25.321Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "l492lwtw",
+   "texto": "pnpm 12 (packageManager pnpm@12.25.1) deja npm_execpath apuntando al binario ELF pnpm-native; scripts/verify.cjs no puede lanzarlo con node — hay que detectar ELF y spawn directo, o falla con SyntaxError Invalid or unexpected token.",
+   "tipo": "trampa",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T12:07:27.942Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ha0e871k",
+   "texto": "En este entorno /tmp (tmpfs) a menudo está casi lleno y prisma generate falla con «Unknown system error -122» / Disk quota exceeded; se soluciona con TMPDIR apuntando a un directorio en el home (p. ej. ~/.cache/tmp-prisma) antes de pnpm install / prisma generate / verify.",
+   "tipo": "trampa",
+   "rol": "disenador-ux",
+   "run": null,
+   "at": "2026-12-02T12:05:16.635Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "akayzjv7",
+   "texto": "E3 API no tiene pantallas (es API pura), por lo que no se crean tareas de disenador-ux para este ítem; TASK-1 de disenador-ux ya existía para integrar la rama de P-2 y todas las tareas de E3 dependen de ella.",
+   "tipo": "decision",
+   "rol": "lider-tecnico",
+   "run": null,
+   "at": "2026-12-02T12:00:45.257Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "z77uhi4x",
+   "texto": "E3 API se partió en 10 tareas de backend/plataforma (TASK-2 a TASK-11): plataforma primero (TASK-2), luego migración y contratos (TASK-3), módulo base (TASK-4), y en paralelo endpoints públicos (TASK-5), búsqueda+ficha (TASK-6), admin productos/fotos (TASK-7), admin variantes/stock (TASK-8), stock interno (TASK-9); workers BullMQ (TASK-10) dependen de TASK-7/8/9; semilla (TASK-11) depende de todo lo funcional.",
+   "tipo": "decision",
+   "rol": "lider-tecnico",
+   "run": null,
+   "at": "2026-12-02T12:00:41.889Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
    "id": "t7e29rdw",
    "texto": "packages/ui ya tiene `react/no-danger` en error para src/** (eslint.config.js) y no tiene dependencias de producción (solo react/react-dom como peer): el `pnpm audit --audit-level=high` del verify reporta 4 moderadas, todas de la cadena de herramientas de desarrollo, y no falla el gate.",
    "tipo": "dato",
@@ -189,6 +239,86 @@
    "at": "2026-12-02T11:59:34.369Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "wa3xlsmv",
+   "texto": "E3 API: el servicio interno de stock (`/internal/stock/*`) se protege con `InternalTokenGuard` que verifica el header `X-Internal-Token`; estos endpoints no se incluyen en el OpenAPI público (decorador `@ApiExcludeController` o equivalente en NestJS Swagger 11).",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T11:53:18.918Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "h1zjt9rv",
+   "texto": "E3 API: el índice Meilisearch del catálogo se llama `products`; los atributos filtrables incluyen `status`, `category_slug`, `colors`, `sizes`, `in_stock`, `price_list`, `featured`; los sinónimos iniciales `remera ↔ camiseta` se configuran al arrancar el servicio.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T11:53:17.772Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "m21yh0qj",
+   "texto": "E3 API: el bucket de MinIO para fotos de catálogo se llama `catalog` y es configurable con `MINIO_CATALOG_BUCKET`; las claves de objetos siguen el patrón `products/<product_id>/<uuid>.<ext>` para facilitar borrado por producto.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T11:53:14.019Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "558ar7cf",
+   "texto": "E3 API: los precios en el catálogo se guardan como `Int` (centavos ARS) en Prisma, siguiendo la convención del proyecto; `price_list: 1299900` = $12.999,00 ARS. Los filtros min_price/max_price en la API también reciben centavos.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T11:53:12.909Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ne4x7j7s",
+   "texto": "E3 API: la cola BullMQ del módulo catalog se llama `catalog`; los jobs son `catalog.index` (indexación Meilisearch), `catalog.event` (eventos de dominio) y `catalog.expire-reservations` (TTL reservas, repeat cada 60 s).",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T11:53:09.124Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "rkmuq7s2",
+   "texto": "E3 API: la reserva de stock tiene TTL de 15 minutos; la concurrencia se resuelve con SELECT FOR UPDATE en Prisma (transacción atómica); el evento stock.back_in_stock se emite solo cuando el stock pasa de 0 a >0.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-02T11:49:49.278Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "olyeiqbn",
+   "texto": "E3 API: el catálogo no calcula descuentos; guarda price_list y llama a E4 API para price_final solo si E4 está disponible; si no, devuelve price_final: null sin error (degradación elegante).",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-02T11:49:46.423Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "lx6fcpfc",
+   "texto": "E3 API: el servicio interno de reserva de stock (/internal/stock/*) se protege con el header X-Internal-Token y el secret INTERNAL_API_SECRET; los endpoints públicos del catálogo no requieren autenticación; los de administración usan la cookie access_token de E2 con rol admin.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-02T11:49:43.393Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
   },
   {
    "id": "cd8m916l",
