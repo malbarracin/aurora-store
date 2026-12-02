@@ -2,8 +2,12 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
-import type { RegisterDto } from '@aurora/contracts/accounts';
-import { argon2id, hash } from 'argon2';
+import type { LoginDto, ProfileDto, RegisterDto } from '@aurora/contracts/accounts';
+import { argon2id, hash, verify } from 'argon2';
+import { randomUUID } from 'node:crypto';
+import { JwtService } from '@nestjs/jwt';
+import Redis from 'ioredis';
+import type { OnModuleDestroy } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
 import type { Environment } from '../../../config/env';
@@ -16,13 +20,71 @@ function error(status: number, code: string, message: string): HttpException {
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleDestroy {
+  private readonly redis: Redis;
   constructor(
     @Inject(AccountsDatabase) private readonly db: AccountsDatabase,
     @InjectQueue('accounts') private readonly queue: Queue,
     @Inject(ConfigService) private readonly config: ConfigService<Environment, true>,
     @Inject(PinoLogger) private readonly logger: PinoLogger,
-  ) {}
+    @Inject(JwtService) private readonly jwt: JwtService,
+  ) { this.redis = new Redis(this.config.get('REDIS_URL', { infer: true })); }
+
+  async onModuleDestroy(): Promise<void> { await this.redis.quit(); }
+
+  private async tokens(account: { id: string; email: string; isEmailVerified: boolean }, sessionId: string, refresh: string) {
+    return { access: await this.jwt.signAsync({ sub: account.id, email: account.email, isEmailVerified: account.isEmailVerified, sessionId }, { secret: this.config.get('JWT_SECRET', { infer: true }), expiresIn: this.config.get('JWT_ACCESS_TTL_SECONDS', { infer: true }), algorithm: 'HS256' }), refresh };
+  }
+
+  async login(input: LoginDto, guestId: string | undefined, correlationId: string) {
+    const key = `login:fail:${input.email}`;
+    const max = this.config.get('LOGIN_FAIL_MAX', { infer: true });
+    if (Number(await this.redis.get(key)) >= max) throw error(429, 'ACCOUNT_LOCKED', 'Cuenta bloqueada temporalmente');
+    const account = await this.db.account.findUnique({ where: { email: input.email } });
+    const valid = account?.passwordHash ? await verify(account.passwordHash, input.password) : false;
+    if (!valid || !account?.isActive) {
+      await this.redis.eval("local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return n", 1, key, this.config.get('LOGIN_FAIL_WINDOW_SECONDS', { infer: true }));
+      throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
+    }
+    if (!account.isEmailVerified) throw error(403, 'EMAIL_NOT_VERIFIED', 'Email no verificado');
+    await this.redis.del(key);
+    const refresh = randomUUID();
+    const sessionId = randomUUID();
+    await this.db.refreshToken.create({ data: { accountId: account.id, sessionId, tokenHash: hashOtp(refresh), expiresAt: new Date(Date.now() + this.config.get('JWT_REFRESH_TTL_DAYS', { infer: true }) * 86_400_000) } });
+    await this.queue.add('account.logged_in', { event: 'account.logged_in', accountId: account.id, ...(guestId ? { guestId } : {}), correlationId });
+    this.logger.info({ accountId: account.id, correlationId }, 'Inicio de sesión');
+    const profile: ProfileDto = { id: account.id, firstName: account.firstName, lastName: account.lastName, email: account.email, isEmailVerified: account.isEmailVerified, createdAt: account.createdAt.toISOString(), ...(account.dni ? { dni: account.dni } : {}), ...(account.phone ? { phone: account.phone } : {}), ...(account.birthDate ? { birthDate: account.birthDate.toISOString().slice(0, 10) } : {}) };
+    return { profile, ...await this.tokens(account, sessionId, refresh) };
+  }
+
+  async refresh(token: string | undefined, correlationId: string) {
+    if (!token) throw error(401, 'TOKEN_EXPIRED', 'Sesión vencida');
+    const now = new Date();
+    const refresh = randomUUID();
+    const sessionId = randomUUID();
+    const result = await this.db.$transaction(async (tx) => {
+      const found = await tx.refreshToken.findUnique({ where: { tokenHash: hashOtp(token) }, include: { account: true } });
+      if (!found) return null;
+      const changed = await tx.refreshToken.updateMany({ where: { id: found.id, revokedAt: null, expiresAt: { gt: now } }, data: { revokedAt: now } });
+      if (!changed.count) {
+        if (found.revokedAt || found.expiresAt > now) {
+          await tx.refreshToken.updateMany({ where: { accountId: found.accountId, revokedAt: null }, data: { revokedAt: now } });
+          this.logger.error({ accountId: found.accountId, correlationId }, 'Reutilización de token');
+        }
+        return null;
+      }
+      if (!found.account.isActive) return null;
+      await tx.refreshToken.create({ data: { accountId: found.accountId, sessionId, tokenHash: hashOtp(refresh), expiresAt: new Date(now.getTime() + this.config.get('JWT_REFRESH_TTL_DAYS', { infer: true }) * 86_400_000) } });
+      return found.account;
+    });
+    if (!result) throw error(401, 'TOKEN_EXPIRED', 'Sesión vencida');
+    return this.tokens(result, sessionId, refresh);
+  }
+
+  async logout(accountId: string, sessionId?: string): Promise<{ ok: true }> {
+    await this.db.refreshToken.updateMany({ where: { accountId, revokedAt: null, ...(sessionId ? { sessionId } : {}) }, data: { revokedAt: new Date() } });
+    return { ok: true };
+  }
 
   private expiresAt(): Date {
     return new Date(Date.now() + this.config.get('OTP_VERIFY_TTL_HOURS', { infer: true }) * 3_600_000);

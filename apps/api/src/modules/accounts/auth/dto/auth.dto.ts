@@ -1,5 +1,5 @@
 import { HttpException } from '@nestjs/common';
-import { RegisterSchema, ResendVerificationSchema, VerifyEmailSchema } from '@aurora/contracts/accounts';
+import { LoginSchema, RegisterSchema, ResendVerificationSchema, VerifyEmailSchema } from '@aurora/contracts/accounts';
 import type { z } from 'zod';
 
 function parse<T>(schema: z.ZodType<T>, input: unknown, registration = false): T {
@@ -13,5 +13,6 @@ function parse<T>(schema: z.ZodType<T>, input: unknown, registration = false): T
 }
 
 export const parseRegister = (input: unknown) => parse(RegisterSchema, input, true);
+export const parseLogin = (input: unknown) => parse(LoginSchema, input);
 export const parseVerifyEmail = (input: unknown) => parse(VerifyEmailSchema, input);
 export const parseResendVerification = (input: unknown) => parse(ResendVerificationSchema, input);

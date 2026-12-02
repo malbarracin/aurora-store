@@ -4,7 +4,9 @@ Este documento fija los contratos que el módulo de cuentas deja para el resto d
 
 ## Estado de la implementación de registro y verificación
 
-Están implementados `POST /auth/register`, `POST /auth/verify-email` y `POST /auth/verify-email/resend`. Las demás rutas y las exportaciones de sesión descritas más abajo corresponden al contrato previsto y se completan por separado. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+Están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`, además de las exportaciones de sesión. Las demás rutas descritas más abajo corresponden al contrato previsto y se completan por separado. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+
+El JWT incluye `sessionId`, que identifica el token de renovación asociado y permite revocar la sesión actual aunque la cookie de renovación solo se envíe a `/auth/refresh`. La rotación conserva las filas revocadas para detectar reutilización y, si ocurre, revoca los tokens de toda la cuenta. `guestId` se almacena en Redis durante 90 días sin renovar el TTL en cada petición. La API habilita credenciales CORS para los orígenes configurados. La publicación de `account.logged_in` ocurre después de crear el token en PostgreSQL; un fallo de Redis en esa ventana requiere reconciliación y el inicio de sesión responde con error.
 
 El registro normaliza el email, guarda la contraseña con argon2id y rechaza contraseñas comunes mediante zxcvbn. El token de verificación es un UUID v4: PostgreSQL conserva únicamente su SHA-256 y el trabajo BullMQ contiene el token en claro para el servicio de notificaciones. El consumo del token y la verificación de la cuenta se confirman juntos en una transacción. Su vigencia se configura con `OTP_VERIFY_TTL_HOURS` (24 horas en el ejemplo). Reenvío permite cinco solicitudes por IP en 60 segundos; registro usa `THROTTLE_REGISTER_LIMIT` y `THROTTLE_TTL`.
 
@@ -93,6 +95,7 @@ interface ClientPayload {
   id: string;
   email: string;
   isEmailVerified: boolean;
+  sessionId: string;
 }
 ```
 

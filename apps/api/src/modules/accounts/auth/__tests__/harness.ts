@@ -25,7 +25,7 @@ export async function startHarness() {
   execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], { cwd: process.cwd(), env: { ...process.env, DATABASE_URL: url }, stdio: 'pipe' });
   class TestModule {}
   Module({
-    imports: [ConfigModule.forRoot({ isGlobal: true, load: [() => ({ DATABASE_URL: url, OTP_VERIFY_TTL_HOURS: 24 })] }), LoggerModule.forRoot({ pinoHttp: { enabled: false } }),
+    imports: [ConfigModule.forRoot({ isGlobal: true, load: [() => ({ DATABASE_URL: url, REDIS_URL: `redis://${redis.getHost()}:${redis.getMappedPort(6379)}`, OTP_VERIFY_TTL_HOURS: 24, JWT_SECRET: 'test-secret-at-least-32-characters-long', JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, LOGIN_FAIL_MAX: 5, LOGIN_FAIL_WINDOW_SECONDS: 900, COOKIE_DOMAIN: '' })] }), LoggerModule.forRoot({ pinoHttp: { enabled: false } }),
       ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
       BullModule.forRoot({ connection: { host: redis.getHost(), port: redis.getMappedPort(6379) } }), AccountsModule],
     providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }, { provide: APP_GUARD, useClass: ThrottlerGuard }],
@@ -38,7 +38,7 @@ export async function startHarness() {
   const post = (path: string, body: unknown) => fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify(body) });
   const events = async () => (await queue.getJobs(['waiting', 'delayed'])).map((job) => job.data as { event: string; accountId: string; email?: string; token?: string; correlationId: string });
   const openapi = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('test').setVersion('1').build());
-  return { db, queue, auth: app.get(AuthService), post, events, openapi, close: async () => { await app.close(); await redis.stop(); await postgres.stop(); } };
+  return { db, queue, base, redisUrl: `redis://${redis.getHost()}:${redis.getMappedPort(6379)}`, auth: app.get(AuthService), post, events, openapi, close: async () => { await app.close(); await redis.stop(); await postgres.stop(); } };
 }
 
 export const validRegistration = (email: string) => ({ firstName: 'Ana', lastName: 'Paz', email, password: 'Nube!salta72-rio-azul', acceptTerms: true, newsletter: true });

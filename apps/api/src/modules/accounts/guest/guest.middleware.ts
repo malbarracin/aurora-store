@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, NestMiddleware, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, NestMiddleware, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NextFunction, Request, Response } from 'express';
 import Redis from 'ioredis';
@@ -13,7 +13,7 @@ export class GuestMiddleware implements NestMiddleware, OnModuleDestroy {
   private readonly redis: Redis;
   private readonly domain: string | undefined;
 
-  constructor(config: ConfigService<Environment, true>) {
+  constructor(@Inject(ConfigService) config: ConfigService<Environment, true>) {
     this.redis = new Redis(config.get('REDIS_URL', { infer: true }));
     this.domain = config.get('COOKIE_DOMAIN', { infer: true }) || undefined;
   }
@@ -28,6 +28,7 @@ export class GuestMiddleware implements NestMiddleware, OnModuleDestroy {
       }
       const id = randomUUID();
       await this.redis.set(`guest:${id}`, '1', 'EX', GUEST_TTL_SECONDS);
+      if (cookies) delete cookies.guestId;
       response.cookie('guestId', id, {
         httpOnly: true, secure: true, sameSite: 'lax', path: '/',
         maxAge: GUEST_TTL_SECONDS * 1000, domain: this.domain,
