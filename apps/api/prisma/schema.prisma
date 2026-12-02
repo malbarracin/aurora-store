@@ -143,3 +143,159 @@ model StockReservation {
   @@index([status, expires_at])
   @@index([order_id])
 }
+
+enum DiscountType {
+  percentage
+  fixed_amount
+}
+
+enum DiscountScope {
+  product
+  variant
+  category
+  collection
+}
+
+enum CampaignStatus {
+  upcoming
+  active
+  ended
+}
+
+enum CampaignTheme {
+  default
+  black_friday
+  cyber_monday
+  hot_sale
+}
+
+enum FlashOfferStatus {
+  upcoming
+  active
+  sold_out
+  ended
+}
+
+model Discount {
+  id             String        @id @default(uuid())
+  type           DiscountType
+  value          Int
+  scope          DiscountScope
+  scope_id       String        @db.Uuid
+  starts_at      DateTime      @db.Timestamptz
+  ends_at        DateTime?     @db.Timestamptz
+  campaign_id    String?
+  campaign       Campaign?     @relation(fields: [campaign_id], references: [id])
+  flash_offers   FlashOffer[]
+  non_combinable Boolean       @default(false)
+  created_by     String        @db.Uuid
+  created_at     DateTime      @default(now())
+  updated_at     DateTime      @updatedAt
+
+  @@index([scope, scope_id])
+  @@index([starts_at, ends_at])
+  @@index([campaign_id])
+}
+
+model Coupon {
+  id                    String      @id @default(uuid())
+  code                  String      @unique @db.VarChar(32)
+  type                  DiscountType
+  value                 Int
+  min_amount            Int?
+  max_uses              Int?
+  max_uses_per_customer Int?
+  first_purchase_only   Boolean     @default(false)
+  category_ids          String[]    @db.Uuid
+  starts_at             DateTime    @db.Timestamptz
+  expires_at            DateTime?   @db.Timestamptz
+  active                Boolean     @default(true)
+  uses_count            Int         @default(0)
+  uses                  CouponUse[]
+  created_by            String      @db.Uuid
+  created_at            DateTime    @default(now())
+  updated_at            DateTime    @updatedAt
+
+  @@index([code])
+  @@index([expires_at])
+  @@index([active])
+}
+
+model CouponUse {
+  id          String   @id @default(uuid())
+  coupon_id   String
+  coupon      Coupon   @relation(fields: [coupon_id], references: [id])
+  customer_id String   @db.Uuid
+  order_id    String   @db.Uuid
+  used_at     DateTime @default(now())
+
+  @@index([coupon_id, customer_id])
+}
+
+model Campaign {
+  id               String         @id @default(uuid())
+  name             String         @db.VarChar(100)
+  slug             String         @unique @db.VarChar(100)
+  starts_at        DateTime       @db.Timestamptz
+  ends_at          DateTime       @db.Timestamptz
+  banner_image_url String?
+  banner_text      String?        @db.VarChar(200)
+  banner_href      String?
+  theme            CampaignTheme  @default(default)
+  non_combinable   Boolean        @default(false)
+  status           CampaignStatus @default(upcoming)
+  discounts        Discount[]
+  flash_offers     FlashOffer[]
+  created_by       String         @db.Uuid
+  created_at       DateTime       @default(now())
+  updated_at       DateTime       @updatedAt
+
+  @@index([slug])
+  @@index([status])
+  @@index([starts_at, ends_at])
+}
+
+model FlashOffer {
+  id          String           @id @default(uuid())
+  product_id  String           @db.Uuid
+  variant_id  String?          @db.Uuid
+  discount_id String
+  discount    Discount         @relation(fields: [discount_id], references: [id])
+  campaign_id String?
+  campaign    Campaign?        @relation(fields: [campaign_id], references: [id])
+  stock       Int
+  stock_sold  Int              @default(0)
+  starts_at   DateTime         @db.Timestamptz
+  ends_at     DateTime         @db.Timestamptz
+  status      FlashOfferStatus @default(upcoming)
+  created_by  String           @db.Uuid
+  created_at  DateTime         @default(now())
+  updated_at  DateTime         @updatedAt
+
+  @@index([product_id])
+  @@index([status, starts_at, ends_at])
+}
+
+model Installment {
+  id         String   @id @default(uuid())
+  count      Int
+  min_amount Int?
+  created_by String   @db.Uuid
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([count])
+}
+
+model PromotionAuditLog {
+  id           String   @id @default(uuid())
+  entity_type  String   @db.VarChar(50)
+  entity_id    String   @db.Uuid
+  action       String   @db.VarChar(20)
+  diff         Json
+  performed_by String   @db.Uuid
+  performed_at DateTime @default(now())
+
+  @@index([entity_type, entity_id])
+  @@index([performed_at])
+}
