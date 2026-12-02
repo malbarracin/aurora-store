@@ -9,7 +9,7 @@ const valid = {
   JWT_SECRET: 'una-clave-de-ejemplo-de-al-menos-32-caracteres', JWT_ACCESS_TTL: '900', JWT_REFRESH_TTL: '30', JWT_ACCESS_TTL_SECONDS: '900', JWT_REFRESH_TTL_DAYS: '30',
   OTP_VERIFY_TTL_HOURS: '24', OTP_RESET_TTL_HOURS: '1', GOOGLE_CLIENT_ID: 'ejemplo.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'secreto-de-ejemplo', GOOGLE_CALLBACK_URL: 'http://localhost:4000/auth/google/callback',
-  FRONTEND_URL: 'http://localhost:3000', LOGIN_FAIL_WINDOW_SECONDS: '900', LOGIN_FAIL_MAX: '5', LOGIN_FAIL_MAX_ATTEMPTS: '5', THROTTLE_REGISTER_LIMIT: '10', COOKIE_DOMAIN: '',
+  FRONTEND_URL: 'http://localhost:3000', LOGIN_FAIL_WINDOW_SECONDS: '900', LOGIN_FAIL_MAX: '6', LOGIN_FAIL_MAX_ATTEMPTS: '6', THROTTLE_REGISTER_LIMIT: '10', COOKIE_DOMAIN: '',
 };
 
 describe('configuration', () => {
@@ -36,13 +36,13 @@ describe('configuration', () => {
   it('accepts the values of .env.example and documents every account setting there', () => {
     const example = parse(readFileSync(resolve(__dirname, '../../../../.env.example')));
     for (const key of Object.keys(valid).slice(3)) expect(example, key).toHaveProperty(key);
-    expect(validateEnvironment(example)).toMatchObject({ JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, LOGIN_FAIL_WINDOW_SECONDS: 900, LOGIN_FAIL_MAX: 5, COOKIE_DOMAIN: '' });
+    expect(validateEnvironment(example)).toMatchObject({ JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, LOGIN_FAIL_WINDOW_SECONDS: 900, LOGIN_FAIL_MAX: 6, COOKIE_DOMAIN: '' });
   });
 
   it('parses every numeric account setting as a number', () => {
     expect(validateEnvironment(valid)).toMatchObject({
       JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, OTP_VERIFY_TTL_HOURS: 24, OTP_RESET_TTL_HOURS: 1,
-      LOGIN_FAIL_WINDOW_SECONDS: 900, LOGIN_FAIL_MAX: 5, THROTTLE_REGISTER_LIMIT: 10,
+      LOGIN_FAIL_WINDOW_SECONDS: 900, LOGIN_FAIL_MAX: 6, THROTTLE_REGISTER_LIMIT: 10,
     });
   });
 

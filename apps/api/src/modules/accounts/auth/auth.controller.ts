@@ -1,10 +1,11 @@
-import { Body, Controller, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { correlationId } from '../../../common/correlation';
 import { AuthService } from './auth.service';
-import { parseRegister, parseResendVerification, parseVerifyEmail } from './dto/auth.dto';
+import { parseLogin, parseRegister, parseResendVerification, parseVerifyEmail } from './dto/auth.dto';
+import { CurrentClient, SessionGuard, type ClientPayload } from '../session';
 
 const messageSchema = (example: string) => ({ type: 'object' as const, required: ['message'], properties: { message: { type: 'string' as const, example } } });
 const errorSchema = (...codes: string[]) => ({ type: 'object' as const, required: ['code', 'message', 'correlationId'], properties: { code: { type: 'string' as const, enum: codes, example: codes[0] }, message: { type: 'string' as const }, correlationId: { type: 'string' as const }, details: { type: 'array' as const, items: { type: 'object' as const, properties: { field: { type: 'string' as const }, message: { type: 'string' as const } } } } } });
@@ -42,4 +43,41 @@ export class AuthController {
   @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
   @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
   resend(@Body() body: unknown, @Req() request: Request) { return this.auth.resendVerification(parseResendVerification(body).email, correlationId(request)); }
+
+  @Post('login')
+  @HttpCode(200)
+  @ApiBody({ schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', format: 'email' }, password: { type: 'string', format: 'password' } } } })
+  @ApiResponse({ status: 200, description: 'Sesión iniciada', schema: { type: 'object', required: ['id', 'firstName', 'lastName', 'email', 'isEmailVerified', 'createdAt'], properties: { id: { type: 'string' }, firstName: { type: 'string' }, lastName: { type: 'string' }, email: { type: 'string', format: 'email' }, isEmailVerified: { type: 'boolean' }, createdAt: { type: 'string', format: 'date-time' } } } })
+  @ApiResponse({ status: 401, description: 'Credenciales inválidas', schema: errorSchema('INVALID_CREDENTIALS') })
+  @ApiResponse({ status: 403, description: 'Email no verificado', schema: errorSchema('EMAIL_NOT_VERIFIED') })
+  @ApiResponse({ status: 429, description: 'Cuenta bloqueada', schema: errorSchema('ACCOUNT_LOCKED') })
+  login(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    return this.auth.login(parseLogin(body), correlationId(request), request, response);
+  }
+
+  @Post('refresh')
+  @HttpCode(200)
+  @ApiResponse({ status: 200, description: 'Sesión renovada', schema: messageSchema('Sesión renovada') })
+  @ApiResponse({ status: 401, description: 'Refresh token vencido o reutilizado', schema: errorSchema('TOKEN_EXPIRED') })
+  refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    return this.auth.refresh(request, response);
+  }
+
+  @Post('logout')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiResponse({ status: 200, description: 'Sesión cerrada', schema: messageSchema('Sesión cerrada') })
+  @ApiResponse({ status: 401, description: 'No autenticado', schema: errorSchema('UNAUTHORIZED') })
+  logout(@Req() request: Request, @Res({ passthrough: true }) response: Response, @CurrentClient() client: ClientPayload) {
+    return this.auth.logout(request, response, client, correlationId(request));
+  }
+
+  @Post('logout-all')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @ApiResponse({ status: 200, description: 'Todas las sesiones cerradas', schema: messageSchema('Todas las sesiones cerradas') })
+  @ApiResponse({ status: 401, description: 'No autenticado', schema: errorSchema('UNAUTHORIZED') })
+  logoutAll(@Res({ passthrough: true }) response: Response, @CurrentClient() client: ClientPayload) {
+    return this.auth.logoutAll(response, client);
+  }
 }

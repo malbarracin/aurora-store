@@ -2,9 +2,11 @@
 
 Este documento fija los contratos que el módulo de cuentas deja para el resto de la API y para el frontend. Cualquier módulo que necesite autenticar rutas o leer el cliente actual trabaja contra lo que aquí se describe.
 
-## Estado de la implementación de registro y verificación
+## Estado de la implementación de cuentas
 
-Están implementados `POST /auth/register`, `POST /auth/verify-email` y `POST /auth/verify-email/resend`. Las demás rutas y las exportaciones de sesión descritas más abajo corresponden al contrato previsto y se completan por separado. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+Están implementados registro, verificación, login, renovación y cierre de sesión. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+
+La sesión también implementa `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`. El login valida argon2id, aplica el bloqueo Redis `login:fail:<email>` durante 900 segundos y bloquea al sexto intento fallido. Los refresh tokens se guardan en PostgreSQL como SHA-256; la rotación invalida el token recibido y la reutilización invalida las renovaciones activas de la cuenta.
 
 El registro normaliza el email, guarda la contraseña con argon2id y rechaza contraseñas comunes mediante zxcvbn. El token de verificación es un UUID v4: PostgreSQL conserva únicamente su SHA-256 y el trabajo BullMQ contiene el token en claro para el servicio de notificaciones. El consumo del token y la verificación de la cuenta se confirman juntos en una transacción. Su vigencia se configura con `OTP_VERIFY_TTL_HOURS` (24 horas en el ejemplo). Reenvío permite cinco solicitudes por IP en 60 segundos; registro usa `THROTTLE_REGISTER_LIMIT` y `THROTTLE_TTL`.
 
@@ -18,7 +20,7 @@ Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/re
 
 ## Rutas disponibles
 
-Implementadas actualmente: registro, verificación y reenvío. Las demás rutas y exportaciones descritas en este documento corresponden al contrato previsto y se completarán en las siguientes entregas.
+Implementadas actualmente: registro, verificación, reenvío, login, refresh, logout y logout-all.
 
 El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
 
