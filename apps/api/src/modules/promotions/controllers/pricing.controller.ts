@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, HttpCode, Inject, Post, UseGuards } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBody, ApiOkResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import type { CartPricing, ProductPricing } from '@aurora/contracts/promotions';
-import type { ZodType } from 'zod';
+import { parseRequest } from '../dto/parse-request';
 import { PricingCartRequestSchema } from '../dto/pricing-cart.dto';
 import { PricingProductsRequestSchema } from '../dto/pricing-products.dto';
 import { CouponThrottleGuard } from '../guards/coupon-throttle.guard';
@@ -9,17 +9,6 @@ import { CartPricingService, EMPTY_CART_ERROR } from '../services/cart-pricing.s
 import { PricingService } from '../services/pricing.service';
 
 const EXAMPLE_PRODUCT_ID = '00000000-0000-4000-8000-000000000001';
-
-function parseBody<T>(schema: ZodType<T>, body: unknown, message: string): T {
-  const result = schema.safeParse(body);
-  if (!result.success) {
-    throw new BadRequestException({
-      message,
-      details: result.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
-    });
-  }
-  return result.data;
-}
 
 function hasNoItems(body: unknown): boolean {
   return typeof body === 'object' && body !== null && 'items' in body && Array.isArray(body.items) && body.items.length === 0;
@@ -41,7 +30,7 @@ export class PricingController {
   @ApiOkResponse({ description: 'Un precio por ítem pedido, en el mismo orden; los inexistentes llevan error NOT_FOUND' })
   @ApiBadRequestResponse({ description: 'BAD_REQUEST: items vacío, más de 50 o datos inválidos' })
   products(@Body() body: unknown): Promise<{ items: ProductPricing[] }> {
-    const request = parseBody(PricingProductsRequestSchema, body, 'Datos de precios inválidos');
+    const request = parseRequest(PricingProductsRequestSchema, body, 'Datos de precios inválidos');
     return this.pricing.priceProducts(request.items);
   }
 
@@ -63,7 +52,7 @@ export class PricingController {
   @ApiTooManyRequestsResponse({ description: 'TOO_MANY_REQUESTS: más de 20 pedidos con coupon_code en 60 s desde la misma IP' })
   cartPrice(@Body() body: unknown): Promise<CartPricing> {
     if (hasNoItems(body)) throw new BadRequestException(EMPTY_CART_ERROR);
-    const request = parseBody(PricingCartRequestSchema, body, 'Datos del carrito inválidos');
+    const request = parseRequest(PricingCartRequestSchema, body, 'Datos del carrito inválidos');
     return this.cart.priceCart(request);
   }
 }

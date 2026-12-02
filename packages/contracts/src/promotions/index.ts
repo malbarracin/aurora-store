@@ -90,3 +90,54 @@ export const CartPricingSchema = z.object({
   installments: z.array(InstallmentSchema),
 });
 export type CartPricing = z.infer<typeof CartPricingSchema>;
+
+export const CouponValidateRequestSchema = z.object({
+  code: z.string().trim().min(1).max(64),
+  /** Subtotal ya descontado, en centavos. Si se mandan `items`, el servidor lo recalcula y este valor no se usa. */
+  subtotal: requestMoney,
+  /** Sin cliente no se pueden comprobar los usos por cliente ni la primera compra. */
+  customer_id: id.optional(),
+  /** Ítems del carrito: necesarios para saber si el cupón es combinable y si alguno es de sus categorías. */
+  items: PricingCartRequestSchema.shape.items.optional(),
+});
+export type CouponValidateRequest = z.infer<typeof CouponValidateRequestSchema>;
+
+export const CampaignListSchema = z.object({ items: z.array(CampaignSchema) });
+export type CampaignList = z.infer<typeof CampaignListSchema>;
+
+/** Precio de un producto en un listado. `variant_id` viene cuando el mejor precio es el de una variante. */
+export const CampaignProductSchema = z.object({
+  product_id: id, variant_id: id.nullable(), price_list: money, price_final: money,
+  discount_pct: z.number().nonnegative(), ribbon: z.string().nullable(), flash: FlashOfferSchema.nullable(),
+});
+export type CampaignProduct = z.infer<typeof CampaignProductSchema>;
+
+export const CAMPAIGN_PRODUCTS_LIMIT = 100;
+
+export const CampaignDetailSchema = CampaignSchema.extend({
+  non_combinable: z.boolean(),
+  /** Hasta `CAMPAIGN_PRODUCTS_LIMIT` productos, del mayor descuento al menor. */
+  products: z.array(CampaignProductSchema).max(CAMPAIGN_PRODUCTS_LIMIT),
+  products_total: z.number().int().nonnegative(),
+});
+export type CampaignDetail = z.infer<typeof CampaignDetailSchema>;
+
+export const OfferSchema = CampaignProductSchema.extend({ name: z.string(), slug: z.string() });
+export type Offer = z.infer<typeof OfferSchema>;
+
+export const OFFERS_DEFAULT_LIMIT = 20;
+export const OFFERS_MAX_LIMIT = 100;
+
+export const OffersQuerySchema = z.object({
+  page: z.coerce.number().int().positive().max(100_000).default(1),
+  limit: z.coerce.number().int().positive().max(OFFERS_MAX_LIMIT).default(OFFERS_DEFAULT_LIMIT),
+  /** Slug de la categoría. */
+  category: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100).optional(),
+});
+export type OffersQuery = z.infer<typeof OffersQuerySchema>;
+
+export const OffersResponseSchema = z.object({
+  items: z.array(OfferSchema), total: z.number().int().nonnegative(),
+  page: z.number().int().positive(), limit: z.number().int().positive(),
+});
+export type OffersResponse = z.infer<typeof OffersResponseSchema>;
