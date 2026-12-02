@@ -28,12 +28,17 @@ import type { PhotosOrderDto } from '../dto/photos-order.dto';
 import type { UpdateCategoryDto } from '../dto/update-category.dto';
 import type { UpdateCollectionDto } from '../dto/update-collection.dto';
 import type { UpdateProductDto } from '../dto/update-product.dto';
+import {
+  ALLOWED_PHOTO_MIME,
+  detectImageMime,
+  extensionForMime,
+  MAX_PHOTO_ALT_LENGTH,
+  MAX_PHOTO_BYTES,
+  stripImageMetadata,
+} from '../utils/image-upload';
 import { CatalogService } from './catalog.service';
 import { MinioStorageService } from './minio-storage.service';
 import { PricingClient } from './pricing.client';
-
-const ALLOWED_PHOTO_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 type ProductAdminInclude = Prisma.ProductGetPayload<{
   include: {
@@ -202,12 +207,6 @@ export class AdminCatalogService {
         details: { file: ['El archivo es obligatorio'] },
       });
     }
-    if (!ALLOWED_PHOTO_MIME.has(file.mimetype)) {
-      throw new UnprocessableEntityException({
-        message: 'Datos inválidos',
-        details: { file: ['Tipo de archivo no permitido (jpeg, png o webp)'] },
-      });
-    }
     if (file.size > MAX_PHOTO_BYTES) {
       throw new UnprocessableEntityException({
         message: 'Datos inválidos',
@@ -215,9 +214,25 @@ export class AdminCatalogService {
       });
     }
 
-    const ext = extensionForMime(file.mimetype);
+    const mime = detectImageMime(file.buffer);
+    if (!mime || !ALLOWED_PHOTO_MIME.has(mime)) {
+      throw new UnprocessableEntityException({
+        message: 'Datos inválidos',
+        details: { file: ['Tipo de archivo no permitido (jpeg, png o webp)'] },
+      });
+    }
+
+    if (alt !== undefined && alt.length > MAX_PHOTO_ALT_LENGTH) {
+      throw new UnprocessableEntityException({
+        message: 'Datos inválidos',
+        details: { alt: [`Máximo ${MAX_PHOTO_ALT_LENGTH} caracteres`] },
+      });
+    }
+
+    const cleaned = stripImageMetadata(file.buffer, mime);
+    const ext = extensionForMime(mime);
     const key = `products/${productId}/${randomUUID()}.${ext}`;
-    await this.storage.putObject(key, file.buffer, file.mimetype);
+    await this.storage.putObject(key, cleaned, mime);
 
     const maxPosition = await this.prisma.productPhoto.aggregate({
       where: { product_id: productId },
@@ -563,13 +578,3 @@ export function slugify(value: string): string {
     .slice(0, 220);
 }
 
-function extensionForMime(mime: string): string {
-  switch (mime) {
-    case 'image/png':
-      return 'png';
-    case 'image/webp':
-      return 'webp';
-    default:
-      return 'jpg';
-  }
-}

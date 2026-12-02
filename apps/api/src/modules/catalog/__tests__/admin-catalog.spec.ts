@@ -252,6 +252,71 @@ describe('Admin catalog (integration)', () => {
     expect(putObjectMock).not.toHaveBeenCalled();
   });
 
+  it('CA-5.6 rejects spoofed MIME when magic bytes are not an image', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-magic' } });
+    const product = await admin.createProduct({
+      name: 'Bufanda',
+      price_list: 120_000,
+      category_id: category.id,
+    });
+
+    await expect(
+      admin.uploadPhoto(
+        product.id,
+        jpegFile({
+          originalname: 'fake.jpg',
+          mimetype: 'image/jpeg',
+          size: 8,
+          buffer: Buffer.from('notjpeg!'),
+        }),
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        details: expect.objectContaining({
+          file: expect.arrayContaining([expect.stringMatching(/no permitido/i)]),
+        }),
+      }),
+    });
+    expect(putObjectMock).not.toHaveBeenCalled();
+  });
+
+  it('CA-5.6 strips JPEG EXIF before putting the object in MinIO', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-exif' } });
+    const product = await admin.createProduct({
+      name: 'Lentes',
+      price_list: 220_000,
+      category_id: category.id,
+    });
+    const withExif = Buffer.from([
+      0xff, 0xd8, 0xff, 0xe1, 0x00, 0x10, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0xff, 0xd9,
+    ]);
+
+    await admin.uploadPhoto(product.id, jpegFile({ size: withExif.length, buffer: withExif }));
+
+    const stored = putObjectMock.mock.calls[0]?.[1] as Buffer;
+    expect(stored.equals(Buffer.from([0xff, 0xd8, 0xff, 0xd9]))).toBe(true);
+    expect(stored.includes(Buffer.from('Exif'))).toBe(false);
+  });
+
+  it('CA-5.6 rejects alt longer than 200 characters', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-alt' } });
+    const product = await admin.createProduct({
+      name: 'Anillo',
+      price_list: 90_000,
+      category_id: category.id,
+    });
+
+    await expect(admin.uploadPhoto(product.id, jpegFile(), 'a'.repeat(201))).rejects.toMatchObject({
+      response: expect.objectContaining({
+        details: expect.objectContaining({
+          alt: expect.arrayContaining([expect.stringMatching(/200/)]),
+        }),
+      }),
+    });
+    expect(putObjectMock).not.toHaveBeenCalled();
+  });
+
   it('CA-5.6 rejects a photo larger than 5 MB with 422 field error', async () => {
     const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-3' } });
     const product = await admin.createProduct({

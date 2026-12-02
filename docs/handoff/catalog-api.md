@@ -157,7 +157,7 @@ POST   /admin/variants/:id/stock-adjustments
 ```
 
 Al publicar/archivar: se encolan `catalog.index` y `catalog.event` (`product.updated`).
-Sin variantes no se puede publicar (422). Fotos: MIME jpeg/png/webp, máx. 5 MB, clave `products/<product_id>/<uuid>.<ext>`.
+Sin variantes no se puede publicar (422). Fotos: magic bytes jpeg/png/webp (no se confía en el Content-Type del cliente), máx. 5 MB, EXIF/metadatos strippeados antes de MinIO, `alt` ≤ 200, clave `products/<product_id>/<uuid>.<ext>`.
 
 ### Interna (header `X-Internal-Token`)
 
