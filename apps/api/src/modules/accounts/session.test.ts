@@ -8,6 +8,7 @@ describe('Session JWT', () => {
       sub: 'account-1',
       email: 'ana@example.com',
       isEmailVerified: true,
+      refreshTokenId: 'refresh-record-1',
       iat: now,
       exp: now + 900,
     }, 'una-clave-de-ejemplo-de-al-menos-32-caracteres');
@@ -16,6 +17,7 @@ describe('Session JWT', () => {
       sub: 'account-1',
       email: 'ana@example.com',
       isEmailVerified: true,
+      refreshTokenId: 'refresh-record-1',
     });
   });
 

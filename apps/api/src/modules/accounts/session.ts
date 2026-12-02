@@ -14,7 +14,7 @@ import type { NextFunction, Response } from 'express';
 import type { Environment } from '../../config/env';
 import type { SessionClientDto } from '@aurora/contracts/accounts';
 
-export type ClientPayload = SessionClientDto & { sub: string };
+export type ClientPayload = SessionClientDto & { sub: string; refreshTokenId?: string };
 
 export function cookieValue(request: Request, name: string): string | undefined {
   const header = request.headers.cookie;
@@ -46,7 +46,7 @@ export class GuestCookieMiddleware implements NestMiddleware {
   }
 }
 
-export function signAccessToken(payload: Omit<SessionClientDto, 'id'> & { sub: string; iat: number; exp: number }, secret: string): string {
+export function signAccessToken(payload: Omit<SessionClientDto, 'id'> & { sub: string; refreshTokenId?: string; iat: number; exp: number }, secret: string): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const header = encode({ alg: 'HS256', typ: 'JWT' });
   const body = encode(payload);
@@ -83,7 +83,7 @@ export class SessionGuard implements CanActivate {
     if (!token) throw new UnauthorizedException({ code: 'UNAUTHORIZED', message: 'Iniciá sesión para continuar' });
     const payload = verifyAccessToken(token, this.config.get('JWT_SECRET', { infer: true }) || process.env.JWT_SECRET || '');
     if (!payload) throw new UnauthorizedException({ code: 'UNAUTHORIZED', message: 'Iniciá sesión para continuar' });
-    request.client = { sub: payload.sub, id: payload.sub, email: payload.email, isEmailVerified: payload.isEmailVerified };
+    request.client = { sub: payload.sub, id: payload.sub, email: payload.email, isEmailVerified: payload.isEmailVerified, refreshTokenId: payload.refreshTokenId };
     return true;
   }
 }

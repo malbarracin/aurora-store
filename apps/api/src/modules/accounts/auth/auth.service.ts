@@ -60,12 +60,13 @@ export class AuthService {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  private setAuthCookies(response: Response, account: { id: string; email: string; isEmailVerified: boolean }, refreshToken: string): void {
+  private setAuthCookies(response: Response, account: { id: string; email: string; isEmailVerified: boolean }, refreshToken: string, refreshTokenId: string): void {
     const now = Math.floor(Date.now() / 1000);
     const accessToken = signAccessToken({
       sub: account.id,
       email: account.email,
       isEmailVerified: account.isEmailVerified,
+      refreshTokenId,
       iat: now,
       exp: now + this.accessSeconds(),
     }, this.jwtSecret());
@@ -193,7 +194,7 @@ export class AuthService {
 
     await this.redis.del(key);
     const refreshToken = randomUUID();
-    await this.db.refreshToken.create({
+    const refreshTokenRecord = await this.db.refreshToken.create({
       data: {
         accountId: account.id,
         tokenHash: this.tokenHash(refreshToken),
@@ -201,7 +202,7 @@ export class AuthService {
       },
     });
     const guestId = this.ensureGuestCookie(request, response);
-    this.setAuthCookies(response, account, refreshToken);
+    this.setAuthCookies(response, account, refreshToken, refreshTokenRecord.id);
     await this.queue.add('account.logged_in', {
       event: 'account.logged_in',
       accountId: account.id,
@@ -252,15 +253,15 @@ export class AuthService {
         where: { id: existing.id, revokedAt: null, expiresAt: { gt: now } },
         data: { revokedAt: now },
       });
-      if (result.count !== 1) return false;
-      await tx.refreshToken.create({
+      if (result.count !== 1) return undefined;
+      const created = await tx.refreshToken.create({
         data: {
           accountId: existing.accountId,
           tokenHash: this.tokenHash(newToken),
           expiresAt: new Date(now.getTime() + this.refreshDays() * 24 * 60 * 60 * 1000),
         },
       });
-      return true;
+      return created.id;
     });
     if (!rotated) {
       await this.db.refreshToken.updateMany({
@@ -272,17 +273,52 @@ export class AuthService {
     }
     const account = await this.db.account.findUniqueOrThrow({ where: { id: existing.accountId } });
     this.ensureGuestCookie(request, response);
-    this.setAuthCookies(response, account, newToken);
+    this.setAuthCookies(response, account, newToken, rotated);
     return { ok: true };
   }
 
   async logout(request: Request, response: Response, client: ClientPayload, correlationId: string): Promise<{ message: string }> {
     const refreshToken = cookieValue(request, 'refresh_token');
-    if (refreshToken) {
+    if (client.refreshTokenId) {
+      const revoked = await this.db.refreshToken.updateMany({
+        where: { accountId: client.sub, id: client.refreshTokenId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (revoked.count === 0 && refreshToken) {
+        await this.db.refreshToken.updateMany({
+          where: { accountId: client.sub, tokenHash: this.tokenHash(refreshToken), revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      } else if (revoked.count === 0 && !refreshToken) {
+        const latest = await this.db.refreshToken.findFirst({
+          where: { accountId: client.sub, revokedAt: null, expiresAt: { gt: new Date() } },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        });
+        if (latest) {
+          await this.db.refreshToken.update({
+            where: { id: latest.id },
+            data: { revokedAt: new Date() },
+          });
+        }
+      }
+    } else if (refreshToken) {
       await this.db.refreshToken.updateMany({
         where: { accountId: client.sub, tokenHash: this.tokenHash(refreshToken), revokedAt: null },
         data: { revokedAt: new Date() },
       });
+    } else {
+      const latest = await this.db.refreshToken.findFirst({
+        where: { accountId: client.sub, revokedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+      if (latest) {
+        await this.db.refreshToken.update({
+          where: { id: latest.id },
+          data: { revokedAt: new Date() },
+        });
+      }
     }
     this.clearAuthCookies(response);
     this.logger.info({ accountId: client.sub, correlationId }, 'Sesión cerrada');
