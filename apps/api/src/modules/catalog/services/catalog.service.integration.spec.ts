@@ -14,6 +14,7 @@ describe('CatalogService product detail integration', () => {
   let service: CatalogService;
   let publishedSlug: string;
   let archivedSlug: string;
+  let draftSlug: string;
 
   beforeAll(async () => {
     container = await new GenericContainer('postgres:17.4-alpine')
@@ -54,7 +55,7 @@ describe('CatalogService product detail integration', () => {
               color: 'negro',
               size: '38',
               stock_on_hand: 5,
-              stock_reserved: 1,
+              stock_reserved: 2,
             },
             {
               sku: 'ZRN-39-NGR',
@@ -88,6 +89,17 @@ describe('CatalogService product detail integration', () => {
       },
     });
     archivedSlug = archived.slug;
+
+    const draft = await prisma.product.create({
+      data: {
+        name: 'Borrador',
+        slug: 'producto-borrador',
+        price_list: 2000,
+        status: 'draft',
+        category_id: category.id,
+      },
+    });
+    draftSlug = draft.slug;
 
     const config = {
       get: (key: string) => {
@@ -129,18 +141,21 @@ describe('CatalogService product detail integration', () => {
     expect(detail.collections).toEqual([]);
   });
 
-  it('CA-3.2 returns 404 for missing or archived slug', async () => {
+  it('CA-3.2 returns 404 for missing, archived or draft slug', async () => {
     await expect(service.getProductBySlug('no-existe')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.getProductBySlug(archivedSlug)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getProductBySlug(draftSlug)).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('CA-3.4 exposes in_stock false for zero stock variant and low_stock when available ≤ 3', async () => {
+  it('CA-3.4 exposes in_stock false for zero stock and low_stock when available ≤ 3', async () => {
     const detail = await service.getProductBySlug(publishedSlug);
     const empty = detail.variants.find((variant) => variant.sku === 'ZRN-39-NGR');
     const low = detail.variants.find((variant) => variant.sku === 'ZRN-38-NGR');
     expect(empty?.in_stock).toBe(false);
-    expect(low?.stock_available).toBe(4);
-    expect(low?.low_stock).toBe(false);
+    expect(empty?.low_stock).toBe(false);
+    expect(low?.stock_available).toBe(3);
+    expect(low?.in_stock).toBe(true);
+    expect(low?.low_stock).toBe(true);
   });
 
   it('CA-3.5 photos[0].url has MinIO host', async () => {

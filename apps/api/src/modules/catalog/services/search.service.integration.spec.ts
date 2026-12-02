@@ -127,6 +127,7 @@ describe('SearchService Meilisearch integration', () => {
     const result = await service.search({ q: 'zapatilla', category: 'mujer', color: 'negro' });
     expect(result.items.length).toBeGreaterThan(0);
     expect(result.items.every((item) => item.category.slug === 'mujer')).toBe(true);
+    expect(result.items.some((item) => item.slug === 'zapatilla-urbana-negra')).toBe(false);
     expect(result.facets.color.some((facet) => facet.value === 'negro' && facet.count >= 1)).toBe(true);
     expect(result.facets.category.some((facet) => facet.value === 'mujer')).toBe(true);
   });
@@ -137,6 +138,13 @@ describe('SearchService Meilisearch integration', () => {
     const elapsed = Date.now() - started;
     expect(result.suggestions.length).toBeLessThanOrEqual(5);
     expect(result.suggestions.length).toBeGreaterThan(0);
+    expect(result.suggestions.every((name) => /zap/i.test(name))).toBe(true);
     expect(elapsed).toBeLessThan(200);
+  });
+
+  it('search without matches returns empty items and facets', async () => {
+    const result = await service.search({ q: 'xyznoexiste123' });
+    expect(result.items).toEqual([]);
+    expect(result.total).toBe(0);
   });
 });

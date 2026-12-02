@@ -18,6 +18,12 @@ describe('SearchController validation', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('CA-2.4 rejects whitespace-only q with 400', async () => {
+    await expect(
+      pipe.transform({ q: '   ' }, { type: 'query', metatype: SearchQueryDto }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it('CA-2.3 rejects autocomplete q shorter than 2 chars', async () => {
     await expect(
       pipe.transform({ q: 'z' }, { type: 'query', metatype: AutocompleteQueryDto }),
