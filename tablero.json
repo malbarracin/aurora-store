@@ -767,24 +767,20 @@
         }
       },
       "stalled": null,
-      "waiting": {
-        "floor": "Marcelo",
-        "text": "espera una respuesta",
-        "at": "2026-12-02T17:59:08.074Z"
-      },
+      "waiting": null,
       "times": {
         "startedAt": "2026-12-02T17:20:22.994Z",
         "releasedAt": null,
         "workedMs": 0,
         "stalledMs": 0,
-        "waitingMs": 0,
+        "waitingMs": 1439429,
         "stalls": 0,
         "reopened": 0
       },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T17:59:08.074Z"
+      "updatedAt": "2026-12-02T18:23:07.503Z"
     },
     {
       "id": "P-6",
@@ -1733,6 +1729,14 @@
       "floor": "Marcelo",
       "account": "opensoma.app@gmail.com",
       "text": "espera una respuesta"
+    },
+    {
+      "at": "2026-12-02T18:23:07.503Z",
+      "kind": "answered",
+      "id": "P-5",
+      "title": "E4 API — Motor de precios y campañas",
+      "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com"
     }
   ],
   "deadline": null,
