@@ -146,6 +146,19 @@ export const AdminFlashOfferSchema = z.object({
 });
 export type AdminFlashOffer = z.infer<typeof AdminFlashOfferSchema>;
 
+/** Body de `POST /internal/promotions/flash-stock/decrement` (E6 Checkout). */
+export const DecrementFlashStockRequestSchema = z.strictObject({
+  flash_offer_id: id,
+  quantity: z.number().int().positive().max(INT_MAX),
+  order_id: id,
+});
+export type DecrementFlashStockRequest = z.infer<typeof DecrementFlashStockRequestSchema>;
+
+export const DecrementFlashStockResponseSchema = z.object({
+  stock_remaining: z.number().int().nonnegative(),
+});
+export type DecrementFlashStockResponse = z.infer<typeof DecrementFlashStockResponseSchema>;
+
 export const PricingPreviewQuerySchema = z.object({
   product_id: id,
   variant_id: id.optional(),
