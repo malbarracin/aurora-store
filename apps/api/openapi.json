@@ -166,6 +166,302 @@
           "health"
         ]
       }
+    },
+    "/admin/products": {
+      "get": {
+        "operationId": "AdminCatalogController_listProducts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de productos"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Listar productos (todos los estados)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogController_createProduct",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Producto creado (status=draft)"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear producto en borrador",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}": {
+      "get": {
+        "operationId": "AdminCatalogController_getProduct",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Producto completo"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Detalle de producto (incluye draft/archived)",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogController_updateProduct",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Producto actualizado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/publish": {
+      "patch": {
+        "operationId": "AdminCatalogController_publishProduct",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Producto publicado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Publicar producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/archive": {
+      "patch": {
+        "operationId": "AdminCatalogController_archiveProduct",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Producto archivado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Archivar producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/photos": {
+      "post": {
+        "operationId": "AdminCatalogController_uploadPhoto",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Foto creada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Subir foto de producto a MinIO",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/photos/order": {
+      "patch": {
+        "operationId": "AdminCatalogController_reorderPhotos",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fotos en el nuevo orden"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Reordenar fotos del producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/products/{id}/photos/{photoId}": {
+      "delete": {
+        "operationId": "AdminCatalogController_deletePhoto",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Foto eliminada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Eliminar foto de producto",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/categories": {
+      "post": {
+        "operationId": "AdminCatalogController_createCategory",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Categoría creada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear categoría",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/categories/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogController_updateCategory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Categoría actualizada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar categoría",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections": {
+      "post": {
+        "operationId": "AdminCatalogController_createCollection",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Colección creada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections/{id}": {
+      "patch": {
+        "operationId": "AdminCatalogController_updateCollection",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Colección actualizada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections/{id}/products": {
+      "post": {
+        "operationId": "AdminCatalogController_associateProduct",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Colección con producto asociado"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Asociar producto a colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/collections/{id}/products/{productId}": {
+      "delete": {
+        "operationId": "AdminCatalogController_dissociateProduct",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Asociación eliminada"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Desasociar producto de colección",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
     }
   },
   "info": {
@@ -177,6 +473,13 @@
   "tags": [],
   "servers": [],
   "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "access_token"
+      }
+    },
     "schemas": {}
   }
 }

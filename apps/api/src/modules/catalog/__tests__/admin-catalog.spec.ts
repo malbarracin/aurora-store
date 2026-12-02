@@ -1,0 +1,276 @@
+import { execFileSync } from 'node:child_process';
+import { UnprocessableEntityException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, ProductStatus } from '@prisma/client';
+import type { Queue } from 'bullmq';
+import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminCatalogService } from '../services/admin-catalog.service';
+import { CatalogService } from '../services/catalog.service';
+import { MinioStorageService } from '../services/minio-storage.service';
+import { PricingClient } from '../services/pricing.client';
+
+describe('Admin catalog (integration)', () => {
+  let container: StartedTestContainer;
+  let prisma: PrismaClient;
+  let admin: AdminCatalogService;
+  let catalog: CatalogService;
+  let queueAdds: Array<{ name: string; data: unknown }>;
+  let putObjectMock: ReturnType<typeof vi.fn>;
+  let databaseUrl: string;
+
+  beforeAll(async () => {
+    container = await new GenericContainer('postgres:17.4-alpine')
+      .withEnvironment({ POSTGRES_USER: 'test', POSTGRES_PASSWORD: 'test', POSTGRES_DB: 'test' })
+      .withExposedPorts(5432)
+      .withWaitStrategy(Wait.forLogMessage('database system is ready to accept connections', 2))
+      .start();
+
+    databaseUrl = `postgresql://test:test@${container.getHost()}:${container.getMappedPort(5432)}/test`;
+    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+
+    execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], {
+      cwd: process.cwd(),
+      env: { ...process.env, DATABASE_URL: databaseUrl },
+      stdio: 'pipe',
+    });
+  }, 120_000);
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+    await container.stop();
+  });
+
+  beforeEach(async () => {
+    await prisma.stockReservation.deleteMany();
+    await prisma.stockAdjustment.deleteMany();
+    await prisma.productPhoto.deleteMany();
+    await prisma.variant.deleteMany();
+    await prisma.productCollection.deleteMany();
+    await prisma.product.deleteMany();
+    await prisma.collection.deleteMany();
+    await prisma.category.deleteMany();
+
+    queueAdds = [];
+    putObjectMock = vi.fn().mockResolvedValue(undefined);
+
+    const config = {
+      get: (key: string) => {
+        switch (key) {
+          case 'HOME_FEATURED_MAX':
+            return 12;
+          case 'HOME_BEST_SELLERS_MAX':
+            return 8;
+          case 'MINIO_ENDPOINT':
+            return 'localhost';
+          case 'MINIO_PORT':
+            return 9000;
+          case 'MINIO_USE_SSL':
+            return false;
+          case 'MINIO_CATALOG_BUCKET':
+            return 'catalog';
+          case 'MINIO_ACCESS_KEY':
+            return 'minioadmin';
+          case 'MINIO_SECRET_KEY':
+            return 'minioadmin';
+          case 'E4_API_URL':
+            return '';
+          default:
+            return undefined;
+        }
+      },
+    } as unknown as ConfigService;
+
+    const pricing = new PricingClient(config);
+    catalog = new CatalogService(prisma as never, pricing, config);
+    const storage = {
+      putObject: putObjectMock,
+      removeObject: vi.fn().mockResolvedValue(undefined),
+    } as unknown as MinioStorageService;
+    const queue = {
+      add: vi.fn(async (name: string, data: unknown) => {
+        queueAdds.push({ name, data });
+        return { id: 'job-1' };
+      }),
+    } as unknown as Queue;
+
+    admin = new AdminCatalogService(prisma as never, catalog, pricing, storage, queue);
+  });
+
+  it('CA-5.1 creates a product as draft', async () => {
+    const category = await prisma.category.create({
+      data: { name: 'Mujer', slug: 'mujer' },
+    });
+
+    const product = await admin.createProduct({
+      name: 'Zapatilla Running',
+      price_list: 1_299_900,
+      category_id: category.id,
+    });
+
+    expect(product.status).toBe('draft');
+    expect(product.slug).toBe('zapatilla-running');
+    expect(product.price_list).toBe(1_299_900);
+  });
+
+  it('CA-5.2 publishes a product with variants and enqueues product.updated + catalog.index', async () => {
+    const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre' } });
+    const created = await admin.createProduct({
+      name: 'Remera Básica',
+      price_list: 500_000,
+      category_id: category.id,
+    });
+    await prisma.variant.create({
+      data: { product_id: created.id, sku: 'REM-01', stock_on_hand: 3, stock_reserved: 0 },
+    });
+
+    const published = await admin.publishProduct(created.id);
+
+    expect(published.status).toBe('published');
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: created.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({
+            event: 'product.updated',
+            product_id: created.id,
+            status: 'published',
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it('CA-5.3 archives a published product so it no longer appears in public /products', async () => {
+    const category = await prisma.category.create({ data: { name: 'Niños', slug: 'ninos' } });
+    const created = await admin.createProduct({
+      name: 'Buzo Kids',
+      price_list: 800_000,
+      category_id: category.id,
+    });
+    await prisma.variant.create({
+      data: { product_id: created.id, sku: 'BUZ-01', stock_on_hand: 2, stock_reserved: 0 },
+    });
+    await admin.publishProduct(created.id);
+    queueAdds.length = 0;
+
+    const archived = await admin.archiveProduct(created.id);
+    expect(archived.status).toBe('archived');
+
+    const publicList = await catalog.listProducts({});
+    expect(publicList.items.find((item) => item.id === created.id)).toBeUndefined();
+    expect(queueAdds.some((job) => job.name === 'catalog.event')).toBe(true);
+  });
+
+  it('CA-5.6 uploads a JPEG photo and returns a MinIO URL', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios' } });
+    const product = await admin.createProduct({
+      name: 'Gorra',
+      price_list: 200_000,
+      category_id: category.id,
+    });
+
+    const photo = await admin.uploadPhoto(product.id, {
+      fieldname: 'file',
+      originalname: 'cover.jpg',
+      encoding: '7bit',
+      mimetype: 'image/jpeg',
+      size: 128,
+      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+      destination: '',
+      filename: '',
+      path: '',
+      stream: undefined as never,
+    });
+
+    expect(putObjectMock).toHaveBeenCalled();
+    expect(photo.url).toContain('localhost:9000/catalog/products/');
+    expect(photo.url).toContain(product.id);
+    expect(photo.position).toBe(0);
+  });
+
+  it('CA-5.7 reorders photos and persists the new order', async () => {
+    const category = await prisma.category.create({ data: { name: 'Mujer', slug: 'mujer-2' } });
+    const product = await admin.createProduct({
+      name: 'Campera',
+      price_list: 900_000,
+      category_id: category.id,
+    });
+    const first = await admin.uploadPhoto(product.id, {
+      fieldname: 'file',
+      originalname: 'a.jpg',
+      encoding: '7bit',
+      mimetype: 'image/jpeg',
+      size: 10,
+      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+      destination: '',
+      filename: '',
+      path: '',
+      stream: undefined as never,
+    });
+    const second = await admin.uploadPhoto(product.id, {
+      fieldname: 'file',
+      originalname: 'b.jpg',
+      encoding: '7bit',
+      mimetype: 'image/jpeg',
+      size: 10,
+      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+      destination: '',
+      filename: '',
+      path: '',
+      stream: undefined as never,
+    });
+
+    const reordered = await admin.reorderPhotos(product.id, {
+      order: [
+        { id: second.id, position: 0 },
+        { id: first.id, position: 1 },
+      ],
+    });
+
+    expect(reordered.map((photo) => photo.id)).toEqual([second.id, first.id]);
+    const detail = await admin.getProduct(product.id);
+    expect(detail.photos.map((photo) => photo.id)).toEqual([second.id, first.id]);
+  });
+
+  it('CA-7.1 creates a category with unique slug', async () => {
+    const category = await admin.createCategory({ name: 'Mujer', slug: 'mujer' });
+    expect(category.slug).toBe('mujer');
+    expect(category.name).toBe('Mujer');
+  });
+
+  it('CA-7.2 rejects a duplicate category slug with 422', async () => {
+    await admin.createCategory({ name: 'Mujer', slug: 'mujer' });
+    await expect(admin.createCategory({ name: 'Otra', slug: 'mujer' })).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+  });
+
+  it('CA-7.3 creates a collection', async () => {
+    const collection = await admin.createCollection({
+      name: 'Nueva temporada',
+      slug: 'nueva-temporada',
+    });
+    expect(collection.slug).toBe('nueva-temporada');
+    expect(collection.active).toBe(true);
+  });
+
+  it('CA-5.x / edge: refuses to publish a product without variants', async () => {
+    const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre-2' } });
+    const product = await admin.createProduct({
+      name: 'Sin variantes',
+      price_list: 1000,
+      category_id: category.id,
+    });
+
+    await expect(admin.publishProduct(product.id)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        message: 'El producto debe tener al menos una variante para publicarse',
+      }),
+    });
+    const stillDraft = await prisma.product.findUniqueOrThrow({ where: { id: product.id } });
+    expect(stillDraft.status).toBe(ProductStatus.draft);
+  });
+});
