@@ -25,7 +25,7 @@ export async function startHarness(controllers: Type[] = []) {
   execFileSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'], { cwd: process.cwd(), env: { ...process.env, DATABASE_URL: url }, stdio: 'pipe' });
   class TestModule {}
   Module({
-    imports: [ConfigModule.forRoot({ isGlobal: true, load: [() => ({ DATABASE_URL: url, REDIS_URL: `redis://${redis.getHost()}:${redis.getMappedPort(6379)}`, OTP_VERIFY_TTL_HOURS: 24, JWT_SECRET: 'test-secret-at-least-32-characters-long', JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, LOGIN_FAIL_MAX: 5, LOGIN_FAIL_WINDOW_SECONDS: 900, COOKIE_DOMAIN: '', CORS_ORIGINS: 'http://localhost:3000' })] }), LoggerModule.forRoot({ pinoHttp: { enabled: false } }),
+    imports: [    ConfigModule.forRoot({ isGlobal: true, load: [() => ({ DATABASE_URL: url, REDIS_URL: `redis://${redis.getHost()}:${redis.getMappedPort(6379)}`, OTP_VERIFY_TTL_HOURS: 24, OTP_RESET_TTL_HOURS: 1, JWT_SECRET: 'test-secret-at-least-32-characters-long', JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, LOGIN_FAIL_MAX: 5, LOGIN_FAIL_WINDOW_SECONDS: 900, GOOGLE_CLIENT_ID: 'test-google-client', GOOGLE_CLIENT_SECRET: 'test-google-secret', GOOGLE_CALLBACK_URL: 'http://127.0.0.1/auth/google/callback', FRONTEND_URL: 'http://127.0.0.1:3000', COOKIE_DOMAIN: '', CORS_ORIGINS: 'http://localhost:3000' })] }), LoggerModule.forRoot({ pinoHttp: { enabled: false } }),
       ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
       BullModule.forRoot({ connection: { host: redis.getHost(), port: redis.getMappedPort(6379) } }), AccountsModule],
     controllers,

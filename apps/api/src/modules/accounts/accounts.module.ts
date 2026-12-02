@@ -5,6 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import cookieParser from 'cookie-parser';
 import { GuestMiddleware } from './guest/guest.middleware';
 import { JwtStrategy } from './auth/strategies/jwt.strategy';
+import { GoogleCallbackGuard, GoogleStrategy } from './auth/strategies/google.strategy';
 import { SessionGuard } from './auth/guards/session.guard';
 import { OriginGuard } from './auth/guards/origin.guard';
 import { AuthController } from './auth/auth.controller';
@@ -21,6 +22,8 @@ import { AccountsDatabase as AuthDatabase } from './auth/accounts.database';
     AuthDatabase,
     AuthService,
     JwtStrategy,
+    GoogleStrategy,
+    GoogleCallbackGuard,
     SessionGuard,
     OriginGuard,
     GuestMiddleware,

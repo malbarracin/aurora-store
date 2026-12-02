@@ -1,0 +1,71 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hashPasswordResetToken } from '../password-reset-token';
+import { uniqueEmail, verifiedAccount } from './session-helpers';
+import type { Harness } from './session-helpers';
+import { startHarness } from './harness';
+
+describe('POST /auth/forgot-password y reset-password', () => {
+  let h: Harness;
+  beforeAll(async () => { h = await startHarness(); }, 120_000);
+  afterAll(async () => { await h?.close(); }, 120_000);
+
+  it('CA-6.1: email existente emite un token claro y guarda su hash SHA-256 con TTL de una hora', async () => {
+    const { registration, account } = await verifiedAccount(h, 'forgot-hash');
+    const before = Date.now();
+    const response = await h.post('/auth/forgot-password', { email: registration.email });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ message: 'Si la dirección es válida, recibirás un email' });
+    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
+    expect(event?.token).toMatch(/^[a-f0-9]{64}$/);
+    const stored = await h.db.oneTimeToken.findFirstOrThrow({ where: { accountId: account.id, type: 'PASSWORD_RESET' } });
+    expect(stored.tokenHash).toBe(hashPasswordResetToken(event!.token!));
+    expect(stored.usedAt).toBeNull();
+    const ttl = stored.expiresAt.getTime() - before;
+    expect(ttl).toBeGreaterThan(59 * 60_000);
+    expect(ttl).toBeLessThanOrEqual(60 * 60_000 + 10_000);
+  });
+
+  it('CA-6.1: email inexistente responde el mismo mensaje 200', async () => {
+    const existing = await h.post('/auth/forgot-password', { email: uniqueEmail('forgot-none') });
+    expect(existing.status).toBe(200);
+    expect(await existing.json()).toEqual({ message: 'Si la dirección es válida, recibirás un email' });
+  });
+
+  it('CA-6.2: token válido cambia la contraseña e invalida todas las sesiones', async () => {
+    const { registration, account } = await verifiedAccount(h, 'reset-ok');
+    await h.post('/auth/login', { email: registration.email, password: registration.password });
+    const forgot = await h.post('/auth/forgot-password', { email: registration.email });
+    expect(forgot.status).toBe(200);
+    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
+    const response = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Nueva!salta72-rio-azul' });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ message: 'Contraseña actualizada' });
+    expect(await h.db.refreshToken.count({ where: { accountId: account.id, revokedAt: null } })).toBe(0);
+    expect((await h.post('/auth/login', { email: registration.email, password: 'Nueva!salta72-rio-azul' })).status).toBe(200);
+  });
+
+  it('CA-6.3: token usado responde TOKEN_EXPIRED', async () => {
+    const { registration, account } = await verifiedAccount(h, 'reset-used');
+    await h.post('/auth/forgot-password', { email: registration.email });
+    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
+    expect((await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Nueva!salta72-rio-azul' })).status).toBe(200);
+    const second = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Otra!salta72-rio-azul' });
+    expect(second.status).toBe(400);
+    expect(await second.json()).toMatchObject({ code: 'TOKEN_EXPIRED' });
+  });
+
+  it('CA-6.4: contraseña débil responde WEAK_PASSWORD', async () => {
+    const { registration, account } = await verifiedAccount(h, 'reset-weak');
+    await h.post('/auth/forgot-password', { email: registration.email });
+    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
+    const response = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'password' });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: 'WEAK_PASSWORD' });
+  });
+
+  it('CA-6.1: OpenAPI incluye recuperación y reseteo', async () => {
+    const paths = h.openapi.paths as Record<string, unknown>;
+    expect(paths['/auth/forgot-password']).toBeDefined();
+    expect(paths['/auth/reset-password']).toBeDefined();
+  });
+});

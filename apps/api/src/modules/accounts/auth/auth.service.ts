@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
-import type { LoginDto, ProfileDto, RegisterDto } from '@aurora/contracts/accounts';
+import type { LoginDto, ProfileDto, RegisterDto, ResetPasswordDto } from '@aurora/contracts/accounts';
 import { argon2id, hash, verify } from 'argon2';
 import { randomUUID } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
@@ -14,6 +14,7 @@ import type { Environment } from '../../../config/env';
 import { AccountsDatabase } from './accounts.database';
 import { createOtp, hashOtp } from './otp';
 import { isWeakPassword } from './password';
+import { createPasswordResetToken, hashPasswordResetToken } from './password-reset-token';
 
 function error(status: number, code: string, message: string): HttpException {
   return new HttpException({ code, message }, status);
@@ -150,5 +151,106 @@ export class AuthService implements OnModuleDestroy {
       this.logger.info({ accountId: account.id, correlationId }, 'Verificación solicitada');
     }
     return { message: 'Si la dirección es válida, recibirás un nuevo email' };
+  }
+
+  async googleLogin(profile: {
+    id: string;
+    displayName?: string;
+    name?: { givenName?: string; familyName?: string };
+    emails?: Array<{ value: string }>;
+    _json?: { email_verified?: boolean };
+  }, guestId: string | undefined, correlationId: string) {
+    const email = profile.emails?.[0]?.value?.trim().toLowerCase();
+    if (!email || profile._json?.email_verified === false) {
+      throw error(403, 'EMAIL_NOT_VERIFIED', 'Google no confirmó el email');
+    }
+    let account = await this.db.account.findUnique({ where: { googleId: profile.id } });
+    let created = false;
+    if (!account) {
+      account = await this.db.account.findUnique({ where: { email } });
+      if (account) {
+        account = await this.db.account.update({ where: { id: account.id }, data: { googleId: profile.id, isEmailVerified: true } });
+      } else {
+        const firstName = (profile.name?.givenName ?? profile.displayName?.split(/\s+/)[0] ?? 'Cliente').slice(0, 60);
+        const lastName = (profile.name?.familyName ?? profile.displayName?.split(/\s+/).slice(1).join(' ') ?? 'Aurora').slice(0, 60);
+        account = await this.db.account.create({
+          data: { firstName, lastName, email, googleId: profile.id, isEmailVerified: true, acceptedTermsAt: new Date(), preference: { create: {} } },
+        });
+        created = true;
+      }
+    }
+    if (!account.isActive) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
+    if (created) {
+      await this.queue.add('account.registered', { event: 'account.registered', accountId: account.id, correlationId });
+    }
+    const refresh = randomUUID();
+    const sessionId = randomUUID();
+    await this.db.refreshToken.create({
+      data: {
+        accountId: account.id,
+        sessionId,
+        tokenHash: hashOtp(refresh),
+        expiresAt: new Date(Date.now() + this.config.get('JWT_REFRESH_TTL_DAYS', { infer: true }) * 86_400_000),
+      },
+    });
+    await this.queue.add('account.logged_in', { event: 'account.logged_in', accountId: account.id, ...(guestId ? { guestId } : {}), correlationId });
+    this.logger.info({ accountId: account.id, correlationId, google: true }, 'Inicio de sesión con Google');
+    const profileDto: ProfileDto = {
+      id: account.id,
+      firstName: account.firstName,
+      lastName: account.lastName,
+      email: account.email,
+      isEmailVerified: account.isEmailVerified,
+      createdAt: account.createdAt.toISOString(),
+      ...(account.dni ? { dni: account.dni } : {}),
+      ...(account.phone ? { phone: account.phone } : {}),
+      ...(account.birthDate ? { birthDate: account.birthDate.toISOString().slice(0, 10) } : {}),
+    };
+    return { profile: profileDto, ...await this.tokens(account, sessionId, refresh) };
+  }
+
+  async forgotPassword(email: string, correlationId: string): Promise<{ message: string }> {
+    const account = await this.db.account.findUnique({ where: { email: email.toLowerCase() } });
+    if (account?.isActive) {
+      const token = createPasswordResetToken();
+      await this.db.oneTimeToken.create({
+        data: {
+          accountId: account.id,
+          tokenHash: hashPasswordResetToken(token),
+          type: 'PASSWORD_RESET',
+          expiresAt: new Date(Date.now() + this.config.get('OTP_RESET_TTL_HOURS', { infer: true }) * 3_600_000),
+        },
+      });
+      await this.queue.add('account.password_reset_requested', {
+        event: 'account.password_reset_requested',
+        accountId: account.id,
+        email: account.email,
+        token,
+        correlationId,
+      });
+      this.logger.info({ accountId: account.id, correlationId }, 'Recuperación de contraseña solicitada');
+    }
+    return { message: 'Si la dirección es válida, recibirás un email' };
+  }
+
+  async resetPassword(input: ResetPasswordDto, correlationId: string): Promise<{ message: string }> {
+    if (isWeakPassword(input.newPassword)) throw error(422, 'WEAK_PASSWORD', 'La contraseña es demasiado débil');
+    const tokenHash = hashPasswordResetToken(input.token);
+    const now = new Date();
+    const passwordHash = await hash(input.newPassword, { type: argon2id, memoryCost: 65536, timeCost: 3, parallelism: 4 });
+    const accountId = await this.db.$transaction(async (tx) => {
+      const found = await tx.oneTimeToken.findUnique({ where: { tokenHash } });
+      if (!found || found.type !== 'PASSWORD_RESET') throw error(400, 'TOKEN_INVALID', 'El enlace no es válido');
+      const result = await tx.oneTimeToken.updateMany({
+        where: { id: found.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (result.count !== 1) throw error(400, 'TOKEN_EXPIRED', 'El enlace venció o ya fue usado');
+      await tx.account.update({ where: { id: found.accountId }, data: { passwordHash } });
+      await tx.refreshToken.updateMany({ where: { accountId: found.accountId, revokedAt: null }, data: { revokedAt: now } });
+      return found.accountId;
+    });
+    this.logger.info({ accountId, correlationId }, 'Contraseña restablecida');
+    return { message: 'Contraseña actualizada' };
   }
 }
