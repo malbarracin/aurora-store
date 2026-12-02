@@ -9,6 +9,9 @@ import type {
   ProductPhoto,
   ProductVariant,
   StockAdjustmentResult,
+  StockOkResponse,
+  StockReserveRequest,
+  StockReserveResponse,
 } from '@aurora/contracts/catalog';
 import { z } from 'zod';
 
@@ -80,4 +83,29 @@ const adjustment: StockAdjustmentResult = {
   stock_on_hand: 4,
   created_at: '2026-12-02T00:00:00.000Z',
 };
-void [error, money, page, category, collection, card, variant, photo, detail, facets, adjustment];
+const reserveRequest: StockReserveRequest = {
+  variant_id: variant.id,
+  quantity: 1,
+  order_id: 'ord-1',
+};
+const reserveResponse: StockReserveResponse = {
+  reservation_id: 'r1',
+  expires_at: '2026-01-01T12:15:00.000Z',
+};
+const stockOk: StockOkResponse = { ok: true };
+void [
+  error,
+  money,
+  page,
+  category,
+  collection,
+  card,
+  variant,
+  photo,
+  detail,
+  facets,
+  adjustment,
+  reserveRequest,
+  reserveResponse,
+  stockOk,
+];

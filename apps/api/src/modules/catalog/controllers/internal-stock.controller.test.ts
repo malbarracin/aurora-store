@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { BadRequestException, UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { describe, expect, it, vi } from 'vitest';
+import { ReserveStockDto } from '../dto/reserve-stock.dto';
+import { INTERNAL_TOKEN_HEADER, InternalTokenGuard } from '../guards/internal-token.guard';
+import { InternalStockController } from './internal-stock.controller';
+
+const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+
+function createGuard(secret: string): InternalTokenGuard {
+  const config = { get: () => secret } as unknown as ConfigService;
+  return new InternalTokenGuard(config);
+}
+
+function createContext(token: string | undefined) {
+  return {
+    switchToHttp: () => ({
+      getRequest: () => ({
+        headers: token === undefined ? {} : { [INTERNAL_TOKEN_HEADER]: token },
+      }),
+    }),
+  };
+}
+
+describe('InternalStockController', () => {
+  it('CA-TASK-9 #5 POST reserve without X-Internal-Token or invalid token → 401', () => {
+    const guard = createGuard('changeme-internal-secret');
+    expect(() => guard.canActivate(createContext(undefined) as never)).toThrow(UnauthorizedException);
+    expect(() => guard.canActivate(createContext('wrong') as never)).toThrow(UnauthorizedException);
+  });
+
+  it('CA-TASK-9 #7 InternalStockController is excluded from public OpenAPI', () => {
+    const source = readFileSync(resolve(__dirname, 'internal-stock.controller.ts'), 'utf8');
+    const openapi = readFileSync(resolve(__dirname, '../../../../openapi.json'), 'utf8');
+    expect(source).toContain('@ApiExcludeController()');
+    expect(source).toContain('InternalTokenGuard');
+    expect(source).toContain("Controller('internal/stock')");
+    expect(openapi).not.toContain('/internal/stock');
+  });
+
+  it('CA-TASK-9 validates ReserveStockDto and delegates to StockService', async () => {
+    await expect(
+      pipe.transform({ variant_id: 'not-uuid', quantity: 0, order_id: '' }, {
+        type: 'body',
+        metatype: ReserveStockDto,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    const stock = {
+      reserve: vi.fn().mockResolvedValue({
+        reservation_id: 'r1',
+        expires_at: '2026-01-01T12:15:00.000Z',
+      }),
+      confirm: vi.fn().mockResolvedValue({ ok: true }),
+      release: vi.fn().mockResolvedValue({ ok: true }),
+    };
+    const controller = new InternalStockController(stock as never);
+
+    const body: ReserveStockDto = {
+      variant_id: '11111111-1111-1111-1111-111111111111',
+      quantity: 1,
+      order_id: 'ord-1',
+    };
+    await controller.reserve(body);
+    await controller.confirm('r1');
+    await controller.release('r1');
+
+    expect(stock.reserve).toHaveBeenCalledWith(body);
+    expect(stock.confirm).toHaveBeenCalledWith('r1');
+    expect(stock.release).toHaveBeenCalledWith('r1');
+  });
+});

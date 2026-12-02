@@ -10,6 +10,7 @@ import { CatalogService } from './services/catalog.service';
 import { MeilisearchIndexService } from './services/meilisearch-index.service';
 import { PricingClient } from './services/pricing.client';
 import { SearchService } from './services/search.service';
+import { StockService } from './services/stock.service';
 
 @Module({
   imports: [
@@ -30,7 +31,16 @@ import { SearchService } from './services/search.service';
     PricingClient,
     CatalogService,
     SearchService,
+    StockService,
   ],
-  exports: [BullModule, InternalTokenGuard, MeilisearchIndexService, CatalogService, PricingClient, SearchService],
+  exports: [
+    BullModule,
+    InternalTokenGuard,
+    MeilisearchIndexService,
+    CatalogService,
+    PricingClient,
+    SearchService,
+    StockService,
+  ],
 })
 export class CatalogModule {}

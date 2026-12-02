@@ -83,7 +83,9 @@ apps/api/src/modules/catalog/
 - **Búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`).
 - `PrismaModule` global (`apps/api/src/prisma/`) para acceso a PostgreSQL con adapter `PrismaPg`.
 
-**Pendiente en tareas siguientes:** admin, stock interno, workers y semilla.
+**Listo — stock interno:** `StockService` + `InternalStockController` (`POST /internal/stock/reserve|confirm|release`) con `SELECT FOR UPDATE`, TTL 15 min y eventos `stock.changed` / `stock.back_in_stock`. `expirePendingReservations()` listo para el worker.
+
+**Pendiente en tareas siguientes:** admin (variantes/ajustes si faltan), workers BullMQ y semilla.
 
 ### PricingClient (E4)
 
@@ -341,6 +343,33 @@ POST  /internal/stock/release/:reservationId
 }
 ```
 
+**Headers:** `X-Internal-Token: ${INTERNAL_API_SECRET}`
+
+### POST /internal/stock/confirm/:reservationId
+
+**Response 200:**
+```json
+{ "ok": true }
+```
+
+**Response 409 (ya expirada / liberada / confirmada):**
+```json
+{
+  "statusCode": 409,
+  "message": "La reserva no está pendiente o ya expiró",
+  "correlationId": "uuid"
+}
+```
+
+### POST /internal/stock/release/:reservationId
+
+**Response 200:**
+```json
+{ "ok": true }
+```
+
+Si el disponible de la variante pasa de 0 a >0, se encola además `stock.back_in_stock` en la cola `catalog` (job `catalog.event`).
+
 ### POST /admin/variants/:id/stock-adjustments
 
 **Request:**
@@ -414,4 +443,4 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 
 - Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice y el worker de indexación).
 - Cache de `price_final` si E4 está lento (el cliente ya hace batch por página vía `product_ids`).
-- Admin, stock interno, workers BullMQ y semilla de 60 productos.
+- Admin (variantes/ajustes si faltan), workers BullMQ (`catalog.expire-reservations` llama a `StockService.expirePendingReservations`) y semilla de 60 productos.

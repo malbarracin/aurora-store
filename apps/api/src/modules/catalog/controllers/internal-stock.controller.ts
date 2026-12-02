@@ -1,12 +1,31 @@
-import { Controller, UseGuards } from '@nestjs/common';
+import { Body, Controller, Inject, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { ReserveStockDto } from '../dto/reserve-stock.dto';
 import { InternalTokenGuard } from '../guards/internal-token.guard';
+import { StockService } from '../services/stock.service';
 
 /**
- * Endpoints internos de stock (`/internal/stock/*`).
- * Las rutas se agregan en tareas posteriores; el controlador queda excluido del OpenAPI.
+ * Endpoints internos de stock (`/internal/stock/*`) para E6 Checkout.
+ * Protegidos con `X-Internal-Token`; excluidos del OpenAPI público.
  */
 @ApiExcludeController()
 @UseGuards(InternalTokenGuard)
 @Controller('internal/stock')
-export class InternalStockController {}
+export class InternalStockController {
+  constructor(@Inject(StockService) private readonly stock: StockService) {}
+
+  @Post('reserve')
+  reserve(@Body() body: ReserveStockDto) {
+    return this.stock.reserve(body);
+  }
+
+  @Post('confirm/:reservationId')
+  confirm(@Param('reservationId') reservationId: string) {
+    return this.stock.confirm(reservationId);
+  }
+
+  @Post('release/:reservationId')
+  release(@Param('reservationId') reservationId: string) {
+    return this.stock.release(reservationId);
+  }
+}
