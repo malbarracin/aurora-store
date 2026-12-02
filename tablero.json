@@ -280,9 +280,152 @@
       "note": null,
       "budgetUsd": null,
       "budgetTokens": null,
-      "spent": null,
+      "spent": {
+        "usd": 48.2044,
+        "tokens": 109335793,
+        "runs": {
+          "20261202-cad0": {
+            "usd": 48.2044,
+            "floor": "Marcelo",
+            "tools": {
+              "kiro": 0,
+              "codex": 0,
+              "cursor": 0,
+              "claude-code": 48.2043,
+              "copilot": 0,
+              "opencode": 0
+            },
+            "tokens": 109335793,
+            "toolTokens": {
+              "codex": 32026053,
+              "claude-code": 20863301,
+              "copilot": 41883039,
+              "opencode": 14563400
+            },
+            "loops": 21,
+            "redoTokens": 66538871,
+            "roles": {
+              "analista": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "arquitecto": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 2,
+                  "redo": 0
+                }
+              },
+              "lider-tecnico": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 3,
+                  "redo": 1
+                }
+              },
+              "plataforma": {
+                "codex": {
+                  "tokens": 1310619,
+                  "steps": 2,
+                  "redo": 0
+                }
+              },
+              "tester": {
+                "cursor": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                },
+                "claude-code": {
+                  "tokens": 11006886,
+                  "steps": 15,
+                  "redo": 9
+                },
+                "copilot": {
+                  "tokens": 8509462,
+                  "steps": 15,
+                  "redo": 12
+                },
+                "opencode": {
+                  "tokens": 5006534,
+                  "steps": 1,
+                  "redo": 1
+                }
+              },
+              "revisor-codigo": {
+                "claude-code": {
+                  "tokens": 5736599,
+                  "steps": 11,
+                  "redo": 5
+                },
+                "codex": {
+                  "tokens": 357014,
+                  "steps": 2,
+                  "redo": 1
+                },
+                "copilot": {
+                  "tokens": 6042291,
+                  "steps": 11,
+                  "redo": 8
+                }
+              },
+              "seguridad": {
+                "claude-code": {
+                  "tokens": 4119816,
+                  "steps": 8,
+                  "redo": 2
+                },
+                "copilot": {
+                  "tokens": 5460191,
+                  "steps": 8,
+                  "redo": 5
+                },
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 2,
+                  "redo": 2
+                },
+                "opencode": {
+                  "tokens": 84861,
+                  "steps": 1,
+                  "redo": 1
+                }
+              },
+              "dev-backend": {
+                "codex": {
+                  "tokens": 30358420,
+                  "steps": 20,
+                  "redo": 14
+                },
+                "copilot": {
+                  "tokens": 21871095,
+                  "steps": 14,
+                  "redo": 12
+                },
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 6,
+                  "redo": 6
+                },
+                "opencode": {
+                  "tokens": 9472005,
+                  "steps": 2,
+                  "redo": 1
+                }
+              }
+            }
+          }
+        }
+      },
       "stalled": null,
-      "waiting": null,
+      "waiting": {
+        "floor": "Marcelo",
+        "text": "espera una respuesta",
+        "at": "2026-12-02T04:08:00.082Z"
+      },
       "times": {
         "startedAt": "2026-12-02T00:34:31.389Z",
         "releasedAt": null,
@@ -295,7 +438,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T00:34:31.389Z"
+      "updatedAt": "2026-12-02T04:08:00.082Z"
     },
     {
       "id": "P-4",
@@ -1203,6 +1346,15 @@
       "title": "E2 API — Cuentas y acceso",
       "floor": "Marcelo",
       "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-02T04:08:00.082Z",
+      "kind": "waiting",
+      "id": "P-3",
+      "title": "E2 API — Cuentas y acceso",
+      "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com",
+      "text": "espera una respuesta"
     }
   ],
   "deadline": null,
