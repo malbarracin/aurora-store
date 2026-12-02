@@ -282,7 +282,7 @@
       "budgetTokens": null,
       "spent": {
         "usd": 48.2044,
-        "tokens": 109335793,
+        "tokens": 111788043,
         "runs": {
           "20261202-cad0": {
             "usd": 48.2044,
@@ -295,15 +295,15 @@
               "copilot": 0,
               "opencode": 0
             },
-            "tokens": 109335793,
+            "tokens": 111788043,
             "toolTokens": {
               "codex": 32026053,
               "claude-code": 20863301,
               "copilot": 41883039,
-              "opencode": 14563400
+              "opencode": 17015650
             },
             "loops": 21,
-            "redoTokens": 66538871,
+            "redoTokens": 68991121,
             "roles": {
               "analista": {
                 "kiro": {
@@ -411,9 +411,9 @@
                   "redo": 6
                 },
                 "opencode": {
-                  "tokens": 9472005,
-                  "steps": 2,
-                  "redo": 1
+                  "tokens": 11924255,
+                  "steps": 3,
+                  "redo": 2
                 }
               }
             }
@@ -421,24 +421,20 @@
         }
       },
       "stalled": null,
-      "waiting": {
-        "floor": "Marcelo",
-        "text": "espera una respuesta",
-        "at": "2026-12-02T04:08:00.082Z"
-      },
+      "waiting": null,
       "times": {
         "startedAt": "2026-12-02T00:34:31.389Z",
         "releasedAt": null,
         "workedMs": 0,
         "stalledMs": 0,
-        "waitingMs": 0,
+        "waitingMs": 252721,
         "stalls": 0,
         "reopened": 0
       },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T04:08:00.082Z"
+      "updatedAt": "2026-12-02T04:12:12.803Z"
     },
     {
       "id": "P-4",
@@ -1355,6 +1351,14 @@
       "floor": "Marcelo",
       "account": "opensoma.app@gmail.com",
       "text": "espera una respuesta"
+    },
+    {
+      "at": "2026-12-02T04:12:12.803Z",
+      "kind": "answered",
+      "id": "P-3",
+      "title": "E2 API — Cuentas y acceso",
+      "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com"
     }
   ],
   "deadline": null,
