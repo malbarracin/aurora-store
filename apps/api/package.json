@@ -13,6 +13,7 @@
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@aurora/contracts": "workspace:*",
     "@nestjs/bullmq": "11.0.5",
     "@nestjs/common": "11.2.12",
     "@nestjs/config": "4.0.4",

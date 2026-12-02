@@ -73,7 +73,7 @@ apps/api/src/modules/catalog/
     └── catalog.seed.ts                # 60 productos con variantes, stock y fotos
 ```
 
-**Andamiaje listo en `CatalogModule`:** cola BullMQ `catalog` (jobs `catalog.index`, `catalog.event`, `catalog.expire-reservations`), `InternalTokenGuard` + `InternalStockController` con `@ApiExcludeController`, configuración del índice Meilisearch `products` al arrancar (incl. sinónimos `remera ↔ camiseta`), y `GET /health/ready` (DB + Redis + Meilisearch). Controllers/services/workers restantes se completan en tareas siguientes.
+**Listo en `CatalogModule`:** cola BullMQ `catalog`, `InternalTokenGuard` + `InternalStockController` (excluido del OpenAPI), índice Meilisearch `products` al arrancar (sinónimos `remera ↔ camiseta`), `GET /health/ready`, **ficha** `GET /products/:slug` (`CatalogController` + `CatalogService` + `PricingClient` con degradación a E4) y **búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`). Prisma global en `apps/api/src/database/`. Admin, stock interno, workers y semilla se completan en tareas siguientes.
 
 ---
 

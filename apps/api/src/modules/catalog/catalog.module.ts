@@ -1,10 +1,15 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { CATALOG_QUEUE } from './catalog.constants';
+import { CatalogController } from './controllers/catalog.controller';
 import { InternalStockController } from './controllers/internal-stock.controller';
 import { ReadyController } from './controllers/ready.controller';
+import { SearchController } from './controllers/search.controller';
 import { InternalTokenGuard } from './guards/internal-token.guard';
+import { CatalogService } from './services/catalog.service';
 import { MeilisearchIndexService } from './services/meilisearch-index.service';
+import { PricingClient } from './services/pricing.client';
+import { SearchService } from './services/search.service';
 
 @Module({
   imports: [
@@ -18,8 +23,14 @@ import { MeilisearchIndexService } from './services/meilisearch-index.service';
       },
     }),
   ],
-  controllers: [ReadyController, InternalStockController],
-  providers: [InternalTokenGuard, MeilisearchIndexService],
-  exports: [BullModule, InternalTokenGuard, MeilisearchIndexService],
+  controllers: [ReadyController, InternalStockController, CatalogController, SearchController],
+  providers: [
+    InternalTokenGuard,
+    MeilisearchIndexService,
+    PricingClient,
+    CatalogService,
+    SearchService,
+  ],
+  exports: [BullModule, InternalTokenGuard, MeilisearchIndexService, CatalogService, SearchService],
 })
 export class CatalogModule {}
