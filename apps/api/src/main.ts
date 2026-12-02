@@ -10,7 +10,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import type { Environment } from './config/env';
-import { validationExceptionFactory } from './modules/catalog/dto/validation-exception.factory';
+import { validationExceptionFactory } from './common/validation-exception.factory';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true, bodyParser: false });
@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
     new DocumentBuilder()
       .setTitle('Aurora Store API')
       .setVersion('1.0')
-      .addCookieAuth('access_token')
+      .addCookieAuth('access_token', { type: 'apiKey' }, 'access_token')
       .build(),
   );
   SwaggerModule.setup('docs', app, document);

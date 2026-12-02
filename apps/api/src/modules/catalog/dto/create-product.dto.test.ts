@@ -3,7 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import { CreateProductDto } from './create-product.dto';
-import { validationExceptionFactory } from './validation-exception.factory';
+import { validationExceptionFactory } from '../../../common/validation-exception.factory';
 
 describe('CreateProductDto validation', () => {
   it('CA-5.4 rejects empty name and negative price_list with field errors as 422', async () => {

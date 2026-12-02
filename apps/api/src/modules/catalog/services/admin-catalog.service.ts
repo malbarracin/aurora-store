@@ -3,6 +3,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import {
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -52,6 +53,8 @@ export type AdminProductListResponse = {
 
 @Injectable()
 export class AdminCatalogService {
+  private readonly logger = new Logger(AdminCatalogService.name);
+
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CatalogService) private readonly catalog: CatalogService,
@@ -171,6 +174,7 @@ export class AdminCatalogService {
 
     const updated = await this.getProduct(id);
     await this.enqueueProductUpdated(updated.id, updated.status);
+    this.logger.log({ msg: 'Product published', product_id: updated.id, status: updated.status });
     return updated;
   }
 
@@ -182,6 +186,7 @@ export class AdminCatalogService {
     });
     const updated = await this.getProduct(id);
     await this.enqueueProductUpdated(updated.id, updated.status);
+    this.logger.log({ msg: 'Product archived', product_id: updated.id, status: updated.status });
     return updated;
   }
 

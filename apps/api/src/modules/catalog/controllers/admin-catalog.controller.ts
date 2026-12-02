@@ -92,7 +92,7 @@ export class AdminCatalogController {
   @ApiOperation({ summary: 'Subir foto de producto a MinIO' })
   @ApiConsumes('multipart/form-data')
   @ApiCreatedResponse({ description: 'Foto creada' })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   uploadPhoto(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: Express.Multer.File | undefined,
