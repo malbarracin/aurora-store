@@ -11,6 +11,10 @@ import { JwtStrategy } from './auth/strategies/jwt.strategy';
 import { OriginGuard } from './auth/guards/origin.guard';
 import { SessionGuard } from './auth/guards/session.guard';
 import { GuestMiddleware } from './guest/guest.middleware';
+import { AddressesController } from './addresses/addresses.controller';
+import { AddressesService } from './addresses/addresses.service';
+import { PreferencesController } from './preferences/preferences.controller';
+import { PreferencesService } from './preferences/preferences.service';
 import { AccountsDatabase as AccountsDatabaseAlias, AccountsService } from './accounts.service';
 
 @Module({
@@ -22,11 +26,13 @@ import { AccountsDatabase as AccountsDatabaseAlias, AccountsService } from './ac
       defaultJobOptions: { attempts: 3, backoff: { type: 'exponential', delay: 1000 } },
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AddressesController, PreferencesController],
   providers: [
     AccountsDatabase,
     AccountsDatabaseAlias,
     AccountsService,
+    AddressesService,
+    PreferencesService,
     AuthService,
     JwtStrategy,
     GoogleStrategy,

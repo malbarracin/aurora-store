@@ -4,7 +4,7 @@ Este documento fija los contratos que el módulo de cuentas deja para el resto d
 
 ## Estado de la implementación de cuentas
 
-Están implementados registro, verificación, login, renovación y cierre de sesión. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+Están implementados registro, verificación, login, renovación, cierre de sesión, direcciones y preferencias del cliente. La documentación OpenAPI se genera en `/docs` al iniciar la API.
 
 La sesión también implementa `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`. El login valida argon2id, aplica el bloqueo Redis `login:fail:<email>` durante 900 segundos y bloquea al sexto intento fallido. Los refresh tokens se guardan en PostgreSQL como SHA-256; la rotación invalida el token recibido y la reutilización invalida las renovaciones activas de la cuenta.
 También están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`, OAuth con Google y recuperación de contraseña.
@@ -23,7 +23,7 @@ Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/re
 
 ## Rutas disponibles
 
-Implementadas actualmente: registro, verificación, reenvío, login, refresh, logout y logout-all.
+Implementadas actualmente: registro, verificación, reenvío, login, refresh, logout y logout-all, direcciones (`/me/addresses`) y preferencias (`/me/preferences`).
 
 El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
 
