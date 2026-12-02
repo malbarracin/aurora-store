@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { ErrorSchema, MoneySchema, PaginatedSchema, PaginationSchema } from '../dist/index.js';
-import { RegisterSchema, LoginSchema, CreateAddressSchema, UpdateAddressSchema, UpdatePreferencesSchema, UpdateProfileSchema, SessionClientSchema, GuestIdSchema } from '../dist/index.js';
+import * as accounts from '../dist/index.js';
+const { ErrorSchema, MoneySchema, PaginatedSchema, PaginationSchema, RegisterSchema, LoginSchema, CreateAddressSchema, UpdateAddressSchema, UpdatePreferencesSchema, UpdateProfileSchema, SessionClientSchema, GuestIdSchema } = accounts;
 
 test('account contracts normalize email and validate registration', () => {
   const input = { firstName: 'Ana', lastName: 'Pérez', email: 'ANA@EXAMPLE.COM', password: '12345678', acceptTerms: true };
@@ -69,16 +69,10 @@ test('pagination validates metadata and each item', () => {
 });
 
 // --- Accounts: edge cases, errors and exported surface ---
-const accounts = await import('../dist/index.js');
 const accepts = (schema, value) => schema.safeParse(value).success;
 const without = (object, field) => Object.fromEntries(Object.entries(object).filter(([key]) => key !== field));
 const registration = { firstName: 'Ana', lastName: 'Pérez', email: 'ana@example.com', password: '12345678', acceptTerms: true };
 const address = { street: 'Calle', number: '12', city: 'Rosario', province: 'Santa Fe', postalCode: '2000' };
-const yearsAgo = (years, dayOffset = 0) => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate() + dayOffset))
-    .toISOString().slice(0, 10);
-};
 
 test('every account schema is exported from the package entry point', () => {
   for (const name of [
@@ -88,9 +82,15 @@ test('every account schema is exported from the package entry point', () => {
   ]) {
     assert.equal(typeof accounts[name]?.safeParse, 'function', `${name} is not exported`);
   }
+  const codes = ['EMAIL_TAKEN', 'INVALID_CREDENTIALS', 'ACCOUNT_LOCKED', 'TOKEN_EXPIRED', 'TOKEN_INVALID', 'EMAIL_NOT_VERIFIED', 'EMAIL_ALREADY_VERIFIED', 'WEAK_PASSWORD', 'TERMS_REQUIRED', 'VALIDATION_ERROR', 'UNAUTHORIZED', 'RATE_LIMIT_EXCEEDED'];
+  assert.deepEqual(Object.keys(accounts.AccountErrorCodes).sort(), [...codes].sort());
+  for (const code of codes) assert.equal(accounts.AccountErrorCodes[code], code);
 });
 
 test('registration enforces name length, email format and explicit terms', () => {
+  assert.equal(RegisterSchema.parse({ ...registration, firstName: ' Ana ', email: ' ANA@EXAMPLE.COM ' }).email, 'ana@example.com');
+  assert.equal(RegisterSchema.parse({ ...registration, firstName: ' Ana ' }).firstName, 'Ana');
+  assert.equal(accepts(RegisterSchema, { ...registration, firstName: '   ' }), false);
   assert.equal(accepts(RegisterSchema, { ...registration, firstName: '' }), false);
   assert.equal(accepts(RegisterSchema, { ...registration, firstName: 'a'.repeat(60) }), true);
   assert.equal(accepts(RegisterSchema, { ...registration, lastName: 'a'.repeat(61) }), false);
@@ -135,16 +135,21 @@ test('profile update validates DNI, E.164 phone and ignores email or verificatio
   assert.deepEqual(UpdateProfileSchema.parse({ email: 'x@example.com', isEmailVerified: true }), {});
 });
 
-test('birth date accepts ages from 13 up to, but not including, 100', () => {
-  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(13) }), true);
-  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(13, 1) }), false);
-  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(100, 1) }), true);
-  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(100) }), false);
-  assert.equal(accepts(UpdateProfileSchema, { birthDate: yearsAgo(-1) }), false);
+test('birth date accepts ages from 13 up to, but not including, 100', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2028-02-29T12:00:00Z') });
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2015-02-28' }), true);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2015-03-01' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '1928-03-01' }), true);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '1928-02-29' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2012-02-29' }), true);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2029-02-28' }), false);
   assert.equal(accepts(UpdateProfileSchema, { birthDate: '01/02/1990' }), false);
 });
 
 test('address creation enforces required fields, lengths, postal code and country', () => {
+  assert.equal(CreateAddressSchema.parse({ ...address, street: ' Calle ' }).street, 'Calle');
+  assert.equal(accepts(CreateAddressSchema, { ...address, street: '   ' }), false);
+  assert.equal(accepts(CreateAddressSchema, { ...address, apartment: '   ' }), false);
   assert.deepEqual(CreateAddressSchema.parse(address), { ...address, country: 'AR', isDefault: false });
   for (const field of ['street', 'number', 'city', 'province', 'postalCode']) {
     assert.equal(accepts(CreateAddressSchema, without(address, field)), false, `${field} is required`);
@@ -152,7 +157,7 @@ test('address creation enforces required fields, lengths, postal code and countr
   assert.equal(accepts(CreateAddressSchema, { ...address, street: 'a'.repeat(120) }), true);
   assert.equal(accepts(CreateAddressSchema, { ...address, street: 'a'.repeat(121) }), false);
   assert.equal(accepts(CreateAddressSchema, { ...address, number: '1'.repeat(11) }), false);
-  assert.equal(accepts(CreateAddressSchema, { ...address, floor: '' }), true);
+  assert.equal(accepts(CreateAddressSchema, { ...address, floor: '' }), false);
   assert.equal(accepts(CreateAddressSchema, { ...address, floor: '1'.repeat(11) }), false);
   assert.equal(accepts(CreateAddressSchema, { ...address, apartment: 'a'.repeat(11) }), false);
   assert.equal(accepts(CreateAddressSchema, { ...address, label: '' }), false);
@@ -187,6 +192,12 @@ test('address, profile and preferences responses require their generated fields'
   assert.equal(accepts(PreferencesSchema, { newsletter: true, defaultSize: null }), true);
   assert.equal(accepts(PreferencesSchema, { newsletter: true }), false);
   assert.equal(accepts(PreferencesSchema, { defaultSize: 'M' }), false);
+});
+
+test('account response schemas can generate JSON Schema', () => {
+  for (const schema of [accounts.ProfileSchema, accounts.SessionClientSchema, accounts.AddressSchema]) {
+    assert.equal(z.toJSONSchema(schema).type, 'object');
+  }
 });
 
 test('preferences accept only the catalogue sizes or null', () => {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-const email = z.email().transform((value) => value.toLowerCase());
-const name = z.string().min(1).max(60);
+const email = z.string().trim().toLowerCase().pipe(z.email());
+const name = z.string().trim().min(1).max(60);
 const password = z.string().min(8);
 const birthDate = z.iso.date().refine((value) => {
   const today = new Date();
@@ -27,9 +27,9 @@ export const UpdateProfileSchema = z.object({
 export const ChangePasswordSchema = z.object({ currentPassword: z.string(), newPassword: password });
 
 const addressFields = {
-  label: z.string().min(1).max(60).optional(),
-  street: z.string().min(1).max(120), number: z.string().min(1).max(10),
-  floor: z.string().max(10).optional(), apartment: z.string().max(10).optional(),
+  label: z.string().trim().min(1).max(60).optional(),
+  street: z.string().trim().min(1).max(120), number: z.string().trim().min(1).max(10),
+  floor: z.string().trim().min(1).max(10).optional(), apartment: z.string().trim().min(1).max(10).optional(),
   city: name, province: name, postalCode: z.string().regex(/^\d{4}$/),
   country: z.string().regex(/^[A-Z]{2}$/), isDefault: z.boolean(),
 };
@@ -50,6 +50,22 @@ export const ProfileSchema = z.object({
 });
 export const SessionClientSchema = z.object({ id: z.string(), email, isEmailVerified: z.boolean() });
 export const GuestIdSchema = z.uuidv4();
+
+export const AccountErrorCodes = {
+  EMAIL_TAKEN: 'EMAIL_TAKEN',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  TOKEN_EXPIRED: 'TOKEN_EXPIRED',
+  TOKEN_INVALID: 'TOKEN_INVALID',
+  EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
+  EMAIL_ALREADY_VERIFIED: 'EMAIL_ALREADY_VERIFIED',
+  WEAK_PASSWORD: 'WEAK_PASSWORD',
+  TERMS_REQUIRED: 'TERMS_REQUIRED',
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
+} as const;
+export type AccountErrorCode = typeof AccountErrorCodes[keyof typeof AccountErrorCodes];
 
 export type RegisterDto = z.infer<typeof RegisterSchema>;
 export type LoginDto = z.infer<typeof LoginSchema>;
