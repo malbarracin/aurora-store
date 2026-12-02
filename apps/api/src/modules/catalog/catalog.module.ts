@@ -20,6 +20,9 @@ import { MinioStorageService } from './services/minio-storage.service';
 import { PricingClient } from './services/pricing.client';
 import { SearchService } from './services/search.service';
 import { StockService } from './services/stock.service';
+import { EventsProcessor } from './workers/events.processor';
+import { ExpirationProcessor } from './workers/expiration.processor';
+import { IndexingProcessor } from './workers/indexing.processor';
 
 @Module({
   imports: [
@@ -58,6 +61,9 @@ import { StockService } from './services/stock.service';
     PricingClient,
     MinioStorageService,
     AdminCatalogService,
+    EventsProcessor,
+    ExpirationProcessor,
+    IndexingProcessor,
   ],
   exports: [
     BullModule,

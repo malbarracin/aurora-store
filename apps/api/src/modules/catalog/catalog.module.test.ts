@@ -44,4 +44,14 @@ describe('CatalogModule scaffolding', () => {
       expect(existsSync(resolve(__dirname, folder))).toBe(true);
     }
   });
+
+  it('CA-TASK-10 registers BullMQ workers and expire scheduler', () => {
+    const catalogModule = readFileSync(resolve(__dirname, 'catalog.module.ts'), 'utf8');
+    expect(catalogModule).toContain('IndexingProcessor');
+    expect(catalogModule).toContain('EventsProcessor');
+    expect(catalogModule).toContain('ExpirationProcessor');
+    expect(existsSync(resolve(__dirname, 'workers/indexing.processor.ts'))).toBe(true);
+    expect(existsSync(resolve(__dirname, 'workers/events.processor.ts'))).toBe(true);
+    expect(existsSync(resolve(__dirname, 'workers/expiration.processor.ts'))).toBe(true);
+  });
 });

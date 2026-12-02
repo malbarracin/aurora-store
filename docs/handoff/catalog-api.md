@@ -98,7 +98,12 @@ apps/api/src/modules/catalog/
 
 **Listo — admin variantes/stock:** `AdminVariantsController` + métodos en `AdminCatalogService` (SKU único, ajustes con `SELECT FOR UPDATE`, delete con limpieza de ajustes/reservas).
 
-**Pendiente en tareas siguientes:** workers BullMQ y semilla.
+**Listo — workers BullMQ:**
+- `IndexingProcessor` (`@Processor('catalog')`): despacha por nombre de job; `catalog.index` hace upsert/delete en Meilisearch (`addDocuments` por `id`, sin duplicar en reintentos); `attempts: 3`, backoff exponencial 1 s.
+- `EventsProcessor`: valida y registra `product.updated` / `stock.changed` / `stock.back_in_stock` (payload listo para E8/E9).
+- `ExpirationProcessor`: `upsertJobScheduler` cada 60 s → `catalog.expire-reservations` → `StockService.expirePendingReservations()`.
+
+**Pendiente en tareas siguientes:** semilla de 60 productos.
 
 ### PricingClient (E4)
 
@@ -563,8 +568,34 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 - **E8 API, E9 API**: consumen eventos `product.updated`, `stock.changed`, `stock.back_in_stock` desde la cola `catalog`.
 - **E10 API (Backoffice)**: usa todos los endpoints `/admin/*`.
 
+## Workers BullMQ (cola `catalog`)
+
+| Job | Processor | Comportamiento |
+|-----|-----------|----------------|
+| `catalog.index` | `IndexingProcessor` | Carga producto; si `published` → upsert documento Meilisearch; si `archived`/`draft`/ausente → `deleteDocument`. Reintentos: 3, backoff exponencial 1 s; upsert por `id` evita duplicados. |
+| `catalog.event` | `EventsProcessor` | Valida payload y loguea el evento de dominio (`product.updated`, `stock.changed`, `stock.back_in_stock`). |
+| `catalog.expire-reservations` | `ExpirationProcessor` | Scheduler cada 60 s; llama `expirePendingReservations()` (status `expired`, libera `stock_reserved`, encola `stock.changed`). |
+
+Ejemplo de payload indexación:
+
+```json
+{ "product_id": "uuid-del-producto" }
+```
+
+Ejemplo de evento:
+
+```json
+{ "event": "product.updated", "product_id": "uuid", "status": "published", "updated_at": "2026-01-01T00:00:00.000Z" }
+```
+
+Cómo probar workers:
+
+```bash
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/workers
+```
+
 ## Qué falta o queda para después
 
-- Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice y el worker de indexación).
+- Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice).
 - Cache de `price_final` si E4 está lento (el cliente ya hace batch por página vía `product_ids`).
-- Workers BullMQ (`catalog.expire-reservations` llama a `StockService.expirePendingReservations`) y semilla de 60 productos.
+- Semilla de 60 productos con variantes, stock y fotos en MinIO.
