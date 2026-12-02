@@ -1,6 +1,46 @@
 {
  "items": [
   {
+   "id": "t7e29rdw",
+   "texto": "packages/ui ya tiene `react/no-danger` en error para src/** (eslint.config.js) y no tiene dependencias de producción (solo react/react-dom como peer): el `pnpm audit --audit-level=high` del verify reporta 4 moderadas, todas de la cadena de herramientas de desarrollo, y no falla el gate.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T11:59:34.369Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "cd8m916l",
+   "texto": "En este entorno restringido no se puede correr pnpm audit (requiere aprobación/red) ni Docker (gitleaks/semgrep): la revisión de seguridad se hace sobre el lockfile (integrity y ausencia de scripts de instalación) y con búsqueda de patrones de secretos; hay que repetir pnpm --dir packages/ui audit --prod fuera del entorno.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T11:43:27.224Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "9z7t4t1o",
+   "texto": "packages/ui: el Select (Radix @radix-ui/react-select 2.2.6) arrastra react-remove-scroll → react-style-singleton, que inyecta una etiqueta <style> en runtime al abrir el desplegable y toma el nonce de window.__webpack_nonce__; cuando los hitos WEB definan la CSP hay que propagar ese nonce en vez de agregar style-src 'unsafe-inline'.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T11:43:24.906Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "e65p4i6u",
+   "texto": "FilterChip removable: al sacar un filtro el foco va al chip siguiente; si era el último del grupo, al contenedor [data-filter-chip-group] (no al chip anterior). Form: el «primer campo inválido» para el foco es el primero en orden del DOM con error, no el primer key de errors.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T11:43:20.608Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "rvu36r4z",
    "texto": "En packages/ui, preview de Storybook ya importa src/storybook.css (Tailwind + tokens): FilterChip/Button/Card miden 44 px y el anillo --c-ring se ve al tabular en el iframe; ya no hace falta compileWithTokens solo para medir en Storybook.",
    "tipo": "dato",
