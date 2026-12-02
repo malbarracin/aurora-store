@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { BadRequestException, UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ParseUUIDPipe,
+  UnauthorizedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
 import { ReserveStockDto } from '../dto/reserve-stock.dto';
@@ -47,6 +52,19 @@ describe('InternalStockController', () => {
     expect(openapi).not.toContain('/internal/stock');
   });
 
+  it('ParseUUIDPipe on reservationId rejects non-UUID with 400', async () => {
+    const uuidPipe = new ParseUUIDPipe();
+    await expect(
+      uuidPipe.transform('not-a-uuid', { type: 'param', data: 'reservationId' } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      uuidPipe.transform('11111111-1111-1111-1111-111111111111', {
+        type: 'param',
+        data: 'reservationId',
+      } as never),
+    ).resolves.toBe('11111111-1111-1111-1111-111111111111');
+  });
+
   it('CA-TASK-9 validates ReserveStockDto and delegates to StockService', async () => {
     await expect(
       pipe.transform({ variant_id: 'not-uuid', quantity: 0, order_id: '' }, {
@@ -55,9 +73,10 @@ describe('InternalStockController', () => {
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
 
+    const reservationId = '22222222-2222-2222-2222-222222222222';
     const stock = {
       reserve: vi.fn().mockResolvedValue({
-        reservation_id: 'r1',
+        reservation_id: reservationId,
         expires_at: '2026-01-01T12:15:00.000Z',
       }),
       confirm: vi.fn().mockResolvedValue({ ok: true }),
@@ -71,11 +90,11 @@ describe('InternalStockController', () => {
       order_id: 'ord-1',
     };
     await controller.reserve(body);
-    await controller.confirm('r1');
-    await controller.release('r1');
+    await controller.confirm(reservationId);
+    await controller.release(reservationId);
 
     expect(stock.reserve).toHaveBeenCalledWith(body);
-    expect(stock.confirm).toHaveBeenCalledWith('r1');
-    expect(stock.release).toHaveBeenCalledWith('r1');
+    expect(stock.confirm).toHaveBeenCalledWith(reservationId);
+    expect(stock.release).toHaveBeenCalledWith(reservationId);
   });
 });

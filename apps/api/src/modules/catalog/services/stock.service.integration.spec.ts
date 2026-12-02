@@ -247,6 +247,35 @@ describe('StockService internal reservations (integration)', () => {
     expect(response.status).toBe(404);
   });
 
+  it('release of unknown reservation returns 404', async () => {
+    const response = await asHttp(() =>
+      service.release('11111111-1111-1111-1111-111111111111'),
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it('expire when available was 0 emits stock.back_in_stock (RN-15)', async () => {
+    const variant = await createVariant(1, 0);
+    const reserved = await service.reserve({
+      variant_id: variant.id,
+      quantity: 1,
+      order_id: 'ord-expire-back',
+    });
+
+    await prisma.stockReservation.update({
+      where: { id: reserved.reservation_id },
+      data: { expires_at: new Date(Date.now() - 1_000) },
+    });
+
+    queueAdd.mockClear();
+    const count = await service.expirePendingReservations(new Date());
+    expect(count).toBe(1);
+
+    const events = queueAdd.mock.calls.map((call) => call[1] as { event: string });
+    expect(events.some((e) => e.event === 'stock.changed')).toBe(true);
+    expect(events.some((e) => e.event === 'stock.back_in_stock')).toBe(true);
+  });
+
   it('confirm of already confirmed reservation returns 409', async () => {
     const variant = await createVariant(3, 0);
     const reserved = await service.reserve({
