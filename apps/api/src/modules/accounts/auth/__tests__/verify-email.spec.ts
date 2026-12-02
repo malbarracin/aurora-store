@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { PinoLogger } from 'nestjs-pino';
 import { startHarness, validRegistration } from './harness';
 import { hashOtp } from '../otp';
 
@@ -42,5 +43,18 @@ describe('verificación de email HTTP y PostgreSQL', () => {
     const missing = await h.post('/auth/verify-email/resend', { email: `${randomUUID()}@example.com` });
     expect(response.status).toBe(200); expect(missing.status).toBe(200); expect(await response.json()).toEqual(await missing.json());
     expect((await h.events()).filter((event) => event.accountId === accountId)).toHaveLength(before + 1);
+  });
+  it('registra el fallo de publicación del reenvío y devuelve 500', async () => {
+    const { email, accountId } = await registered();
+    const logger = (h.auth as unknown as { logger: PinoLogger }).logger;
+    const log = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const queue = vi.spyOn(h.queue, 'add').mockRejectedValueOnce(new Error('fallo con datos sensibles'));
+    try {
+      const response = await h.post('/auth/verify-email/resend', { email });
+      expect(response.status).toBe(500);
+      expect(log).toHaveBeenCalledWith(expect.objectContaining({ accountId, correlationId: 'test', event: 'account.email_verification_requested', error: { name: 'Error' } }), expect.any(String));
+      expect(JSON.stringify(log.mock.calls)).not.toContain(email);
+      expect(JSON.stringify(log.mock.calls)).not.toContain('fallo con datos sensibles');
+    } finally { log.mockRestore(); queue.mockRestore(); }
   });
 });

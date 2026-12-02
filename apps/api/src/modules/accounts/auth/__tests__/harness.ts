@@ -14,6 +14,7 @@ import { GenericContainer, Wait } from 'testcontainers';
 import { AllExceptionsFilter } from '../../../../common/filters/all-exceptions.filter';
 import { AccountsModule } from '../../accounts.module';
 import { AccountsDatabase } from '../accounts.database';
+import { AuthService } from '../auth.service';
 
 export async function startHarness() {
   const postgres = await new GenericContainer('postgres:17.4-alpine')
@@ -37,7 +38,7 @@ export async function startHarness() {
   const post = (path: string, body: unknown) => fetch(`${base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify(body) });
   const events = async () => (await queue.getJobs(['waiting', 'delayed'])).map((job) => job.data as { event: string; accountId: string; email?: string; token?: string; correlationId: string });
   const openapi = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('test').setVersion('1').build());
-  return { db, queue, post, events, openapi, close: async () => { await app.close(); await redis.stop(); await postgres.stop(); } };
+  return { db, queue, auth: app.get(AuthService), post, events, openapi, close: async () => { await app.close(); await redis.stop(); await postgres.stop(); } };
 }
 
 export const validRegistration = (email: string) => ({ firstName: 'Ana', lastName: 'Paz', email, password: 'Nube!salta72-rio-azul', acceptTerms: true, newsletter: true });

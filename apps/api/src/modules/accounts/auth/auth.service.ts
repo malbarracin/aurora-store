@@ -45,10 +45,15 @@ export class AuthService {
       if (cause instanceof Prisma.PrismaClientKnownRequestError && cause.code === 'P2002') throw error(409, 'EMAIL_TAKEN', 'El email ya está registrado');
       throw cause;
     }
-    await this.queue.addBulk([
-      { name: 'account.registered', data: { event: 'account.registered', accountId: account.id, correlationId } },
-      { name: 'account.email_verification_requested', data: { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId } },
-    ]);
+    try {
+      await this.queue.addBulk([
+        { name: 'account.registered', data: { event: 'account.registered', accountId: account.id, correlationId } },
+        { name: 'account.email_verification_requested', data: { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId } },
+      ]);
+    } catch (cause) {
+      this.logger.error({ accountId: account.id, correlationId, events: ['account.registered', 'account.email_verification_requested'], error: { name: cause instanceof Error ? cause.name : 'UnknownError' } }, 'Falló la publicación de eventos');
+      throw cause;
+    }
     this.logger.info({ accountId: account.id, correlationId }, 'Cuenta registrada');
     return { message: 'Verificá tu email para activar la cuenta' };
   }
@@ -74,7 +79,13 @@ export class AuthService {
     if (account?.isActive) {
       const otp = createOtp();
       await this.db.oneTimeToken.create({ data: { accountId: account.id, tokenHash: otp.tokenHash, type: 'EMAIL_VERIFICATION', expiresAt: this.expiresAt() } });
-      await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
+      try {
+        await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
+      } catch (cause) {
+        this.logger.error({ accountId: account.id, correlationId, event: 'account.email_verification_requested', error: { name: cause instanceof Error ? cause.name : 'UnknownError' } }, 'Falló la publicación de eventos');
+        throw cause;
+      }
+      this.logger.info({ accountId: account.id, correlationId }, 'Verificación solicitada');
     }
     return { message: 'Si la dirección es válida, recibirás un nuevo email' };
   }

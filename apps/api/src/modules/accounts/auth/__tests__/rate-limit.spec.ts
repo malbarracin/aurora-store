@@ -19,16 +19,19 @@ describe('límites por IP de registro y reenvío', () => {
       statuses.push(last.status);
     }
     expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
-    expect(await last!.json()).toMatchObject({ code: expect.any(String), message: expect.any(String), correlationId: 'test' });
+    expect(await last!.json()).toMatchObject({ code: 'TOO_MANY_REQUESTS', message: expect.any(String), correlationId: 'test' });
   });
 
   it('el registro acepta diez pedidos por IP en la ventana y rechaza el undécimo con 429 (RN-14)', async () => {
     const statuses: number[] = [];
+    let last: Response | undefined;
     for (let index = 0; index < 11; index += 1) {
-      statuses.push((await h.post('/auth/register', {})).status);
+      last = await h.post('/auth/register', {});
+      statuses.push(last.status);
     }
     expect(statuses.slice(0, 10).every((status) => status === 422)).toBe(true);
     expect(statuses[10]).toBe(429);
+    expect(await last!.json()).toMatchObject({ code: 'TOO_MANY_REQUESTS' });
   });
 
   it('el límite del reenvío no consume el de la verificación', async () => {

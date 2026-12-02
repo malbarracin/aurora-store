@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { verify } from 'argon2';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { PinoLogger } from 'nestjs-pino';
 import { startHarness, validRegistration } from './harness';
 import { hashOtp } from '../otp';
 
@@ -53,5 +54,19 @@ describe('registro HTTP y PostgreSQL', () => {
       expect(operation?.responses).toHaveProperty(path.endsWith('register') ? '201' : '200');
       expect(operation?.responses).toHaveProperty('422');
     }
+  });
+  it('registra el fallo de publicación y devuelve 500 sin exponer datos sensibles', async () => {
+    const email = `${randomUUID()}@example.com`;
+    const logger = (h.auth as unknown as { logger: PinoLogger }).logger;
+    const log = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const queue = vi.spyOn(h.queue, 'addBulk').mockRejectedValueOnce(new Error('fallo con datos sensibles'));
+    try {
+      const response = await h.post('/auth/register', validRegistration(email));
+      expect(response.status).toBe(500);
+      const account = await h.db.account.findUniqueOrThrow({ where: { email } });
+      expect(log).toHaveBeenCalledWith(expect.objectContaining({ accountId: account.id, correlationId: 'test', events: ['account.registered', 'account.email_verification_requested'], error: { name: 'Error' } }), expect.any(String));
+      expect(JSON.stringify(log.mock.calls)).not.toContain(email);
+      expect(JSON.stringify(log.mock.calls)).not.toContain('fallo con datos sensibles');
+    } finally { log.mockRestore(); queue.mockRestore(); }
   });
 });

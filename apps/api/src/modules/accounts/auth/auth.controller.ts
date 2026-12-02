@@ -23,7 +23,7 @@ export class AuthController {
   @ApiResponse({ status: 201, description: 'Cuenta creada', schema: messageSchema })
   @ApiResponse({ status: 409, description: 'EMAIL_TAKEN', schema: errorSchema })
   @ApiResponse({ status: 422, description: 'WEAK_PASSWORD, TERMS_REQUIRED o VALIDATION_ERROR', schema: errorSchema })
-  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema })
+  @ApiResponse({ status: 429, description: 'TOO_MANY_REQUESTS', schema: errorSchema })
   register(@Body() body: unknown, @Req() req: Request) { return this.auth.register(parseRegister(body), correlationId(req)); }
 
   @Post('verify-email')
@@ -33,7 +33,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Email verificado', schema: messageSchema })
   @ApiResponse({ status: 400, description: 'TOKEN_INVALID o TOKEN_EXPIRED', schema: errorSchema })
   @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema })
-  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema })
+  @ApiResponse({ status: 429, description: 'TOO_MANY_REQUESTS', schema: errorSchema })
   verifyEmail(@Body() body: unknown, @Req() req: Request) { return this.auth.verifyEmail(parseVerifyEmail(body).token, correlationId(req)); }
 
   @Post('verify-email/resend')
@@ -44,6 +44,6 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Solicitud recibida', schema: messageSchema })
   @ApiResponse({ status: 400, description: 'EMAIL_ALREADY_VERIFIED', schema: errorSchema })
   @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema })
-  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema })
+  @ApiResponse({ status: 429, description: 'TOO_MANY_REQUESTS', schema: errorSchema })
   resend(@Body() body: unknown, @Req() req: Request) { return this.auth.resendVerification(parseResendVerification(body).email, correlationId(req)); }
 }
