@@ -30,10 +30,10 @@ export class PromotionsCacheService implements OnModuleDestroy {
     }
   }
 
-  async set(key: string, value: string): Promise<void> {
+  async set(key: string, value: string, ttlSeconds: number = this.ttl): Promise<void> {
     try {
       if (this.redis.status === 'wait') await this.redis.connect();
-      await this.redis.set(key, value, 'EX', this.ttl);
+      await this.redis.set(key, value, 'EX', ttlSeconds);
     } catch {
       this.logger.warn('No se pudo guardar en la caché de promociones');
     }

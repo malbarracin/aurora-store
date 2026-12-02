@@ -28,45 +28,43 @@ Variables ya existentes que usa el módulo: `REDIS_URL`, `DATABASE_URL`, `JWT_AC
 ```
 apps/api/src/modules/promotions/
 ├── promotions.module.ts
-├── promotions.constants.ts              # cola, jobs, claves Redis, constantes
+├── promotions.constants.ts              # cola, jobs, claves Redis, límite de cupón
+├── clock.ts                             # DATE_PROVIDER + zona America/Argentina/Buenos_Aires (ADR-008)
 ├── controllers/
 │   ├── pricing.controller.ts            # POST /pricing/products, POST /pricing/cart
-│   ├── coupons.controller.ts            # POST /coupons/validate
+│   ├── coupons.controller.ts            # POST /coupons/validate (CouponThrottleGuard)
 │   ├── campaigns.controller.ts          # GET /campaigns/*, GET /offers
-│   ├── admin-discounts.controller.ts    # /admin/discounts CRUD
-│   ├── admin-campaigns.controller.ts    # /admin/campaigns CRUD + /discounts
-│   ├── admin-coupons.controller.ts      # /admin/coupons CRUD
-│   ├── admin-flash-offers.controller.ts # /admin/flash-offers CRUD
-│   ├── admin-import.controller.ts       # POST /admin/discounts/import + GET estado
+│   ├── admin-discounts.controller.ts    # CRUD descuentos
+│   ├── admin-campaigns.controller.ts    # CRUD campañas + asociar descuentos
+│   ├── admin-coupons.controller.ts      # alta/edición de cupones (soft-delete)
+│   ├── admin-flash-offers.controller.ts # alta/edición de ofertas relámpago
+│   ├── admin-import.controller.ts       # CSV import 202 + status del job
 │   ├── admin-preview.controller.ts      # GET /admin/pricing/preview
-│   └── internal-flash.controller.ts     # POST /internal/promotions/flash-stock/decrement (@ApiExcludeController)
+│   └── internal-flash.controller.ts     # (pendiente) stock de oferta relámpago
 ├── services/
-│   ├── pricing.service.ts               # motor principal: descuento directo, promo cantidad, tope
+│   ├── pricing.service.ts               # motor: descuento directo, promo cantidad, tope
 │   ├── cart-pricing.service.ts          # precio del carrito completo
-│   ├── coupon.service.ts                # validación de cupones y conteo de usos
-│   ├── campaign.service.ts              # estado de campañas, productos por campaña
-│   ├── flash-offer.service.ts           # stock atómico, estado de relámpago
+│   ├── coupon.service.ts                # validación pública de cupones y conteo de usos
+│   ├── campaign.service.ts              # campañas activas/próximas/detalle y /offers
 │   ├── discount.service.ts              # CRUD + invalidación de caché
 │   ├── campaign-admin.service.ts        # CRUD campañas + asociación de descuentos
 │   ├── coupon-admin.service.ts          # alta/edición de cupones (soft-delete via active)
 │   ├── flash-offer.service.ts           # alta/edición de ofertas relámpago
 │   ├── installment.service.ts           # configuración de cuotas (solo admin)
 │   ├── pricing-invalidation.service.ts  # borra claves Redis de productos afectados
-│   ├── promotions-cache.service.ts      # Redis get/set/del con degradación elegante
+│   ├── promotions-cache.service.ts      # Redis get/set(ttl)/del con degradación elegante
 │   ├── csv-import.service.ts            # parseo CSV + enqueue + process
 │   ├── audit.service.ts                 # PromotionAuditLog
 │   └── admin-support.ts                 # parseRequest, domainError, ventanas de fechas
 ├── utils/
 │   └── banner-validation.ts             # safeInternalHref + validateSeasonTheme
+├── guards/
+│   └── coupon-throttle.guard.ts         # 20 req / 60 s / IP para pedidos con cupón
 ├── workers/
-│   ├── promotions.processor.ts          # @Processor('promotions'); despacha por job.name
-│   ├── events.processor.ts              # promotions.event
-│   ├── campaign-transition.processor.ts # scheduler 60 s; activa/finaliza campañas
-│   ├── csv-import.processor.ts          # procesamiento asíncrono de CSV
-│   └── price-history.processor.ts       # promotions.catalog-event
-├── dto/                                 # reexporta schemas Zod de @aurora/contracts/promotions
+│   └── price-history.processor.ts       # promotions.catalog-event (resto de jobs pendiente)
+├── dto/                                 # esquemas Zod reexportados de @aurora/contracts/promotions
 └── seed/
-    └── promotions.seed.ts               # Black Friday de ejemplo
+    └── promotions.seed.ts               # (pendiente) Black Friday de ejemplo
 ```
 
 ---
@@ -324,12 +322,12 @@ curl -X POST http://localhost:4000/coupons/validate \
   -d '{ "code": "BFRIDAY30", "subtotal": 700000, "customer_id": "uuid-cliente" }'
 ```
 
-**Response 200 (válido):**
+**Response 200 (válido):** `discount_value` usa la misma escala que `Discount.value` (porcentaje: 3000 = 30 %).
 ```json
 {
   "valid": true,
   "discount_type": "percentage",
-  "discount_value": 30,
+  "discount_value": 3000,
   "discount_amount": 210000
 }
 ```
@@ -343,9 +341,11 @@ curl -X POST http://localhost:4000/coupons/validate \
 }
 ```
 
-**Response 429:**
+Razones públicas: `NOT_FOUND` (código inexistente, inactivo, sin empezar o vencido — no se distingue), `MAX_USES_REACHED`, `CUSTOMER_MAX_USES_REACHED`, `FIRST_PURCHASE_ONLY`, `BELOW_MINIMUM` (con `missing_amount`), `NOT_COMBINABLE`, `NO_ELIGIBLE_ITEMS` (estas dos últimas requieren `items` en el pedido). `EXPIRED` solo se revela con `revealExpired` en contextos de gestión/checkout, no en esta ruta.
+
+**Response 429** (cabecera `Retry-After: 60`):
 ```json
-{ "code": "TOO_MANY_REQUESTS", "message": "Demasiados intentos. Esperá 60 segundos.", "correlationId": "uuid" }
+{ "code": "TOO_MANY_REQUESTS", "message": "Too Many Requests", "correlationId": "uuid" }
 ```
 
 ### GET /campaigns/active
@@ -382,22 +382,26 @@ curl http://localhost:4000/campaigns/active
 curl http://localhost:4000/campaigns/black-friday
 ```
 
-**Response 200:** igual que arriba más:
+**Response 200:** igual que arriba más `non_combinable`, hasta 100 productos (del mayor descuento al menor) y `products_total`:
 ```json
 {
   "non_combinable": false,
   "products": [
     {
       "product_id": "uuid-zapatilla",
+      "variant_id": null,
       "price_list": 1299900,
       "price_final": 909930,
       "discount_pct": 30.00,
       "ribbon": "30 % OFF",
       "flash": { "units_left": 5, "ends_at": "2026-11-30T03:00:00Z" }
     }
-  ]
+  ],
+  "products_total": 1
 }
 ```
+
+El estado (`active` / `upcoming` / `ended`) sale de comparar el reloj inyectado (`DATE_PROVIDER`) con `starts_at` / `ends_at` en UTC (equivalente a `America/Argentina/Buenos_Aires`); un `status: ended` guardado cierra la campaña a mano aunque las fechas sigan vigentes.
 
 **Response 404:**
 ```json
@@ -542,25 +546,35 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
   procesador que despache por `job.name` (varios `@Processor` en la misma cola compiten y se pierden trabajos).
   `CsvImportService.process` ya está listo para ese worker.
 
-## Cómo se prueba el motor de precios
+## Cómo se prueba
 
 ```bash
+# Unitarias + HTTP del módulo (excluye *.integration.spec.ts)
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions
+
+# Integración contra PostgreSQL (Testcontainers; Redis simulado)
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/public-promotions.integration.spec.ts
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/pricing.service.integration.spec.ts
 ```
 
-Necesita Docker (levanta un PostgreSQL de prueba; Redis va simulado) y Node 24.
+Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz corre lint, tipos y el conjunto de pruebas del monorepo.
 
 | Criterio | Prueba |
 |---|---|
 | CA-1.1 a CA-1.4, CA-1.6, CA-1.7 | `services/pricing.service.test.ts` |
 | CA-1.5 (50 productos, p95 < 200 ms sin caché, contra PostgreSQL) | `services/pricing.service.integration.spec.ts` |
 | CA-2.1 a CA-2.8 | `services/cart-pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
-| CA-4.2 (Black Friday a las 00:00 de Argentina, reloj simulado), CA-5.1, CA-5.2, CA-7.1, CA-7.2 — solo la parte de precios | `services/pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
+| CA-3.1 a CA-3.7 (validación de cupón; vencido = `NOT_FOUND` en público) | `services/coupon.service.test.ts` y `services/public-promotions.integration.spec.ts` |
+| CA-3.8 (20 / 60 s / IP → 429 + `Retry-After`) | `controllers/public-promotions.controller.test.ts` y `guards/coupon-throttle.guard.test.ts` |
+| CA-4.1 a CA-4.6 (campañas con reloj simulado; Black Friday 00:00 Argentina) | `services/campaign.service.test.ts` y `services/public-promotions.integration.spec.ts` |
+| CA-4.7, CA-5.1 (`/offers` ordenado, paginado, flash) | `services/campaign.service.test.ts` y `services/public-promotions.integration.spec.ts` |
+| CA-5.2, CA-7.1, CA-7.2 — parte de precios | `services/pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
 | Reglas de redondeo y tope (RN-9) | `services/pricing-rules.test.ts` |
-| Caché: clave, acierto, Redis caído, entrada ilegible | `services/pricing.service.test.ts` |
+| Caché: clave, acierto, Redis caído, entrada ilegible | `services/pricing.service.test.ts`, `services/campaign.service.test.ts` |
 | Historial de precios e invalidación de caché | `workers/price-history.processor.test.ts` |
 | Seguridad: `price_list` manipulado, productos no publicados, cupón con respuesta uniforme, topes del carrito | `services/pricing.service.test.ts`, `services/cart-pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
 | Seguridad: límite de 20 / 60 s para pedidos con cupón (CA-3.8 en el carrito) | `guards/coupon-throttle.guard.test.ts` |
+| Rutas HTTP públicas (validación Zod, 404 de slug, rate limit) | `controllers/public-promotions.controller.test.ts` |
 | CA-6.1 permisos admin (401 sin JWT, 403 rol incorrecto, marketing OK) | `__tests__/admin-permissions.test.ts` |
 | CA-6.2, CA-6.3, CA-6.4, CA-6.7, CA-6.8 + auditoría + CAMPAIGN_ACTIVE | `__tests__/admin-promotions.integration.spec.ts` |
 | CSV: límite 1000, fórmulas `=+-@`, enqueue 202 | `services/csv-import.service.test.ts` |
@@ -569,11 +583,12 @@ Necesita Docker (levanta un PostgreSQL de prueba; Redis va simulado) y Node 24.
 
 ## Qué falta o queda para después
 
+- Workers de transición/eventos/CSV, semilla Black Friday, métricas Prometheus y endpoint interno de stock (siguientes entregas del módulo).
+- El evento `campaign.ended` de CA-4.3 lo encola el worker de transiciones (aún no implementado); las rutas públicas ya dejan de listar la campaña al pasar `ends_at`.
 - `postal_code` en `POST /pricing/cart`: se acepta pero no cambia el envío hasta que existan zonas.
 - Un cupón de monto fijo puede dejar el total de productos en `0`: el tope del 10 % protege el precio de cada
   producto, no el cupón. Falta que negocio confirme si es lo esperado.
-- Métricas del motor (`promotions_pricing_duration_ms`, aciertos y fallos de caché): todavía no se publican.
-
 - Configuración de cuotas por rango de monto o por tarjeta/banco (hoy es global por número de cuotas).
 - Filtro por colección en `/offers` (igual que el pendiente de `/search` en E3).
 - Circuit breaker en `PromotionsCacheService` si Redis se degrada de forma sostenida.
+- `date-fns-tz` figura en ADR-008 para parsear fechas de gestión con zona; hoy las rutas públicas comparan instantes UTC con `DATE_PROVIDER` (suficiente mientras las fechas se guarden ya convertidas).

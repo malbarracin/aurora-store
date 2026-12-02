@@ -5,12 +5,17 @@ import { JwtModule } from '@nestjs/jwt';
 import type { Environment } from '../../config/env';
 import { JwtAuthGuard } from '../catalog/guards/jwt-auth.guard';
 import { RolesGuard } from '../catalog/guards/roles.guard';
+import { DATE_PROVIDER, systemDateProvider } from './clock';
 import { PROMOTIONS_QUEUE } from './promotions.constants';
 import { PromotionsCacheService } from './services/promotions-cache.service';
 import { PriceHistoryProcessor } from './workers/price-history.processor';
 import { PricingService } from './services/pricing.service';
 import { CartPricingService } from './services/cart-pricing.service';
+import { CouponService } from './services/coupon.service';
+import { CampaignService } from './services/campaign.service';
 import { PricingController } from './controllers/pricing.controller';
+import { CouponsController } from './controllers/coupons.controller';
+import { CampaignsController } from './controllers/campaigns.controller';
 import { AdminCampaignsController } from './controllers/admin-campaigns.controller';
 import { AdminCouponsController } from './controllers/admin-coupons.controller';
 import { AdminDiscountsController } from './controllers/admin-discounts.controller';
@@ -39,6 +44,8 @@ import { PricingInvalidationService } from './services/pricing-invalidation.serv
   ],
   controllers: [
     PricingController,
+    CouponsController,
+    CampaignsController,
     // Antes que AdminDiscountsController: `/admin/discounts/import` no tiene que caer en `/admin/discounts/:id`.
     AdminImportController,
     AdminDiscountsController,
@@ -48,10 +55,13 @@ import { PricingInvalidationService } from './services/pricing-invalidation.serv
     AdminPreviewController,
   ],
   providers: [
+    { provide: DATE_PROVIDER, useValue: systemDateProvider },
     PromotionsCacheService,
     PriceHistoryProcessor,
     PricingService,
     CartPricingService,
+    CouponService,
+    CampaignService,
     JwtAuthGuard,
     RolesGuard,
     AuditService,
@@ -63,6 +73,15 @@ import { PricingInvalidationService } from './services/pricing-invalidation.serv
     InstallmentService,
     CsvImportService,
   ],
-  exports: [PromotionsCacheService, PricingService, CartPricingService, CsvImportService, InstallmentService],
+  exports: [
+    DATE_PROVIDER,
+    PromotionsCacheService,
+    PricingService,
+    CartPricingService,
+    CouponService,
+    CampaignService,
+    CsvImportService,
+    InstallmentService,
+  ],
 })
 export class PromotionsModule {}

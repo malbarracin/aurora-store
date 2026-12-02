@@ -58,6 +58,20 @@ describe('PromotionsModule — entregables del motor de precios', () => {
     expect(mod).toContain('PricingController');
   });
 
+  it('registra DATE_PROVIDER, CampaignService, CouponService y las rutas públicas', () => {
+    const mod = readFileSync(resolve(root, 'promotions.module.ts'), 'utf8');
+    expect(mod).toContain('DATE_PROVIDER');
+    expect(mod).toContain('CampaignService');
+    expect(mod).toContain('CouponService');
+    expect(mod).toContain('CampaignsController');
+    expect(mod).toContain('CouponsController');
+    expect(existsSync(resolve(root, 'clock.ts'))).toBe(true);
+    expect(existsSync(resolve(root, 'services/campaign.service.ts'))).toBe(true);
+    expect(existsSync(resolve(root, 'services/coupon.service.ts'))).toBe(true);
+    expect(existsSync(resolve(root, 'controllers/campaigns.controller.ts'))).toBe(true);
+    expect(existsSync(resolve(root, 'controllers/coupons.controller.ts'))).toBe(true);
+  });
+
   it('CA-TASK-31 registra controladores y servicios de administración', () => {
     const mod = readFileSync(resolve(root, 'promotions.module.ts'), 'utf8');
     for (const name of [

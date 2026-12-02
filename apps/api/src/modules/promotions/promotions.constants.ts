@@ -14,5 +14,15 @@ export function productPricingCacheKey(productId: string, variantId?: string | n
   return `pricing:product:${productId}:${variantId ?? '_'}`;
 }
 
+/** Listado de ofertas vigentes, completo y ordenado; se pagina al responder. */
+export function offersCacheKey(categorySlug?: string): string {
+  return `pricing:offers:${categorySlug ?? '_'}`;
+}
+
+/** Productos de una campaña con su precio; el estado va en la clave para recalcular cuando arranca o termina. */
+export function campaignProductsCacheKey(slug: string, status: string): string {
+  return `pricing:campaign:${slug}:${status}:products`;
+}
+
 /** Límite de pedidos que prueban un cupón, por IP. */
 export const COUPON_THROTTLE = { limit: 20, ttlMs: 60_000 } as const;
