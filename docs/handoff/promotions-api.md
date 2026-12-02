@@ -34,15 +34,30 @@ apps/api/src/modules/promotions/
 │   ├── pricing.controller.ts            # POST /pricing/products, POST /pricing/cart
 │   ├── coupons.controller.ts            # POST /coupons/validate (CouponThrottleGuard)
 │   ├── campaigns.controller.ts          # GET /campaigns/*, GET /offers
-│   ├── admin-*.controller.ts            # (pendiente) CRUD admin
+│   ├── admin-discounts.controller.ts    # CRUD descuentos
+│   ├── admin-campaigns.controller.ts    # CRUD campañas + asociar descuentos
+│   ├── admin-coupons.controller.ts      # alta/edición de cupones (soft-delete)
+│   ├── admin-flash-offers.controller.ts # alta/edición de ofertas relámpago
+│   ├── admin-import.controller.ts       # CSV import 202 + status del job
+│   ├── admin-preview.controller.ts      # GET /admin/pricing/preview
 │   └── internal-flash.controller.ts     # (pendiente) stock de oferta relámpago
 ├── services/
 │   ├── pricing.service.ts               # motor: descuento directo, promo cantidad, tope
 │   ├── cart-pricing.service.ts          # precio del carrito completo
-│   ├── coupon.service.ts                # validación pública de cupones
+│   ├── coupon.service.ts                # validación pública de cupones y conteo de usos
 │   ├── campaign.service.ts              # campañas activas/próximas/detalle y /offers
+│   ├── discount.service.ts              # CRUD + invalidación de caché
+│   ├── campaign-admin.service.ts        # CRUD campañas + asociación de descuentos
+│   ├── coupon-admin.service.ts          # alta/edición de cupones (soft-delete via active)
+│   ├── flash-offer.service.ts           # alta/edición de ofertas relámpago
+│   ├── installment.service.ts           # configuración de cuotas (solo admin)
+│   ├── pricing-invalidation.service.ts  # borra claves Redis de productos afectados
 │   ├── promotions-cache.service.ts      # Redis get/set(ttl)/del con degradación elegante
-│   └── (pendientes) flash-offer, discount, installment, csv-import, audit
+│   ├── csv-import.service.ts            # parseo CSV + enqueue + process
+│   ├── audit.service.ts                 # PromotionAuditLog
+│   └── admin-support.ts                 # parseRequest, domainError, ventanas de fechas
+├── utils/
+│   └── banner-validation.ts             # safeInternalHref + validateSeasonTheme
 ├── guards/
 │   └── coupon-throttle.guard.ts         # 20 req / 60 s / IP para pedidos con cupón
 ├── workers/
@@ -80,7 +95,7 @@ GET    /admin/discounts/import/:job_id               → estado del job
 
 POST   /admin/campaigns                              → Campaign (201)
 PATCH  /admin/campaigns/:id                          → Campaign (200)
-DELETE /admin/campaigns/:id                          → 204 (solo admin para ended/upcoming)
+DELETE /admin/campaigns/:id                          → 204 (campañas activas: 422; terminadas: solo admin)
 POST   /admin/campaigns/:id/discounts                → { campaign_id, discount_id } (201)
 
 POST   /admin/coupons                                → Coupon (201)
@@ -513,6 +528,11 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
 - **Error estándar** (`apps/api/src/common/filters/all-exceptions.filter.ts`): si una excepción HTTP manda en su
   cuerpo un `code` con forma de código (`MAYÚSCULAS_CON_GUIONES`), la respuesta usa ese `code` en vez del nombre del
   estado HTTP. Así `EMPTY_CART` llega tal cual. Las excepciones que no mandan `code` responden igual que antes.
+- **Roles** (`apps/api/src/modules/catalog/auth/roles.decorator.ts`): se agregó el rol `marketing` a `AccountRole`
+  para los endpoints `/admin/*` de promociones (RN-16). El contrato de catálogo no cambia.
+- **Banner / tema** (`utils/banner-validation.ts`): `safeInternalHref` y `validateSeasonTheme` viven en el módulo
+  promotions (misma semántica que `@aurora/ui/season-theme-server`) hasta que el paquete UI esté disponible en este
+  monorepo. `INVALID_HREF` / `INVALID_THEME` → 422.
 - **Base de datos**: migración `20261202_e4_promotions_price_history` — tabla `PriceListHistory` y los valores
   `quantity_3x2` y `quantity_2nd_half` en el enum `DiscountType` (las promociones por cantidad son filas de
   `Discount` con ese tipo; `value` no se usa en ellas).
@@ -522,8 +542,9 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
   Límite conocido: se guarda el precio vigente al procesar el evento; si el precio cambia varias veces antes de
   procesarlo, los valores intermedios no quedan en el historial.
 - Hoy la cola `promotions` tiene un solo `@Processor` (`workers/price-history.processor.ts`) que solo conoce
-  `promotions.catalog-event`. Al sumar los demás trabajos hay que pasar a un único procesador que despache por
-  `job.name` (varios `@Processor` en la misma cola compiten y se pierden trabajos).
+  `promotions.catalog-event`. Al sumar los demás trabajos (CSV import, transiciones) hay que pasar a un único
+  procesador que despache por `job.name` (varios `@Processor` en la misma cola compiten y se pierden trabajos).
+  `CsvImportService.process` ya está listo para ese worker.
 
 ## Cómo se prueba
 
@@ -551,11 +572,18 @@ Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz 
 | Reglas de redondeo y tope (RN-9) | `services/pricing-rules.test.ts` |
 | Caché: clave, acierto, Redis caído, entrada ilegible | `services/pricing.service.test.ts`, `services/campaign.service.test.ts` |
 | Historial de precios e invalidación de caché | `workers/price-history.processor.test.ts` |
+| Seguridad: `price_list` manipulado, productos no publicados, cupón con respuesta uniforme, topes del carrito | `services/pricing.service.test.ts`, `services/cart-pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
+| Seguridad: límite de 20 / 60 s para pedidos con cupón (CA-3.8 en el carrito) | `guards/coupon-throttle.guard.test.ts` |
 | Rutas HTTP públicas (validación Zod, 404 de slug, rate limit) | `controllers/public-promotions.controller.test.ts` |
+| CA-6.1 permisos admin (401 sin JWT, 403 rol incorrecto, marketing OK) | `__tests__/admin-permissions.test.ts` |
+| CA-6.2, CA-6.3, CA-6.4, CA-6.7, CA-6.8 + auditoría + CAMPAIGN_ACTIVE | `__tests__/admin-promotions.integration.spec.ts` |
+| CSV: límite 1000, fórmulas `=+-@`, enqueue 202 | `services/csv-import.service.test.ts` |
+| Banner href / theme | `utils/banner-validation.test.ts` |
+| Vista previa `at` inválido → INVALID_DATE | `controllers/admin-preview.controller.test.ts` |
 
 ## Qué falta o queda para después
 
-- Endpoints admin (`/admin/*`), workers de transición/eventos/CSV, semilla Black Friday, métricas Prometheus y endpoint interno de stock (siguientes entregas del módulo).
+- Workers de transición/eventos/CSV, semilla Black Friday, métricas Prometheus y endpoint interno de stock (siguientes entregas del módulo).
 - El evento `campaign.ended` de CA-4.3 lo encola el worker de transiciones (aún no implementado); las rutas públicas ya dejan de listar la campaña al pasar `ends_at`.
 - `postal_code` en `POST /pricing/cart`: se acepta pero no cambia el envío hasta que existan zonas.
 - Un cupón de monto fijo puede dejar el total de productos en `0`: el tope del 10 % protege el precio de cada
