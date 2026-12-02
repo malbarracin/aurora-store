@@ -60,6 +60,7 @@ export const CampaignSchema = z.object({
 export type Campaign = z.infer<typeof CampaignSchema>;
 
 export const ProductPricingSchema = z.object({
+  error: z.literal('NOT_FOUND').optional(),
   product_id: id, variant_id: id.nullable(), price_list: money, price_final: money, price_before: money.nullable(),
   discount_pct: z.number().nonnegative(), ribbon: z.string().nullable(), installments: z.array(InstallmentSchema),
   flash: FlashOfferSchema.nullable(),
