@@ -50,7 +50,7 @@ export class AuthService {
       { name: 'account.email_verification_requested', data: { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId } },
     ]);
     this.logger.info({ accountId: account.id, correlationId }, 'Cuenta registrada');
-    return { message: 'Revisá tu email para verificar tu cuenta' };
+    return { message: 'Verificá tu email para activar la cuenta' };
   }
 
   async verifyEmail(token: string, correlationId: string): Promise<{ message: string }> {
@@ -76,6 +76,6 @@ export class AuthService {
       await this.db.oneTimeToken.create({ data: { accountId: account.id, tokenHash: otp.tokenHash, type: 'EMAIL_VERIFICATION', expiresAt: this.expiresAt() } });
       await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
     }
-    return { message: 'Si existe una cuenta, recibirás un email de verificación' };
+    return { message: 'Si la dirección es válida, recibirás un nuevo email' };
   }
 }

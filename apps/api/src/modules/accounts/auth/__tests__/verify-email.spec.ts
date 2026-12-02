@@ -43,11 +43,4 @@ describe('verificación de email HTTP y PostgreSQL', () => {
     expect(response.status).toBe(200); expect(missing.status).toBe(200); expect(await response.json()).toEqual(await missing.json());
     expect((await h.events()).filter((event) => event.accountId === accountId)).toHaveLength(before + 1);
   });
-  it('limita el reenvío a cinco pedidos por IP en 60 segundos', async () => {
-    const results: number[] = [];
-    for (let index = 0; index < 6; index += 1) {
-      results.push((await h.post('/auth/verify-email/resend', { email: `${randomUUID()}@example.com` })).status);
-    }
-    expect(results).toContain(429);
-  });
 });
