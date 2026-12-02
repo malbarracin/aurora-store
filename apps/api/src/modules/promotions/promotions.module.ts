@@ -3,12 +3,12 @@ import { BullModule } from '@nestjs/bullmq';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import type { Environment } from '../../config/env';
+import { InternalTokenGuard } from '../catalog/guards/internal-token.guard';
 import { JwtAuthGuard } from '../catalog/guards/jwt-auth.guard';
 import { RolesGuard } from '../catalog/guards/roles.guard';
 import { DATE_PROVIDER, systemDateProvider } from './clock';
 import { PROMOTIONS_QUEUE } from './promotions.constants';
 import { PromotionsCacheService } from './services/promotions-cache.service';
-import { PriceHistoryProcessor } from './workers/price-history.processor';
 import { PricingService } from './services/pricing.service';
 import { CartPricingService } from './services/cart-pricing.service';
 import { CouponService } from './services/coupon.service';
@@ -22,6 +22,7 @@ import { AdminDiscountsController } from './controllers/admin-discounts.controll
 import { AdminFlashOffersController } from './controllers/admin-flash-offers.controller';
 import { AdminImportController } from './controllers/admin-import.controller';
 import { AdminPreviewController } from './controllers/admin-preview.controller';
+import { InternalFlashController } from './controllers/internal-flash.controller';
 import { AuditService } from './services/audit.service';
 import { CampaignAdminService } from './services/campaign-admin.service';
 import { CouponAdminService } from './services/coupon-admin.service';
@@ -30,10 +31,23 @@ import { DiscountService } from './services/discount.service';
 import { FlashOfferService } from './services/flash-offer.service';
 import { InstallmentService } from './services/installment.service';
 import { PricingInvalidationService } from './services/pricing-invalidation.service';
+import { CampaignTransitionProcessor } from './workers/campaign-transition.processor';
+import { CsvImportProcessor } from './workers/csv-import.processor';
+import { EventsProcessor } from './workers/events.processor';
+import { PriceHistoryProcessor } from './workers/price-history.processor';
+import { PromotionsProcessor } from './workers/promotions.processor';
 
 @Module({
   imports: [
-    BullModule.registerQueue({ name: PROMOTIONS_QUEUE }),
+    BullModule.registerQueue({
+      name: PROMOTIONS_QUEUE,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 1000 },
+        removeOnComplete: true,
+        removeOnFail: false,
+      },
+    }),
     // Misma sesión que el resto de la gestión: los guards de administración verifican la cookie `access_token`.
     JwtModule.registerAsync({
       inject: [ConfigService],
@@ -53,15 +67,16 @@ import { PricingInvalidationService } from './services/pricing-invalidation.serv
     AdminCouponsController,
     AdminFlashOffersController,
     AdminPreviewController,
+    InternalFlashController,
   ],
   providers: [
     { provide: DATE_PROVIDER, useValue: systemDateProvider },
     PromotionsCacheService,
-    PriceHistoryProcessor,
     PricingService,
     CartPricingService,
     CouponService,
     CampaignService,
+    InternalTokenGuard,
     JwtAuthGuard,
     RolesGuard,
     AuditService,
@@ -72,6 +87,11 @@ import { PricingInvalidationService } from './services/pricing-invalidation.serv
     FlashOfferService,
     InstallmentService,
     CsvImportService,
+    EventsProcessor,
+    CampaignTransitionProcessor,
+    CsvImportProcessor,
+    PriceHistoryProcessor,
+    PromotionsProcessor,
   ],
   exports: [
     DATE_PROVIDER,
@@ -82,6 +102,7 @@ import { PricingInvalidationService } from './services/pricing-invalidation.serv
     CampaignService,
     CsvImportService,
     InstallmentService,
+    FlashOfferService,
   ],
 })
 export class PromotionsModule {}

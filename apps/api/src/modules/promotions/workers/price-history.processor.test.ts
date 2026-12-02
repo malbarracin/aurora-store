@@ -10,7 +10,7 @@ describe('PriceHistoryProcessor', () => {
     };
     const cache = { del: vi.fn() };
     const worker = new PriceHistoryProcessor(prisma as never, cache as never);
-    await worker.process({ name: 'promotions.catalog-event', data: { event: 'product.updated', product_id: 'p' } } as Job);
+    await worker.handle({ name: 'promotions.catalog-event', data: { event: 'product.updated', product_id: 'p' } } as Job);
     expect(prisma.priceListHistory.create).toHaveBeenCalledWith({ data: { product_id: 'p', price_list: 200 } });
     expect(cache.del).toHaveBeenCalledWith('pricing:product:p:_');
     expect(cache.del).toHaveBeenCalledWith('pricing:product:p:v');
@@ -22,7 +22,7 @@ describe('PriceHistoryProcessor', () => {
       priceListHistory: { findFirst: vi.fn().mockResolvedValue({ price_list: 200 }), create: vi.fn() },
     };
     const worker = new PriceHistoryProcessor(prisma as never, { del: vi.fn() } as never);
-    await worker.process({ name: 'promotions.catalog-event', data: { event: 'product.updated', product_id: 'p' } } as Job);
+    await worker.handle({ name: 'promotions.catalog-event', data: { event: 'product.updated', product_id: 'p' } } as Job);
     expect(prisma.priceListHistory.create).not.toHaveBeenCalled();
   });
 });

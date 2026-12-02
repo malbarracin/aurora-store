@@ -68,6 +68,8 @@ test('CA-TASK-29 #1 exports promotions Zod schemas via ./promotions', () => {
     'CreateCampaignRequestSchema',
     'CreateCouponRequestSchema',
     'CreateFlashOfferRequestSchema',
+    'DecrementFlashStockRequestSchema',
+    'DecrementFlashStockResponseSchema',
     'PricingPreviewQuerySchema',
     'DiscountImportStatusSchema',
   ]) {

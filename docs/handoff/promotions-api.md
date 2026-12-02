@@ -40,7 +40,7 @@ apps/api/src/modules/promotions/
 │   ├── admin-flash-offers.controller.ts # alta/edición de ofertas relámpago
 │   ├── admin-import.controller.ts       # CSV import 202 + status del job
 │   ├── admin-preview.controller.ts      # GET /admin/pricing/preview
-│   └── internal-flash.controller.ts     # (pendiente) stock de oferta relámpago
+│   └── internal-flash.controller.ts     # POST /internal/promotions/flash-stock/decrement
 ├── services/
 │   ├── pricing.service.ts               # motor: descuento directo, promo cantidad, tope
 │   ├── cart-pricing.service.ts          # precio del carrito completo
@@ -49,7 +49,7 @@ apps/api/src/modules/promotions/
 │   ├── discount.service.ts              # CRUD + invalidación de caché
 │   ├── campaign-admin.service.ts        # CRUD campañas + asociación de descuentos
 │   ├── coupon-admin.service.ts          # alta/edición de cupones (soft-delete via active)
-│   ├── flash-offer.service.ts           # alta/edición de ofertas relámpago
+│   ├── flash-offer.service.ts           # alta/edición + decremento atómico de stock
 │   ├── installment.service.ts           # configuración de cuotas (solo admin)
 │   ├── pricing-invalidation.service.ts  # borra claves Redis de productos afectados
 │   ├── promotions-cache.service.ts      # Redis get/set(ttl)/del con degradación elegante
@@ -61,7 +61,11 @@ apps/api/src/modules/promotions/
 ├── guards/
 │   └── coupon-throttle.guard.ts         # 20 req / 60 s / IP para pedidos con cupón
 ├── workers/
-│   └── price-history.processor.ts       # promotions.catalog-event (resto de jobs pendiente)
+│   ├── promotions.processor.ts          # @Processor('promotions'); despacha por job.name
+│   ├── events.processor.ts              # promotions.event (started/ended/sold_out/dropped)
+│   ├── campaign-transition.processor.ts # scheduler 60 s + DATE_PROVIDER (ADR-008)
+│   ├── csv-import.processor.ts          # promotions.csv-import
+│   └── price-history.processor.ts       # promotions.catalog-event
 ├── dto/                                 # esquemas Zod reexportados de @aurora/contracts/promotions
 └── seed/
     └── promotions.seed.ts               # (pendiente) Black Friday de ejemplo
@@ -541,10 +545,11 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
   `PriceListHistory` e invalidar la caché de ese producto. El contrato de catálogo no cambia.
   Límite conocido: se guarda el precio vigente al procesar el evento; si el precio cambia varias veces antes de
   procesarlo, los valores intermedios no quedan en el historial.
-- Hoy la cola `promotions` tiene un solo `@Processor` (`workers/price-history.processor.ts`) que solo conoce
-  `promotions.catalog-event`. Al sumar los demás trabajos (CSV import, transiciones) hay que pasar a un único
-  procesador que despache por `job.name` (varios `@Processor` en la misma cola compiten y se pierden trabajos).
-  `CsvImportService.process` ya está listo para ese worker.
+- Cola `promotions`: un solo `@Processor` (`workers/promotions.processor.ts`) despacha por `job.name` a
+  `EventsProcessor`, `CampaignTransitionProcessor`, `CsvImportProcessor` y `PriceHistoryProcessor`
+  (ADR-007; varios `@Processor` en la misma cola competirían y se perderían trabajos).
+  `defaultJobOptions`: `attempts: 3`, backoff exponencial 1000 ms. El CSV fuerza `attempts: 1` al encolar
+  para no duplicar descuentos ya importados.
 
 ## Cómo se prueba
 
@@ -555,6 +560,8 @@ pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions
 # Integración contra PostgreSQL (Testcontainers; Redis simulado)
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/public-promotions.integration.spec.ts
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/pricing.service.integration.spec.ts
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/flash-offer.service.integration.spec.ts
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/workers/campaign-transition.processor.integration.spec.ts
 ```
 
 Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz corre lint, tipos y el conjunto de pruebas del monorepo.
@@ -567,24 +574,27 @@ Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz 
 | CA-3.1 a CA-3.7 (validación de cupón; vencido = `NOT_FOUND` en público) | `services/coupon.service.test.ts` y `services/public-promotions.integration.spec.ts` |
 | CA-3.8 (20 / 60 s / IP → 429 + `Retry-After`) | `controllers/public-promotions.controller.test.ts` y `guards/coupon-throttle.guard.test.ts` |
 | CA-4.1 a CA-4.6 (campañas con reloj simulado; Black Friday 00:00 Argentina) | `services/campaign.service.test.ts` y `services/public-promotions.integration.spec.ts` |
+| CA-4.2, CA-4.3, CA-5.3, CA-6.3 (transiciones + eventos con reloj inyectado) | `workers/campaign-transition.processor.test.ts` y `workers/campaign-transition.processor.integration.spec.ts` |
 | CA-4.7, CA-5.1 (`/offers` ordenado, paginado, flash) | `services/campaign.service.test.ts` y `services/public-promotions.integration.spec.ts` |
+| CA-5.2 (última unidad, concurrencia, 409 FLASH_OFFER_SOLD_OUT) | `services/flash-offer.service.integration.spec.ts` |
 | CA-5.2, CA-7.1, CA-7.2 — parte de precios | `services/pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
 | Reglas de redondeo y tope (RN-9) | `services/pricing-rules.test.ts` |
 | Caché: clave, acierto, Redis caído, entrada ilegible | `services/pricing.service.test.ts`, `services/campaign.service.test.ts` |
 | Historial de precios e invalidación de caché | `workers/price-history.processor.test.ts` |
+| Cola promotions: un `@Processor`, despacho por nombre, defaultJobOptions | `workers/promotions.processor.test.ts` |
 | Seguridad: `price_list` manipulado, productos no publicados, cupón con respuesta uniforme, topes del carrito | `services/pricing.service.test.ts`, `services/cart-pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
 | Seguridad: límite de 20 / 60 s para pedidos con cupón (CA-3.8 en el carrito) | `guards/coupon-throttle.guard.test.ts` |
 | Rutas HTTP públicas (validación Zod, 404 de slug, rate limit) | `controllers/public-promotions.controller.test.ts` |
+| Endpoint interno flash-stock + InternalTokenGuard | `controllers/internal-flash.controller.test.ts` |
 | CA-6.1 permisos admin (401 sin JWT, 403 rol incorrecto, marketing OK) | `__tests__/admin-permissions.test.ts` |
 | CA-6.2, CA-6.3, CA-6.4, CA-6.7, CA-6.8 + auditoría + CAMPAIGN_ACTIVE | `__tests__/admin-promotions.integration.spec.ts` |
-| CSV: límite 1000, fórmulas `=+-@`, enqueue 202 | `services/csv-import.service.test.ts` |
+| CA-6.5, CA-6.6 CSV: límite 1000, fórmulas `=+-@`, enqueue 202, process | `services/csv-import.service.test.ts` y `workers/csv-import.processor.test.ts` |
 | Banner href / theme | `utils/banner-validation.test.ts` |
 | Vista previa `at` inválido → INVALID_DATE | `controllers/admin-preview.controller.test.ts` |
 
 ## Qué falta o queda para después
 
-- Workers de transición/eventos/CSV, semilla Black Friday, métricas Prometheus y endpoint interno de stock (siguientes entregas del módulo).
-- El evento `campaign.ended` de CA-4.3 lo encola el worker de transiciones (aún no implementado); las rutas públicas ya dejan de listar la campaña al pasar `ends_at`.
+- Semilla Black Friday y métricas Prometheus (siguientes entregas del módulo).
 - `postal_code` en `POST /pricing/cart`: se acepta pero no cambia el envío hasta que existan zonas.
 - Un cupón de monto fijo puede dejar el total de productos en `0`: el tope del 10 % protege el precio de cada
   producto, no el cupón. Falta que negocio confirme si es lo esperado.
