@@ -45,7 +45,10 @@ export interface ProductPhoto {
   position: number;
 }
 
+export type ProductStatus = 'draft' | 'published' | 'archived';
+
 export interface ProductDetail extends ProductCard {
+  status: ProductStatus;
   description: string | null;
   variants: ProductVariant[];
   photos: ProductPhoto[];
@@ -69,4 +72,22 @@ export interface StockAdjustmentResult {
   reason: string;
   stock_on_hand: number;
   created_at: string;
+}
+
+/** Pedido de reserva interna (`POST /internal/stock/reserve`). */
+export interface StockReserveRequest {
+  variant_id: string;
+  quantity: number;
+  order_id: string;
+}
+
+/** Respuesta de reserva interna. */
+export interface StockReserveResponse {
+  reservation_id: string;
+  expires_at: string;
+}
+
+/** Respuesta de confirm/release internos. */
+export interface StockOkResponse {
+  ok: true;
 }

@@ -98,6 +98,7 @@ export class CatalogService {
         name: product.category.name,
         slug: product.category.slug,
       },
+      status: product.status,
       description: product.description,
       variants,
       photos,
