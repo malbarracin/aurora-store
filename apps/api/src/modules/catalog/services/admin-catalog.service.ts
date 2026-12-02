@@ -17,7 +17,7 @@ import type {
   ProductVariant as ProductVariantContract,
   StockAdjustmentResult,
 } from '@aurora/contracts/catalog';
-import { Prisma, ProductStatus } from '@prisma/client';
+import { Prisma, ProductStatus, ReservationStatus } from '@prisma/client';
 import type { Queue } from 'bullmq';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CATALOG_JOBS, CATALOG_QUEUE } from '../catalog.constants';
@@ -415,21 +415,24 @@ export class AdminCatalogService {
   }
 
   async createVariant(productId: string, dto: CreateVariantDto): Promise<ProductVariantContract> {
-    await this.findProductOrThrow(productId);
+    const product = await this.findProductOrThrow(productId);
     const sku = dto.sku.trim();
     await this.ensureUniqueSku(sku);
 
-    const variant = await this.prisma.variant.create({
-      data: {
-        product_id: productId,
-        sku,
-        color: dto.color?.trim() ?? null,
-        size: dto.size?.trim() ?? null,
-        stock_on_hand: 0,
-        stock_reserved: 0,
-      },
-    });
+    const variant = await this.prisma.variant
+      .create({
+        data: {
+          product_id: productId,
+          sku,
+          color: dto.color?.trim() ?? null,
+          size: dto.size?.trim() ?? null,
+          stock_on_hand: 0,
+          stock_reserved: 0,
+        },
+      })
+      .catch((error: unknown) => this.rethrowDuplicateSku(error));
 
+    await this.enqueueProductUpdated(product.id, product.status);
     return this.toVariant(variant);
   }
 
@@ -439,14 +442,16 @@ export class AdminCatalogService {
       await this.ensureUniqueSku(dto.sku.trim(), variantId);
     }
 
-    const variant = await this.prisma.variant.update({
-      where: { id: variantId },
-      data: {
-        ...(dto.sku !== undefined ? { sku: dto.sku.trim() } : {}),
-        ...(dto.color !== undefined ? { color: dto.color.trim() } : {}),
-        ...(dto.size !== undefined ? { size: dto.size.trim() } : {}),
-      },
-    });
+    const variant = await this.prisma.variant
+      .update({
+        where: { id: variantId },
+        data: {
+          ...(dto.sku !== undefined ? { sku: dto.sku.trim() } : {}),
+          ...(dto.color !== undefined ? { color: dto.color.trim() } : {}),
+          ...(dto.size !== undefined ? { size: dto.size.trim() } : {}),
+        },
+      })
+      .catch((error: unknown) => this.rethrowDuplicateSku(error));
 
     const product = await this.prisma.product.findUniqueOrThrow({
       where: { id: existing.product_id },
@@ -458,8 +463,31 @@ export class AdminCatalogService {
   }
 
   async deleteVariant(variantId: string): Promise<void> {
-    await this.findVariantOrThrow(variantId);
-    await this.prisma.variant.delete({ where: { id: variantId } });
+    const existing = await this.findVariantOrThrow(variantId);
+
+    await this.prisma.$transaction(async (tx) => {
+      const pendingCount = await tx.stockReservation.count({
+        where: { variant_id: variantId, status: ReservationStatus.pending },
+      });
+      if (pendingCount > 0) {
+        throw new UnprocessableEntityException({
+          message: 'No se puede eliminar la variante: tiene reservas pendientes',
+          details: {
+            variant_id: ['No se puede eliminar la variante: tiene reservas pendientes'],
+          },
+        });
+      }
+
+      await tx.stockAdjustment.deleteMany({ where: { variant_id: variantId } });
+      await tx.stockReservation.deleteMany({ where: { variant_id: variantId } });
+      await tx.variant.delete({ where: { id: variantId } });
+    });
+
+    const product = await this.prisma.product.findUniqueOrThrow({
+      where: { id: existing.product_id },
+      select: { id: true, status: true },
+    });
+    await this.enqueueProductUpdated(product.id, product.status);
   }
 
   async adjustStock(
@@ -595,6 +623,19 @@ export class AdminCatalogService {
         details: { sku: ['SKU duplicado'] },
       });
     }
+  }
+
+  private rethrowDuplicateSku(error: unknown): never {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      throw new UnprocessableEntityException({
+        message: 'SKU duplicado',
+        details: { sku: ['SKU duplicado'] },
+      });
+    }
+    throw error;
   }
 
   private async enqueueProductUpdated(productId: string, status: string): Promise<void> {

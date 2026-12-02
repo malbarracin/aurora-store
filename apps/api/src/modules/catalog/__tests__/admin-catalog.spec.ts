@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { Logger, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, ProductStatus } from '@prisma/client';
+import { PrismaClient, ProductStatus, ReservationStatus } from '@prisma/client';
 import type { Queue } from 'bullmq';
 import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -511,6 +511,7 @@ describe('Admin catalog (integration)', () => {
       price_list: 1_200_000,
       category_id: category.id,
     });
+    queueAdds.length = 0;
 
     const variant = await admin.createVariant(product.id, {
       sku: 'ZAP-NEG-38',
@@ -524,6 +525,18 @@ describe('Admin catalog (integration)', () => {
     expect(variant.stock_on_hand).toBe(0);
     expect(variant.stock_available).toBe(0);
     expect(variant.in_stock).toBe(false);
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: product.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({
+            event: 'product.updated',
+            product_id: product.id,
+          }),
+        }),
+      ]),
+    );
   });
 
   it('CA-6.2 rejects a duplicate SKU with 422 SKU duplicado', async () => {
@@ -580,7 +593,7 @@ describe('Admin catalog (integration)', () => {
     );
   });
 
-  it('deletes a variant', async () => {
+  it('deletes a variant and enqueues product.updated', async () => {
     const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'acc-del' } });
     const product = await admin.createProduct({
       name: 'Gorra Del',
@@ -588,11 +601,82 @@ describe('Admin catalog (integration)', () => {
       category_id: category.id,
     });
     const variant = await admin.createVariant(product.id, { sku: 'GOR-DEL-01' });
+    queueAdds.length = 0;
 
     await admin.deleteVariant(variant.id);
 
     const remaining = await prisma.variant.findMany({ where: { product_id: product.id } });
     expect(remaining).toHaveLength(0);
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: product.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({
+            event: 'product.updated',
+            product_id: product.id,
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it('CA-6 delete after stock adjustment removes adjustments and returns without FK error', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'acc-del-adj' } });
+    const product = await admin.createProduct({
+      name: 'Gorra Adj',
+      price_list: 120_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'GOR-ADJ-01', color: 'negro' });
+    await admin.adjustStock(variant.id, { delta: 4, reason: 'carga inicial' }, 'admin-uuid-del');
+    expect(await prisma.stockAdjustment.count({ where: { variant_id: variant.id } })).toBe(1);
+    queueAdds.length = 0;
+
+    await admin.deleteVariant(variant.id);
+
+    expect(await prisma.variant.findUnique({ where: { id: variant.id } })).toBeNull();
+    expect(await prisma.stockAdjustment.count({ where: { variant_id: variant.id } })).toBe(0);
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: product.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({ event: 'product.updated', product_id: product.id }),
+        }),
+      ]),
+    );
+  });
+
+  it('rejects deleteVariant with 422 when the variant has pending reservations', async () => {
+    const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre-del-res' } });
+    const product = await admin.createProduct({
+      name: 'Pantalón Res',
+      price_list: 800_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'PAN-RES-01' });
+    await prisma.variant.update({
+      where: { id: variant.id },
+      data: { stock_on_hand: 2, stock_reserved: 1 },
+    });
+    await prisma.stockReservation.create({
+      data: {
+        variant_id: variant.id,
+        quantity: 1,
+        order_id: 'order-pending-1',
+        status: ReservationStatus.pending,
+        expires_at: new Date(Date.now() + 15 * 60_000),
+      },
+    });
+
+    const err = await admin.deleteVariant(variant.id).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(UnprocessableEntityException);
+    expect((err as UnprocessableEntityException).getStatus()).toBe(422);
+    expect((err as UnprocessableEntityException).getResponse()).toMatchObject({
+      message: 'No se puede eliminar la variante: tiene reservas pendientes',
+    });
+    expect(await prisma.variant.findUnique({ where: { id: variant.id } })).not.toBeNull();
   });
 
   it('CA-8.1 adjusts stock with delta and reason, enqueues stock.changed and index', async () => {

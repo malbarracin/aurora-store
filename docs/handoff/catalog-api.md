@@ -96,7 +96,9 @@ apps/api/src/modules/catalog/
 
 **Listo — stock interno:** `StockService` + `InternalStockController` (`POST /internal/stock/reserve|confirm|release`) con `SELECT FOR UPDATE`, TTL 15 min y eventos `stock.changed` / `stock.back_in_stock`. `expirePendingReservations()` listo para el worker.
 
-**Pendiente en tareas siguientes:** admin variantes/ajustes de stock, workers BullMQ y semilla.
+**Listo — admin variantes/stock:** `AdminVariantsController` + métodos en `AdminCatalogService` (SKU único, ajustes con `SELECT FOR UPDATE`, delete con limpieza de ajustes/reservas).
+
+**Pendiente en tareas siguientes:** workers BullMQ y semilla.
 
 ### PricingClient (E4)
 
@@ -461,7 +463,7 @@ curl -X POST http://localhost:4000/admin/products/<product-id>/variants \
 }
 ```
 
-SKU duplicado → 422 `"SKU duplicado"`.
+SKU duplicado → 422 `"SKU duplicado"` (también ante carrera P2002). Jobs `catalog.index` + `catalog.event` (`product.updated`) encolados.
 
 ### PATCH /admin/variants/:id
 
@@ -481,7 +483,7 @@ curl -X DELETE http://localhost:4000/admin/variants/<variant-id> \
   -b 'access_token=<jwt-admin>'
 ```
 
-**Response 204.**
+**Response 204.** Borra en transacción los `StockAdjustment` y las reservas no `pending`, luego la variante; encola `catalog.index` + `catalog.event` (`product.updated`). Si hay reservas `pending` → 422 `"No se puede eliminar la variante: tiene reservas pendientes"`.
 
 ### POST /admin/variants/:id/stock-adjustments
 

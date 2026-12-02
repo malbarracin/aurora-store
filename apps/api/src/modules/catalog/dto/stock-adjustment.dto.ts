@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsInt, IsNotEmpty, IsString, MaxLength, MinLength, NotEquals } from 'class-validator';
 
 export class StockAdjustmentDto {
@@ -10,6 +10,7 @@ export class StockAdjustmentDto {
   delta!: number;
 
   @ApiProperty({ example: 'inventario físico', minLength: 1, maxLength: 200 })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty({ message: 'El motivo es obligatorio' })
   @MinLength(1, { message: 'El motivo es obligatorio' })

@@ -23,6 +23,13 @@ describe('StockAdjustmentDto validation', () => {
     expect(errors.some((error) => error.property === 'reason')).toBe(true);
   });
 
+  it('CA-8.3 trims reason so whitespace-only fails validation', async () => {
+    const dto = plainToInstance(StockAdjustmentDto, { delta: 1, reason: '   ' });
+    expect(dto.reason).toBe('');
+    const errors = await validate(dto);
+    expect(errors.some((error) => error.property === 'reason')).toBe(true);
+  });
+
   it('rejects delta 0', async () => {
     const dto = plainToInstance(StockAdjustmentDto, { delta: 0, reason: 'sin cambio' });
     const errors = await validate(dto);
@@ -31,6 +38,13 @@ describe('StockAdjustmentDto validation', () => {
 
   it('accepts a valid adjustment payload', async () => {
     const dto = plainToInstance(StockAdjustmentDto, { delta: -2, reason: 'merma' });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
+  it('trims reason before accepting a valid payload', async () => {
+    const dto = plainToInstance(StockAdjustmentDto, { delta: 3, reason: '  inventario  ' });
+    expect(dto.reason).toBe('inventario');
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
