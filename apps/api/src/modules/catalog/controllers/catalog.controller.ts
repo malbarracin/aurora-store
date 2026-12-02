@@ -1,5 +1,6 @@
+import type { ProductDetail } from '@aurora/contracts/catalog';
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { ProductQueryDto } from '../dto/product-query.dto';
 import { CatalogService } from '../services/catalog.service';
 
@@ -51,6 +52,15 @@ export class CatalogController {
   @ApiOkResponse({ description: 'Listado paginado con facetas' })
   listProducts(@Query() query: ProductQueryDto) {
     return this.catalog.listProducts(query);
+  }
+
+  @Get('products/:slug')
+  @ApiOperation({ summary: 'Ficha de producto publicado por slug' })
+  @ApiParam({ name: 'slug', example: 'zapatilla-running-negra' })
+  @ApiOkResponse({ description: 'ProductDetail con variantes, fotos, SEO y precios' })
+  @ApiNotFoundResponse({ description: 'Producto no existe o está archivado' })
+  getProductBySlug(@Param('slug') slug: string): Promise<ProductDetail> {
+    return this.catalog.getProductBySlug(slug);
   }
 
   @Get('home')

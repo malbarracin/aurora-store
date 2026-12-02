@@ -73,3 +73,21 @@ export interface StockAdjustmentResult {
   stock_on_hand: number;
   created_at: string;
 }
+
+/** Pedido de reserva interna (`POST /internal/stock/reserve`). */
+export interface StockReserveRequest {
+  variant_id: string;
+  quantity: number;
+  order_id: string;
+}
+
+/** Respuesta de reserva interna. */
+export interface StockReserveResponse {
+  reservation_id: string;
+  expires_at: string;
+}
+
+/** Respuesta de confirm/release internos. */
+export interface StockOkResponse {
+  ok: true;
+}

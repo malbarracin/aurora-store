@@ -88,17 +88,22 @@ apps/api/src/modules/catalog/
 - `InternalTokenGuard` + `InternalStockController` con `@ApiExcludeController`.
 - Índice Meilisearch `products` al arrancar (sinónimos `remera ↔ camiseta`).
 - `GET /health/ready` (DB + Redis + Meilisearch).
-- Endpoints públicos de listado: `CatalogController` + `CatalogService` + `PricingClient` + `ProductQueryDto`.
+- Endpoints públicos de listado y home: `CatalogController` + `CatalogService` + `PricingClient` + `ProductQueryDto`.
+- **Ficha** `GET /products/:slug` (variants, photos, collections, SEO, `price_list` / `price_final`).
+- **Búsqueda** `GET /search` + `GET /search/autocomplete` (`SearchController` + `SearchService`).
 - Admin productos/fotos/categorías/colecciones: `AdminCatalogController` + `AdminCatalogService` + `MinioStorageService` + `JwtAuthGuard`/`RolesGuard(admin)`.
 - `PrismaModule` global (`apps/api/src/prisma/`) para acceso a PostgreSQL con adapter `PrismaPg`.
 
-**Pendiente en tareas siguientes:** ficha `/products/:slug`, búsqueda, admin variantes/stock, stock interno, workers y semilla.
+**Listo — stock interno:** `StockService` + `InternalStockController` (`POST /internal/stock/reserve|confirm|release`) con `SELECT FOR UPDATE`, TTL 15 min y eventos `stock.changed` / `stock.back_in_stock`. `expirePendingReservations()` listo para el worker.
+
+**Pendiente en tareas siguientes:** admin variantes/ajustes de stock, workers BullMQ y semilla.
 
 ### PricingClient (E4)
 
 - Variable: `E4_API_URL` (vacía → `price_final: null` sin error).
 - Contrato asumido: `GET {E4_API_URL}/prices?product_ids=id1,id2` → `{ items: [{ product_id, price_final }] }` o `{ prices: { [id]: number } }`.
-- Timeout 3 s; cualquier fallo → `price_final: null` y log `warn`.
+- Timeout 500 ms (ADR-004); cualquier fallo → `price_final: null` y log `warn`.
+- Listados y búsqueda usan `getFinalPrices` (una llamada batch por página); la ficha usa `getPriceFinal`.
 
 ### Query de listados
 
@@ -113,6 +118,10 @@ apps/api/src/modules/catalog/
 
 `best_seller` / home `best_sellers` cuentan unidades de `StockReservation` con status `confirmed`.
 
+### Filtros de `/search`
+
+`q` (obligatorio), `category`, `color`, `size`, `min_price`, `max_price`, `in_stock`, `page`, `limit`. El filtro `collection` no se expone todavía: el índice Meilisearch aún no tiene `collection_slugs` filtrable (queda para cuando el worker de indexación lo agregue).
+
 ---
 
 ## Rutas disponibles
@@ -126,9 +135,9 @@ GET  /collections                       → { items: Collection[] }        ✅
 GET  /collections/:slug                 → Collection                     ✅
 GET  /collections/:slug/products        → { items, total, page, limit, facets } ✅
 GET  /products                          → { items, total, page, limit, facets } ✅
-GET  /products/:slug                    → ProductDetail
-GET  /search?q=...                      → { items, total, page, limit, facets }
-GET  /search/autocomplete?q=...         → { suggestions: string[] }
+GET  /products/:slug                    → ProductDetail                  ✅
+GET  /search?q=...                      → { items, total, page, limit, facets } ✅
+GET  /search/autocomplete?q=...         → { suggestions: string[] }      ✅
 GET  /home                              → { featured, collections, best_sellers } ✅
 ```
 
@@ -348,6 +357,33 @@ POST  /internal/stock/release/:reservationId
 }
 ```
 
+**Headers:** `X-Internal-Token: ${INTERNAL_API_SECRET}`
+
+### POST /internal/stock/confirm/:reservationId
+
+**Response 200:**
+```json
+{ "ok": true }
+```
+
+**Response 409 (ya expirada / liberada / confirmada):**
+```json
+{
+  "statusCode": 409,
+  "message": "La reserva no está pendiente o ya expiró",
+  "correlationId": "uuid"
+}
+```
+
+### POST /internal/stock/release/:reservationId
+
+**Response 200:**
+```json
+{ "ok": true }
+```
+
+Si el disponible de la variante pasa de 0 a >0, se encola además `stock.back_in_stock` en la cola `catalog` (job `catalog.event`).
+
 ### POST /admin/products (cookie access_token, rol admin)
 
 ```bash
@@ -463,8 +499,14 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 ## Contratos que deja para otros módulos
 
 - **E3 WEB**: todos los endpoints públicos de arriba; tipos en `packages/contracts/src/catalog/`.
-- **E4 API**: recibe eventos `product.updated` de la cola `catalog`; provee `price_final` a través de `E4_API_URL`.
+- **E4 API**: recibe eventos `product.updated` de la cola `catalog`; provee `price_final` a través de `E4_API_URL` (cliente con timeout 500 ms; listados y búsqueda hacen batch por página con `product_ids`).
 - **E5 API**: usa los endpoints públicos del catálogo (product, variants, stock).
 - **E6 API (Checkout)**: usa `/internal/stock/reserve`, `/internal/stock/confirm/:id`, `/internal/stock/release/:id` con `X-Internal-Token`.
 - **E8 API, E9 API**: consumen eventos `product.updated`, `stock.changed`, `stock.back_in_stock` desde la cola `catalog`.
 - **E10 API (Backoffice)**: usa todos los endpoints `/admin/*`.
+
+## Qué falta o queda para después
+
+- Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice y el worker de indexación).
+- Cache de `price_final` si E4 está lento (el cliente ya hace batch por página vía `product_ids`).
+- Admin (variantes/ajustes si faltan), workers BullMQ (`catalog.expire-reservations` llama a `StockService.expirePendingReservations`) y semilla de 60 productos.

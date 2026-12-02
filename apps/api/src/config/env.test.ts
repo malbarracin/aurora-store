@@ -9,6 +9,11 @@ const valid = {
   MEILISEARCH_API_KEY: 'masterKey',
   INTERNAL_API_SECRET: 'changeme-internal-secret',
   JWT_ACCESS_SECRET: 'changeme-jwt-access-secret',
+  MINIO_ENDPOINT: 'localhost',
+  MINIO_PORT: '9000',
+  MINIO_USE_SSL: 'false',
+  MINIO_CATALOG_BUCKET: 'catalog',
+  E4_API_URL: '',
 };
 
 describe('configuration', () => {

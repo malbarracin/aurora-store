@@ -8,6 +8,7 @@ import { AdminCatalogController } from './controllers/admin-catalog.controller';
 import { CatalogController } from './controllers/catalog.controller';
 import { InternalStockController } from './controllers/internal-stock.controller';
 import { ReadyController } from './controllers/ready.controller';
+import { SearchController } from './controllers/search.controller';
 import { InternalTokenGuard } from './guards/internal-token.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
@@ -16,6 +17,8 @@ import { CatalogService } from './services/catalog.service';
 import { MeilisearchIndexService } from './services/meilisearch-index.service';
 import { MinioStorageService } from './services/minio-storage.service';
 import { PricingClient } from './services/pricing.client';
+import { SearchService } from './services/search.service';
+import { StockService } from './services/stock.service';
 
 @Module({
   imports: [
@@ -35,13 +38,21 @@ import { PricingClient } from './services/pricing.client';
       }),
     }),
   ],
-  controllers: [CatalogController, ReadyController, InternalStockController, AdminCatalogController],
+  controllers: [
+    CatalogController,
+    SearchController,
+    ReadyController,
+    InternalStockController,
+    AdminCatalogController,
+  ],
   providers: [
     InternalTokenGuard,
     JwtAuthGuard,
     RolesGuard,
     MeilisearchIndexService,
     CatalogService,
+    SearchService,
+    StockService,
     PricingClient,
     MinioStorageService,
     AdminCatalogService,
@@ -53,6 +64,8 @@ import { PricingClient } from './services/pricing.client';
     RolesGuard,
     MeilisearchIndexService,
     CatalogService,
+    SearchService,
+    StockService,
     PricingClient,
     MinioStorageService,
     AdminCatalogService,

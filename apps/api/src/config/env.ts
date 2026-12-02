@@ -15,6 +15,7 @@ const schema = z.object({
   MEILISEARCH_API_KEY: z.string().min(1),
   INTERNAL_API_SECRET: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(1),
+  /** Vacío = E4 no disponible; price_final queda null. */
   E4_API_URL: z.union([z.url(), z.literal('')]).default(''),
   HOME_FEATURED_MAX: z.coerce.number().int().positive().default(12),
   HOME_BEST_SELLERS_MAX: z.coerce.number().int().positive().default(8),
