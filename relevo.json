@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "id": "20261202-cad0",
+  "order": "Tarea P-3 del proyecto: E2 API — Cuentas y acceso\n\nPara clientes y equipo de Aurora Store: E2 API — Cuentas y acceso.\n\nIncluye:\n- Registro, verificación de email, login/salida/refresh, login con Google (OAuth), recuperar y resetear contraseña.\n- Mi cuenta: perfil, cambio de contraseña y email, borrado; direcciones (alta, edición, principal); preferencias.\n- Sesión de invitado por cookie para carrito y checkout sin cuenta.\n- Tokens: acceso corto (15 min) y renovación (30 días) en cookies httpOnly, Secure, SameSite=Lax; rotación del token de renovación.\n- Exporta para los otros módulos: el guard de sesión, el decorador del cliente actual y el identificador de invitado.\n- Eventos: account.registered, account.email_verification_requested, account.password_reset_requested, account.logged_in (lo usa E5 para unir carritos). Los emails los manda E9 API.\nNo incluye:\n- Pantallas (E2 WEB).\n- Login con Apple o Facebook.\n- Usuarios internos del backoffice (E10 API, sobre esta misma base de sesión).\n\nCriterios de aceptación:\n- Todas las rutas están en la OpenAPI con sus esquemas de pedido, respuesta y errores.\n- Registro → verificación → login funciona en pruebas de integración contra PostgreSQL real.\n- Seis intentos fallidos devuelven ACCOUNT_LOCKED por 15 minutos.\n- Los links de verificación y recuperación no sirven dos veces ni vencidos.\n- Cambiar la contraseña invalida los tokens de renovación de las otras sesiones.\n- El resto de los criterios de la fuente quedan cubiertos y referenciados en el handoff.\n\nDatos de entrada: e1: docs/handoff/plataforma.md.\nFuente: https://app.notion.com/p/42775bb08ca781158828efd3396f8f51\nFuente transversal: https://app.notion.com/p/42775bb08ca781eebbadf4e10ddf982c\n\nQué hay que entregar: apps/api/src/modules/accounts/; packages/contracts/src/accounts/; acuerdo y documentación: docs/handoff/accounts-api.md.\n\nSe apoya en estos trabajos ya terminados del proyecto:\n- P-2 E1 — Plataforma base — apps/api/; apps/web/; apps/admin/; packages/config/; packages/contracts/; acuerdo y documentación: docs/handoff/plataforma.md. (Sesión 20261201-cdbd · rama feature/20261201-cdbd)\n\nContratos que este trabajo tiene que dejar escritos (otros ítems van a trabajar contra ellos): docs/handoff/accounts-api.md\n\nContratos que tiene que respetar tal como están, sin cambiarlos (si alguno no alcanza, avisá en vez de modificarlo): docs/handoff/plataforma.md (P-2)",
+  "team": "fullstack",
+  "branch": "feature/20261202-cad0",
+  "head": "f5155085aacd5108f07a50922f44bb2237bafd3e",
+  "createdAt": "2026-12-02T00:34:54.931Z",
+  "finishedAt": "2026-12-02T13:17:52.620Z",
+  "tasks": {
+    "done": 13,
+    "total": 13
+  },
+  "publishedAt": "2026-12-02T13:17:59.506Z",
+  "publishedBy": {
+    "account": null,
+    "floor": "Marcelo"
+  },
+  "project": "a1229c2ef609b29d",
+  "teamSnapshot": {
+    "roles": [
+      {
+        "id": "analista",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Baja las especificaciones del ítem — historias, criterios de aceptación, reglas de negocio y preguntas",
+        "mcp": [
+          "notion"
+        ]
+      },
+      {
+        "id": "arquitecto",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Sobre los requerimientos, deja la especificación técnica — contratos, datos, decisiones y riesgos",
+        "mcp": [
+          "notion",
+          "context7"
+        ]
+      },
+      {
+        "id": "lider-tecnico",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Parte la especificación en tareas para diseño, backend, frontend y plataforma",
+        "mcp": [
+          "notion"
+        ]
+      },
+      {
+        "id": "disenador-ux",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Diseña cada pantalla en GRYDEX antes de programarla — recorridos, pantallas, estados y textos",
+        "mcp": [
+          "notion",
+          "grydex",
+          "context7"
+        ]
+      },
+      {
+        "id": "dev-backend",
+        "tool": "codex",
+        "model": null,
+        "replicas": 2,
+        "access": "write",
+        "description": "Construye la API — contrato, datos, reglas, pruebas y observabilidad",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "dev-frontend",
+        "tool": "codex",
+        "model": null,
+        "replicas": 2,
+        "access": "write",
+        "description": "Construye las pantallas desde el diseño en GRYDEX y el contrato de la API",
+        "mcp": [
+          "grydex",
+          "context7",
+          "playwright"
+        ]
+      },
+      {
+        "id": "plataforma",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Docker, Compose, CI, scripts y la infraestructura de observabilidad",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "revisor-ux",
+        "tool": "cursor",
+        "model": "auto",
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Revisa cada diseño en GRYDEX — completo, fiel al sistema de diseño y accesible",
+        "mcp": [
+          "grydex"
+        ]
+      },
+      {
+        "id": "tester",
+        "tool": "cursor",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Prueba cada tarea contra sus criterios y suma las pruebas que faltan",
+        "mcp": [
+          "playwright"
+        ]
+      },
+      {
+        "id": "revisor-codigo",
+        "tool": "cursor",
+        "model": "auto",
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Revisa el código — buenas prácticas, contrato, pruebas y observabilidad",
+        "mcp": []
+      },
+      {
+        "id": "seguridad",
+        "tool": "claude-code",
+        "model": null,
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Busca vulnerabilidades en cada tarea — OWASP, secretos, dependencias y permisos",
+        "mcp": []
+      },
+      {
+        "id": "calidad-sonar",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Analiza todo con SonarQube local y corrige hasta pasar el Quality Gate",
+        "mcp": [
+          "sonarqube"
+        ]
+      },
+      {
+        "id": "documentador",
+        "tool": "copilot",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Deja el README, el handoff y las guías de instalación y operación al día",
+        "mcp": [
+          "notion"
+        ]
+      }
+    ],
+    "flow": [
+      {
+        "from": "analista",
+        "to": "arquitecto",
+        "when": null
+      },
+      {
+        "from": "arquitecto",
+        "to": "lider-tecnico",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "disenador-ux",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "dev-backend",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "dev-frontend",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "plataforma",
+        "when": null
+      },
+      {
+        "from": "disenador-ux",
+        "to": "revisor-ux",
+        "when": null
+      },
+      {
+        "from": "dev-backend",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "dev-frontend",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "plataforma",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "tester",
+        "to": "revisor-codigo",
+        "when": null
+      },
+      {
+        "from": "revisor-codigo",
+        "to": "seguridad",
+        "when": null
+      },
+      {
+        "from": "calidad-sonar",
+        "to": "documentador",
+        "when": null
+      }
+    ],
+    "gates": [],
+    "limits": {
+      "maxCostUsd": null,
+      "maxAttemptsPerTask": 3,
+      "maxParallel": 4,
+      "maxSteps": 250,
+      "idleMinutes": 10,
+      "stepMinutes": null,
+      "askPerson": true
+    },
+    "runLevel": [
+      "analista",
+      "arquitecto",
+      "lider-tecnico"
+    ],
+    "taskRoles": [
+      "disenador-ux",
+      "dev-backend",
+      "dev-frontend",
+      "plataforma",
+      "revisor-ux",
+      "tester",
+      "revisor-codigo",
+      "seguridad"
+    ],
+    "pipeline": [
+      "disenador-ux",
+      "dev-backend",
+      "dev-frontend",
+      "plataforma",
+      "revisor-ux",
+      "tester",
+      "revisor-codigo",
+      "seguridad"
+    ],
+    "close": [
+      "calidad-sonar",
+      "documentador"
+    ],
+    "publish": [],
+    "verify": "node -e \"process.exit(require('fs').existsSync('package.json')?0:3)\" && pnpm run --if-present verify || node -e \"process.exit(require('fs').existsSync('package.json')?1:0)\""
+  }
+}
