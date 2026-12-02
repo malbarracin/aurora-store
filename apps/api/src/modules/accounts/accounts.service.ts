@@ -51,7 +51,7 @@ export class AccountsService {
     const parsed = RegisterSchema.safeParse(body);
     if (!parsed.success) {
       const issues = parsed.error.issues;
-      const other = issues.filter((issue) => issue.path[0] !== 'password' && issue.path[0] !== 'acceptTerms');
+      const other = issues.filter((issue) => (issue.path[0] !== 'password' && issue.path[0] !== 'acceptTerms') || (issue.path[0] === 'password' && issue.code === 'invalid_type'));
       if (other.length) throw failure(422, 'VALIDATION_ERROR', 'Revisá los campos ingresados', issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message })));
       if (issues.some((issue) => issue.path[0] === 'acceptTerms')) throw failure(422, 'TERMS_REQUIRED', 'Aceptá los términos y condiciones');
       throw failure(422, 'WEAK_PASSWORD', 'La contraseña es demasiado débil');
@@ -70,7 +70,7 @@ export class AccountsService {
     await this.queue.add('account.registered', { event: 'account.registered', accountId: account.id, correlationId });
     await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
     this.logger.info({ accountId: account.id, correlationId }, 'Cuenta registrada');
-    return { message: 'Revisá tu email para verificar tu cuenta' };
+    return { message: 'Verificá tu email para activar la cuenta' };
   }
 
   async verify(body: unknown, correlationId: string) {
@@ -98,6 +98,6 @@ export class AccountsService {
       await this.db.oneTimeToken.create({ data: { accountId: account.id, tokenHash: otp.tokenHash, expiresAt: otp.expiresAt, type: 'EMAIL_VERIFICATION' } });
       await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
     }
-    return { message: 'Si la cuenta existe, recibirás un email de verificación' };
+    return { message: 'Si la dirección es válida, recibirás un nuevo email' };
   }
 }
