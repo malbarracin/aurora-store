@@ -28,7 +28,7 @@ function row(overrides: Partial<Record<(typeof DISCOUNT_IMPORT_HEADER)[number], 
 }
 
 describe('parseDiscountCsv', () => {
-  it('acepta filas válidas y reporta errores de las inválidas', () => {
+  it('CA-6.6 acepta filas válidas y reporta errores de las inválidas', () => {
     const content = Buffer.from(
       [HEADER, row(), row({ scope_id: 'no-uuid' }), row({ type: 'percentage', value: 'abc' })].join('\n'),
     );
@@ -64,7 +64,7 @@ describe('parseDiscountCsv', () => {
 });
 
 describe('CsvImportService', () => {
-  it('accept encola el job y process importa las filas válidas', async () => {
+  it('CA-6.5 accept encola el job (202) y process importa las filas válidas junto a errores', async () => {
     const queue = {
       add: vi.fn(async (_name: string, _data: unknown, opts: { jobId: string }) => ({ id: opts.jobId })),
       getJob: vi.fn(),
@@ -89,11 +89,51 @@ describe('CsvImportService', () => {
     expect(result.errors.some((error) => error.reason.includes('=, +, - o @'))).toBe(true);
   });
 
-  it('accept responde 422 NO_VALID_ROWS si ninguna fila sirve', async () => {
+  it('CA-6.6 accept responde 422 NO_VALID_ROWS si ninguna fila sirve', async () => {
     const service = new CsvImportService({ add: vi.fn() } as unknown as Queue, { create: vi.fn() } as unknown as DiscountService);
     const csv = Buffer.from([HEADER, row({ value: '=1' })].join('\n'));
     await expect(service.accept({ buffer: csv, originalname: 'bad.csv' }, USER)).rejects.toSatisfy(
       (error: unknown) => error instanceof HttpException && error.getStatus() === 422,
     );
+  });
+
+  it('GET /admin/discounts/import/:job_id: status completed y processing; 404 si no existe', async () => {
+    const jobId = '00000000-0000-4000-8000-000000000060';
+    const completedJob = {
+      name: 'promotions.csv-import',
+      data: { total_rows: 2, rows: [], errors: [], performed_by: USER.sub, role: USER.role },
+      returnvalue: { total_rows: 2, imported: 1, errors: [{ row: 2, field: 'value', reason: 'inválido' }] },
+      getState: vi.fn(async () => 'completed' as const),
+    };
+    const processingJob = {
+      name: 'promotions.csv-import',
+      data: { total_rows: 2, rows: [], errors: [{ row: 2, field: 'value', reason: 'inválido' }], performed_by: USER.sub, role: USER.role },
+      returnvalue: null,
+      getState: vi.fn(async () => 'active' as const),
+    };
+    const queue = {
+      add: vi.fn(),
+      getJob: vi.fn(async (id: string) => {
+        if (id === jobId) return completedJob;
+        if (id === '00000000-0000-4000-8000-000000000061') return processingJob;
+        return undefined;
+      }),
+    };
+    const service = new CsvImportService(queue as unknown as Queue, { create: vi.fn() } as unknown as DiscountService);
+
+    await expect(service.status(jobId)).resolves.toEqual({
+      job_id: jobId,
+      status: 'completed',
+      total_rows: 2,
+      imported: 1,
+      errors: [{ row: 2, field: 'value', reason: 'inválido' }],
+    });
+    await expect(service.status('00000000-0000-4000-8000-000000000061')).resolves.toMatchObject({
+      job_id: '00000000-0000-4000-8000-000000000061',
+      status: 'processing',
+      total_rows: 2,
+      imported: 0,
+    });
+    await expect(service.status('00000000-0000-4000-8000-000000000099')).rejects.toThrow(/Importación no encontrada/);
   });
 });
