@@ -263,7 +263,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/accounts/; packages/contracts/src/accounts/; acuerdo y documentación: docs/handoff/accounts-api.md.",
-      "status": "doing",
+      "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
         "account": "opensoma.app@gmail.com",
@@ -275,35 +275,39 @@
         "run": "20261202-cad0",
         "at": "2026-12-02T00:34:31.389Z"
       },
-      "doneAt": null,
-      "doneBy": null,
-      "note": null,
+      "doneAt": "2026-12-02T13:18:08.178Z",
+      "doneBy": {
+        "account": "opensoma.app@gmail.com",
+        "floor": "Marcelo"
+      },
+      "note": "Sesión 20261202-cad0 · rama feature/20261202-cad0",
       "budgetUsd": null,
       "budgetTokens": null,
       "spent": {
-        "usd": 48.2044,
-        "tokens": 111788043,
+        "usd": 72.7585,
+        "tokens": 153125344,
         "runs": {
           "20261202-cad0": {
-            "usd": 48.2044,
+            "usd": 72.7585,
             "floor": "Marcelo",
             "tools": {
               "kiro": 0,
               "codex": 0,
               "cursor": 0,
-              "claude-code": 48.2043,
+              "claude-code": 72.7584,
               "copilot": 0,
               "opencode": 0
             },
-            "tokens": 111788043,
+            "tokens": 153125344,
             "toolTokens": {
-              "codex": 32026053,
-              "claude-code": 20863301,
+              "codex": 43586039,
+              "claude-code": 34820004,
               "copilot": 41883039,
-              "opencode": 17015650
+              "opencode": 20372032,
+              "cursor": 12464230
             },
-            "loops": 21,
-            "redoTokens": 68991121,
+            "loops": 27,
+            "redoTokens": 94577094,
             "roles": {
               "analista": {
                 "kiro": {
@@ -315,7 +319,7 @@
               "arquitecto": {
                 "kiro": {
                   "tokens": 0,
-                  "steps": 2,
+                  "steps": 3,
                   "redo": 0
                 }
               },
@@ -335,9 +339,9 @@
               },
               "tester": {
                 "cursor": {
-                  "tokens": 0,
-                  "steps": 1,
-                  "redo": 0
+                  "tokens": 6825934,
+                  "steps": 10,
+                  "redo": 6
                 },
                 "claude-code": {
                   "tokens": 11006886,
@@ -350,9 +354,9 @@
                   "redo": 12
                 },
                 "opencode": {
-                  "tokens": 5006534,
-                  "steps": 1,
-                  "redo": 1
+                  "tokens": 6790855,
+                  "steps": 2,
+                  "redo": 2
                 }
               },
               "revisor-codigo": {
@@ -370,13 +374,23 @@
                   "tokens": 6042291,
                   "steps": 11,
                   "redo": 8
+                },
+                "opencode": {
+                  "tokens": 84861,
+                  "steps": 1,
+                  "redo": 1
+                },
+                "cursor": {
+                  "tokens": 5638296,
+                  "steps": 9,
+                  "redo": 6
                 }
               },
               "seguridad": {
                 "claude-code": {
-                  "tokens": 4119816,
-                  "steps": 8,
-                  "redo": 2
+                  "tokens": 8370184,
+                  "steps": 15,
+                  "redo": 6
                 },
                 "copilot": {
                   "tokens": 5460191,
@@ -389,16 +403,16 @@
                   "redo": 2
                 },
                 "opencode": {
-                  "tokens": 84861,
-                  "steps": 1,
+                  "tokens": 169720,
+                  "steps": 2,
                   "redo": 1
                 }
               },
               "dev-backend": {
                 "codex": {
-                  "tokens": 30358420,
-                  "steps": 20,
-                  "redo": 14
+                  "tokens": 41398226,
+                  "steps": 27,
+                  "redo": 19
                 },
                 "copilot": {
                   "tokens": 21871095,
@@ -411,9 +425,33 @@
                   "redo": 6
                 },
                 "opencode": {
-                  "tokens": 11924255,
-                  "steps": 3,
-                  "redo": 2
+                  "tokens": 13326596,
+                  "steps": 4,
+                  "redo": 3
+                },
+                "cursor": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 1
+                },
+                "claude-code": {
+                  "tokens": 4126472,
+                  "steps": 4,
+                  "redo": 4
+                }
+              },
+              "calidad-sonar": {
+                "codex": {
+                  "tokens": 520180,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "documentador": {
+                "claude-code": {
+                  "tokens": 5579863,
+                  "steps": 1,
+                  "redo": 0
                 }
               }
             }
@@ -425,7 +463,7 @@
       "times": {
         "startedAt": "2026-12-02T00:34:31.389Z",
         "releasedAt": null,
-        "workedMs": 0,
+        "workedMs": 45816789,
         "stalledMs": 0,
         "waitingMs": 252721,
         "stalls": 0,
@@ -434,7 +472,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T04:12:12.803Z"
+      "updatedAt": "2026-12-02T13:18:08.178Z"
     },
     {
       "id": "P-4",
@@ -1520,6 +1558,14 @@
       "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
       "account": "opensoma.app@gmail.com",
       "text": "espera una respuesta"
+    },
+    {
+      "at": "2026-12-02T13:18:08.178Z",
+      "kind": "finished",
+      "id": "P-3",
+      "title": "E2 API — Cuentas y acceso",
+      "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com"
     }
   ],
   "deadline": null,
