@@ -20,6 +20,25 @@ describe('AdminCatalogController OpenAPI + upload limits', () => {
 
     const adminCreate = openapi.paths['/admin/products']?.post;
     expect(adminCreate?.security).toEqual([{ access_token: [] }]);
+
+    const expectedAdminPaths = [
+      '/admin/products',
+      '/admin/products/{id}',
+      '/admin/products/{id}/publish',
+      '/admin/products/{id}/archive',
+      '/admin/products/{id}/photos',
+      '/admin/products/{id}/photos/order',
+      '/admin/products/{id}/photos/{photoId}',
+      '/admin/categories',
+      '/admin/categories/{id}',
+      '/admin/collections',
+      '/admin/collections/{id}',
+      '/admin/collections/{id}/products',
+      '/admin/collections/{id}/products/{productId}',
+    ];
+    for (const path of expectedAdminPaths) {
+      expect(openapi.paths[path], `OpenAPI missing ${path}`).toBeDefined();
+    }
   });
 
   it('configures FileInterceptor with a 5 MB size limit', () => {
