@@ -3,9 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, ProductStatus, ReservationStatus } from '@prisma/client';
+import { plainToInstance } from 'class-transformer';
 import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProductOrder } from '../dto/product-query.dto';
+import { ProductOrder, ProductQueryDto } from '../dto/product-query.dto';
 import { CatalogService } from '../services/catalog.service';
 import { PricingClient } from '../services/pricing.client';
 
@@ -255,17 +256,24 @@ describe('Catalog public endpoints (integration)', () => {
     expect(products.page).toBe(999);
   });
 
-  it('CA-1.5 combines color and size filters', async () => {
+  it('CA-1.5 combines price range, color and size filters and facets count the filtered set', async () => {
     await seedBaseCatalog();
     const products = await catalog.listProductsByCategorySlug('mujer', {
       color: 'negro',
       size: '38',
+      min_price: 400_000,
+      max_price: 1_500_000,
       page: 1,
       limit: 20,
     });
-    expect(products.items.length).toBeGreaterThan(0);
-    expect(products.items.every((item) => ['remera-basica', 'zapatilla-running-negra'].includes(item.slug))).toBe(true);
+    expect(products.items.map((item) => item.slug).sort()).toEqual([
+      'remera-basica',
+      'zapatilla-running-negra',
+    ]);
     expect(products.items.some((item) => item.slug === 'campera-premium')).toBe(false);
+    expect(products.total).toBe(2);
+    expect(products.facets.color.every((facet) => facet.value === 'negro')).toBe(true);
+    expect(products.facets.size.some((facet) => facet.value === '38' && facet.count === 2)).toBe(true);
   });
 
   it('CA-1.6 GET /collections/:slug/products matches category listing shape', async () => {
@@ -296,6 +304,12 @@ describe('Catalog public endpoints (integration)', () => {
     await expect(catalog.listProductsByCollectionSlug('no-existe', { page: 1, limit: 20 })).rejects.toBeInstanceOf(
       NotFoundException,
     );
+    await expect(catalog.getCollectionBySlug('no-existe')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('ProductQueryDto clamps limit above 100 to 100', () => {
+    const dto = plainToInstance(ProductQueryDto, { limit: '250' });
+    expect(dto.limit).toBe(100);
   });
 
   it('GET /products lists published products with filters and pagination', async () => {
@@ -311,11 +325,24 @@ describe('Catalog public endpoints (integration)', () => {
   });
 
   it('CA-4.1 CA-4.2 CA-4.3 CA-4.4 GET /home returns featured, collections and best_sellers', async () => {
-    await seedBaseCatalog();
+    const seeded = await seedBaseCatalog();
+    for (let i = 0; i < 12; i += 1) {
+      await prisma.product.create({
+        data: {
+          name: `Destacado extra ${i}`,
+          slug: `destacado-extra-${i}`,
+          price_list: 100_000 + i,
+          status: ProductStatus.published,
+          category_id: seeded.mujer.id,
+          featured: true,
+          variants: { create: [{ sku: `FEAT-${i}`, stock_on_hand: 1, stock_reserved: 0 }] },
+        },
+      });
+    }
+
     const home = await catalog.getHome();
 
-    expect(home.featured.length).toBeGreaterThan(0);
-    expect(home.featured.length).toBeLessThanOrEqual(12);
+    expect(home.featured.length).toBe(12);
     expect(home.featured.every((item) => item.featured)).toBe(true);
 
     expect(home.collections).toEqual(
