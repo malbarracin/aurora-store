@@ -1,6 +1,186 @@
 {
  "items": [
   {
+   "id": "gffrb134",
+   "texto": "Corepack de Node 24.0.0 no puede iniciar pnpm 12.25.1 (Cannot find module .../pnpm.cjs): instalar pnpm con `npm install --global pnpm@12.25.1`. Para probar la API en esta PC sin tocarla: `git archive HEAD | docker exec -i <contenedor node:24.0.0-bookworm> tar -x -C /app` en la red del Compose, y leer los tokens de la cola con `docker compose exec redis sh -c 'for k in $(redis-cli --scan --pattern bull:accounts:[0-9]*); do redis-cli --raw hget $k data; done'`.",
+   "tipo": "comando",
+   "rol": "documentador",
+   "run": null,
+   "at": "2026-12-02T13:17:07.490Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "p6e0w54x",
+   "texto": "Con `pnpm dev` (tsx, sin metadatos de decoradores) POST /auth/login responde 500 a todo pedido con encabezado Origin, porque OriginGuard (apps/api/src/modules/accounts/auth/guards/origin.guard.ts) inyecta ConfigService sin @Inject(ConfigService); con curl sin Origin anda. Falta corregirlo antes de E2 WEB.",
+   "tipo": "trampa",
+   "rol": "documentador",
+   "run": null,
+   "at": "2026-12-02T13:17:05.019Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "da8axang",
+   "texto": "Tras DELETE /me, AddressesService y PreferencesService rechazan 401 si isActive=false (lecturas con assertActive; escrituras con FOR UPDATE + chequeo en la misma transacción). Cubierto en me/__tests__/delete.spec.ts con los seis métodos y el access_token previo al borrado.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T13:03:14.964Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "4s3sbwky",
+   "texto": "Tras el rechazo de cuentas inactivas en /me/addresses y /me/preferences: pruebas enfocadas pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/me/__tests__ src/modules/accounts/addresses/__tests__ src/modules/accounts/preferences/__tests__ → 7 archivos, 39 pruebas; pnpm run verify → 14 tareas, 339 pruebas. delete.spec cubre los seis métodos con token obsoleto tras DELETE /me.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T13:02:18.665Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "dobu2awz",
+   "texto": "Tras DELETE /me el access_token JWT sigue válido hasta 15 min: MeService chequea isActive y responde 401, pero /me/addresses y /me/preferences deben hacer lo mismo o se pueden recrear datos personales en la cuenta anonimizada.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T12:55:27.361Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "i1lvfjar",
+   "texto": "Perfil/direcciones/preferencias (/me*): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/me/__tests__ src/modules/accounts/addresses/__tests__ src/modules/accounts/preferences/__tests__ → 7 archivos, 39 pruebas; pnpm run verify → 14 tareas, 339 pruebas. DELETE /me elimina direcciones y preferencias de esa cuenta.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T12:53:52.878Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "sgzhjhc9",
+   "texto": "Al anonimizar una cuenta se eliminan sus direcciones y preferencias; el futuro módulo de pedidos debe conservar una copia inmutable shippingAddress y preservar los pedidos.",
+   "tipo": "decision",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T12:49:13.382Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "yvnz0kce",
+   "texto": "Tras integrar /me con direcciones/preferencias, openapi.json versionado tiene /me, /me/password y /me/email, pero aún no /me/addresses ni /me/preferences; conviene regenerar o completar en el cierre del módulo sin pisar el contenido de /auth/* que otras tareas dejaron a mano.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T12:39:59.993Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "phpaj9d2",
+   "texto": "Tras integrar perfil (/me) con direcciones/preferencias (conflicto intento 2 en accounts.module.ts): pruebas enfocadas me/__tests__ → 5 archivos, 19 pruebas; pnpm run verify → 14 tareas, 33 archivos, 339 pruebas. openapi.json tiene /me, /me/password y /me/email, pero no /me/addresses ni /me/preferences (pendiente del cierre del módulo).",
+   "tipo": "comando",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T12:38:52.504Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "my5ny9rd",
+   "texto": "Al cambiar o resetear contraseña y al confirmar EMAIL_CHANGE hay que invalidar OTP PASSWORD_RESET y EMAIL_CHANGE con pendingCredentialTokens (auth/otp.ts); al confirmar EMAIL_CHANGE también revocar todos los RefreshToken.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T12:32:33.177Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "4otr0dui",
+   "texto": "Tras el arreglo de seguridad de /me (invalidar OTP al cambiar/resetear contraseña y al confirmar EMAIL_CHANGE, throttle 5/min): pruebas enfocadas pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/me/__tests__ → 5 archivos, 19 pruebas; pnpm run verify → 14 tareas, 31 archivos, 315 pruebas.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T12:31:11.884Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "wtojvwni",
+   "texto": "E2 API googleLogin: al vincular Google a una cuenta con isEmailVerified=false hay que poner passwordHash=null y revocar OneTimeToken/refresh pendientes en la misma transacción (updateMany con googleId:null); si no, un registro previo sin verificar conserva la contraseña del atacante tras verificar con Google.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T12:31:11.579Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "czjox1uk",
+   "texto": "Tras el fix de vinculación Google en cuentas sin verificar, las pruebas enfocadas OAuth/recuperación son 18 (incluye regresión passwordHash=null + login 401): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/oauth.spec.ts src/modules/accounts/auth/__tests__/forgot-password.spec.ts src/modules/accounts/auth/__tests__/forgot-password-rate.spec.ts src/modules/accounts/auth/password-reset-token.test.ts",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T12:29:32.816Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "mwesi1w2",
+   "texto": "E2 OAuth: state ausente/inválido responde 400 OAUTH_STATE_INVALID (no 302); error del proveedor con state válido redirige a FRONTEND_URL?error=oauth_failed sin cookies de sesión.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T12:23:06.064Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "qvfghjl8",
+   "texto": "E2 OAuth/recuperación (tester): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/oauth.spec.ts src/modules/accounts/auth/__tests__/forgot-password.spec.ts src/modules/accounts/auth/__tests__/forgot-password-rate.spec.ts src/modules/accounts/auth/password-reset-token.test.ts — 17 pruebas con PostgreSQL y Redis reales; el callback feliz HTTP con Google real queda fuera sin credenciales del proveedor.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T12:20:35.367Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "87z4rw56",
+   "texto": "Tras invalidar OTP al borrar cuenta: pruebas enfocadas me/__tests__ pasan 14/14; pnpm run verify queda en 310 pruebas. Comando: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/me/__tests__",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T12:19:40.179Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "5mtgam3l",
+   "texto": "OAuth y recuperación se verifican con pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/oauth.spec.ts src/modules/accounts/auth/__tests__/forgot-password-rate.spec.ts src/modules/accounts/auth/__tests__/forgot-password.spec.ts; requieren Docker.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T12:17:46.843Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ecalfvh9",
+   "texto": "DELETE /me debe invalidar OneTimeToken pendientes en la misma transacción: un EMAIL_CHANGE previo puede reescribir email en una cuenta anonimizada y dejar ese correo ocupado para siempre.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T12:11:28.901Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "t7e29rdw",
    "texto": "packages/ui ya tiene `react/no-danger` en error para src/** (eslint.config.js) y no tiene dependencias de producción (solo react/react-dom como peer): el `pnpm audit --audit-level=high` del verify reporta 4 moderadas, todas de la cadena de herramientas de desarrollo, y no falla el gate.",
    "tipo": "dato",
@@ -39,6 +219,26 @@
    "at": "2026-12-02T11:43:20.608Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "78u2oq8v",
+   "texto": "E2 direcciones/preferencias: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/addresses/__tests__/addresses.spec.ts src/modules/accounts/preferences/__tests__/preferences.spec.ts — 20 pruebas con PostgreSQL y Redis reales.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T11:38:27.921Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "bztuafuy",
+   "texto": "Tras integrar perfil (/me) con el resto de cuentas: las pruebas enfocadas son pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/me/__tests__ (4 archivos, 12 pruebas) y la verificación completa queda en 308 pruebas; no regenerar openapi.json entero si trae contenido de otras tareas no registradas en el módulo.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T11:37:43.333Z",
+   "veces": 1,
+   "de": "Marcelo"
   },
   {
    "id": "rvu36r4z",
