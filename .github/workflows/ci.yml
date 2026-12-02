@@ -57,6 +57,14 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # `pnpm build` solo compila: la API escribe su OpenAPI al arrancar. Se borra el archivo versionado,
+      # se arranca la API recién compilada contra PostgreSQL y Redis del Compose y el paso falla si no lo escribe.
+      - name: Generar OpenAPI
+        run: |
+          cp .env.example .env
+          docker compose up --detach --wait postgres redis
+          node scripts/generate-openapi.cjs
+
       - name: Guardar OpenAPI
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4 (v4.6.2)
         with:
