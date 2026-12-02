@@ -62,8 +62,8 @@ export class MeController {
   @ApiResponse({ status: 200, description: 'Contraseña actualizada', schema: messageSchema('ok') })
   @ApiResponse({ status: 401, description: 'UNAUTHORIZED o INVALID_CREDENTIALS', schema: errorSchema('UNAUTHORIZED', 'INVALID_CREDENTIALS') })
   @ApiResponse({ status: 422, description: 'WEAK_PASSWORD o VALIDATION_ERROR', schema: errorSchema('WEAK_PASSWORD', 'VALIDATION_ERROR') })
-  changePassword(@CurrentClient() client: ClientPayload, @Body() body: unknown) {
-    return this.me.changePassword(client.id, client.sessionId, parse(ChangePasswordSchema, body, true));
+  changePassword(@CurrentClient() client: ClientPayload, @Body() body: unknown, @Req() request: Request) {
+    return this.me.changePassword(client.id, client.sessionId, parse(ChangePasswordSchema, body, true), correlationId(request));
   }
 
   @Post('email')
@@ -82,8 +82,8 @@ export class MeController {
   @ApiOperation({ summary: 'Anonimizar y desactivar cuenta' })
   @ApiResponse({ status: 200, description: 'Cuenta anonimizada', schema: messageSchema('ok') })
   @ApiResponse({ status: 401, description: 'UNAUTHORIZED', schema: errorSchema('UNAUTHORIZED') })
-  async delete(@CurrentClient() client: ClientPayload, @Res({ passthrough: true }) res: Response) {
-    const result = await this.me.delete(client.id);
+  async delete(@CurrentClient() client: ClientPayload, @Res({ passthrough: true }) res: Response, @Req() request: Request) {
+    const result = await this.me.delete(client.id, correlationId(request));
     this.clearCookies(res);
     return result;
   }

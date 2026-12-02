@@ -45,21 +45,24 @@ export class MeService {
   }
 
   async update(accountId: string, input: UpdateProfileDto): Promise<ProfileDto> {
-    const account = await this.db.account.update({
-      where: { id: accountId },
-      data: {
-        ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
-        ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
-        ...(input.dni !== undefined ? { dni: input.dni } : {}),
-        ...(input.phone !== undefined ? { phone: input.phone } : {}),
-        ...(input.birthDate !== undefined ? { birthDate: new Date(`${input.birthDate}T00:00:00.000Z`) } : {}),
-      },
+    return this.db.$transaction(async (tx) => {
+      const current = await tx.account.findUnique({ where: { id: accountId } });
+      if (!current?.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
+      const account = await tx.account.update({
+        where: { id: accountId },
+        data: {
+          ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
+          ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
+          ...(input.dni !== undefined ? { dni: input.dni } : {}),
+          ...(input.phone !== undefined ? { phone: input.phone } : {}),
+          ...(input.birthDate !== undefined ? { birthDate: new Date(`${input.birthDate}T00:00:00.000Z`) } : {}),
+        },
+      });
+      return this.profile(account);
     });
-    if (!account.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
-    return this.profile(account);
   }
 
-  async changePassword(accountId: string, sessionId: string, input: ChangePasswordDto): Promise<{ ok: true }> {
+  async changePassword(accountId: string, sessionId: string, input: ChangePasswordDto, correlationId: string): Promise<{ ok: true }> {
     if (isWeakPassword(input.newPassword)) throw error(422, 'WEAK_PASSWORD', 'La contraseña es demasiado débil');
     const account = await this.db.account.findUnique({ where: { id: accountId } });
     if (!account?.isActive || !account.passwordHash || !(await verify(account.passwordHash, input.currentPassword))) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
@@ -68,7 +71,7 @@ export class MeService {
       await tx.account.update({ where: { id: accountId }, data: { passwordHash } });
       await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null, NOT: { sessionId } }, data: { revokedAt: new Date() } });
     });
-    this.logger.info({ accountId, sessionId }, 'Contraseña cambiada');
+    this.logger.info({ accountId, sessionId, correlationId }, 'Contraseña cambiada');
     return { ok: true };
   }
 
@@ -85,12 +88,14 @@ export class MeService {
     return { message: 'Verificá el nuevo email para confirmar el cambio' };
   }
 
-  async delete(accountId: string): Promise<{ ok: true }> {
+  async delete(accountId: string, correlationId: string): Promise<{ ok: true }> {
     await this.db.$transaction(async (tx) => {
+      const account = await tx.account.findUnique({ where: { id: accountId } });
+      if (!account?.isActive) throw error(401, 'UNAUTHORIZED', 'Sesión no válida');
       await tx.account.update({ where: { id: accountId }, data: { firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, isActive: false } });
       await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null }, data: { revokedAt: new Date() } });
     });
-    this.logger.info({ accountId }, 'Cuenta anonimizada');
+    this.logger.info({ accountId, correlationId }, 'Cuenta anonimizada');
     return { ok: true };
   }
 }

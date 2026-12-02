@@ -33,5 +33,9 @@ describe('DELETE /me', () => {
     expect(anonymized).toMatchObject({ firstName: null, lastName: null, email: null, passwordHash: null, phone: null, dni: null, birthDate: null, isActive: false });
     expect(await h.db.refreshToken.count({ where: { accountId: account.id, revokedAt: null } })).toBe(0);
     expect(await h.db.address.findUnique({ where: { id: address.id } })).toMatchObject({ id: address.id, accountId: account.id });
+
+    const repeated = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
+    expect(repeated.status).toBe(401);
+    expect(await repeated.json()).toMatchObject({ code: 'UNAUTHORIZED', correlationId: 'test' });
   });
 });

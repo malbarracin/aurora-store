@@ -6,6 +6,8 @@ Este documento fija los contratos que el módulo de cuentas deja para el resto d
 
 Están implementadas las rutas autenticadas `GET /me`, `PATCH /me`, `POST /me/password`, `POST /me/email` y `DELETE /me`. El perfil y las modificaciones usan los esquemas compartidos de cuentas; los campos sensibles nunca se devuelven.
 
+Toda operación sobre `/me` comprueba `isActive` antes de leer o modificar datos: una cuenta anonimizada responde `401 UNAUTHORIZED` aunque el `access_token` todavía no haya vencido, tanto en la repetición de `DELETE /me` como en `PATCH /me` posterior al borrado. Los logs de cambio de contraseña y borrado incluyen `correlationId`, igual que el resto del módulo.
+
 El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia de 24 horas y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta y revoca todas las sesiones sin eliminar direcciones ni pedidos asociados.
 
 ## Estado de la implementación de registro y verificación

@@ -41,6 +41,16 @@ describe('GET/PATCH /me', () => {
     }
   });
 
+  it('rechaza PATCH con un access token obsoleto después de anonimizar', async () => {
+    const { registration } = await verifiedAccount(h, 'me-stale-patch');
+    const cookie = await login(registration.email, registration.password);
+    const removed = await fetch(`${h.base}/me`, { method: 'DELETE', headers: { cookie, 'x-correlation-id': 'test' } });
+    expect(removed.status).toBe(200);
+    const stale = await fetch(`${h.base}/me`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify({ firstName: 'Cambio' }) });
+    expect(stale.status).toBe(401);
+    expect(await stale.json()).toMatchObject({ code: 'UNAUTHORIZED', correlationId: 'test' });
+  });
+
   it('CA-14: las rutas /me están incluidas en OpenAPI', () => {
     expect(h.openapi.paths['/me']).toBeTruthy();
     expect(h.openapi.paths['/me']?.get).toBeTruthy();
