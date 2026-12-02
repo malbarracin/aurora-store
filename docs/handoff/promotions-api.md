@@ -40,6 +40,7 @@ apps/api/src/modules/promotions/
 │   ├── admin-flash-offers.controller.ts # alta/edición de ofertas relámpago
 │   ├── admin-import.controller.ts       # CSV import 202 + status del job
 │   ├── admin-preview.controller.ts      # GET /admin/pricing/preview
+│   ├── metrics.controller.ts            # GET /metrics (Prometheus)
 │   └── internal-flash.controller.ts     # POST /internal/promotions/flash-stock/decrement
 ├── services/
 │   ├── pricing.service.ts               # motor: descuento directo, promo cantidad, tope
@@ -67,8 +68,10 @@ apps/api/src/modules/promotions/
 │   ├── csv-import.processor.ts          # promotions.csv-import
 │   └── price-history.processor.ts       # promotions.catalog-event
 ├── dto/                                 # esquemas Zod reexportados de @aurora/contracts/promotions
+├── metrics/
+│   └── promotions.metrics.ts            # histograma, contadores y gauge Prometheus
 └── seed/
-    └── promotions.seed.ts               # (pendiente) Black Friday de ejemplo
+    └── promotions.seed.ts               # Black Friday, cupón BFRIDAY30, flash 50 u., cuotas
 ```
 
 ---
@@ -86,6 +89,7 @@ GET  /campaigns/upcoming                → { items: Campaign[] }
 GET  /campaigns/:slug                   → CampaignDetail (con products[])
 GET  /offers                            → { items: OfferItem[], total, page, limit }
 GET  /offers?category=<slug>            → filtrado por categoría
+GET  /metrics                           → texto Prometheus (pricing, caché, cupones, flash)
 ```
 
 ### Administración (cookie `access_token`, roles `admin` o `marketing`)
@@ -484,30 +488,30 @@ pnpm --filter @aurora/api seed:promotions
 pnpm db:seed
 ```
 
-La semilla crea:
-- Categoría de descuento "Mujer 20 %" (scope: `category`, vigente siempre).
-- Campaña "Black Friday" con `starts_at = 2026-11-29T03:00:00Z` (00:00 Argentina), descuento 30 % en toda la tienda, `theme: black_friday`, `non_combinable: true`.
-- Oferta relámpago en zapatilla de mujer durante el Black Friday (5 unidades).
-- Cupón `BFRIDAY30`: 30 % OFF, mínimo $5 000, 100 usos totales, 1 por cliente.
+La semilla crea (idempotente con upsert; requiere `pnpm seed:catalog` antes):
+- Descuento de categoría "Mujer 20 %" (scope: `category`, vigente siempre).
+- Campaña "Black Friday" con `starts_at = 2026-11-29T03:00:00Z` / `ends_at = 2026-11-30T03:00:00Z` (00:00 Argentina), descuento directo 30 % en categoría Mujer, `theme: black_friday`, `non_combinable: true`.
+- Oferta relámpago en `zapatilla-running-negra` durante el Black Friday (**50** unidades; descuento propio 40 % mientras el stock viva).
+- Cupón `BFRIDAY30`: 30 % OFF, mínimo $5 000 (500000 centavos), 1000 usos totales, 1 por cliente.
 - Cuotas: 3, 6 y 12 cuotas sin interés.
 
-Para probar el Black Friday con reloj simulado (variable de entorno en tests):
+Para probar el Black Friday con reloj simulado (variable de entorno; la lee `dateProviderFromEnv` / `DATE_PROVIDER`):
 
 ```bash
-PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest run src/modules/promotions
+PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions
 ```
 
 ---
 
 ## Observabilidad
 
-- **Logs**: JSON estructurado con `correlationId` en cada cálculo de precio, transición de campaña y evento emitido. Sin datos personales ni secretos.
-- **Métricas en `/metrics`** (Prometheus):
-  - `promotions_pricing_duration_ms` — histograma de latencia de pricing.
-  - `promotions_cache_hits_total` / `promotions_cache_misses_total` — aciertos y fallos de Redis.
-  - `promotions_coupon_validations_total` — validaciones por resultado.
-  - `promotions_flash_stock_remaining` — gauge de stock restante por oferta.
-- **Dónde mirar en local**: `pnpm --filter @aurora/api dev` y filtrar por `"context":"PromotionsModule"` o `"context":"PricingService"`.
+- **Logs**: JSON estructurado (nestjs-pino) con `correlationId` del pedido. Cada cálculo de precio en nivel `debug` incluye `product_id`, `variant_id`, `discount_applied`, `price_final`, `cache_hit`. Nunca se loguea `coupon_code` en contexto de cliente ni `customer_id` en texto libre.
+- **Métricas en `GET /metrics`** (Prometheus, `prom-client`):
+  - `promotions_pricing_duration_ms` — histograma de latencia de `POST /pricing/products` y `POST /pricing/cart` (label `endpoint`).
+  - `promotions_cache_hits_total` / `promotions_cache_misses_total` — aciertos y fallos de Redis (label `key_type`).
+  - `promotions_coupon_validations_total` — validaciones por resultado (label `valid`).
+  - `promotions_flash_stock_remaining` — gauge de stock restante por oferta (label `flash_offer_id`).
+- **Dónde mirar en local**: `pnpm --filter @aurora/api dev` y filtrar por `"context":"PricingService"` / `"context":"CouponService"`; métricas en `http://localhost:4000/metrics`.
 
 ---
 
@@ -554,14 +558,18 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
 ## Cómo se prueba
 
 ```bash
-# Unitarias + HTTP del módulo (excluye *.integration.spec.ts)
+# Unitarias + HTTP del módulo (excluye *.integration.spec.ts si el runner las filtra)
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions
+
+# Semilla + métricas + reloj
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/seed src/modules/promotions/metrics src/modules/promotions/clock.test.ts src/modules/promotions/promotions.openapi.test.ts
 
 # Integración contra PostgreSQL (Testcontainers; Redis simulado)
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/public-promotions.integration.spec.ts
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/pricing.service.integration.spec.ts
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/services/flash-offer.service.integration.spec.ts
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/workers/campaign-transition.processor.integration.spec.ts
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/seed/promotions.seed.integration.spec.ts
 ```
 
 Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz corre lint, tipos y el conjunto de pruebas del monorepo.
@@ -591,10 +599,12 @@ Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz 
 | CA-6.5, CA-6.6 CSV: límite 1000, fórmulas `=+-@`, enqueue 202, process | `services/csv-import.service.test.ts` y `workers/csv-import.processor.test.ts` |
 | Banner href / theme | `utils/banner-validation.test.ts` |
 | Vista previa `at` inválido → INVALID_DATE | `controllers/admin-preview.controller.test.ts` |
+| Semilla Black Friday idempotente; reloj 00:00 AR → active + 30 % | `seed/promotions.seed.test.ts`, `seed/promotions.seed.integration.spec.ts` |
+| Métricas Prometheus en `/metrics` | `metrics/promotions.metrics.test.ts` |
+| OpenAPI con rutas del módulo promotions | `promotions.openapi.test.ts` |
 
 ## Qué falta o queda para después
 
-- Semilla Black Friday y métricas Prometheus (siguientes entregas del módulo).
 - `postal_code` en `POST /pricing/cart`: se acepta pero no cambia el envío hasta que existan zonas.
 - Un cupón de monto fijo puede dejar el total de productos en `0`: el tope del 10 % protege el precio de cada
   producto, no el cupón. Falta que negocio confirme si es lo esperado.

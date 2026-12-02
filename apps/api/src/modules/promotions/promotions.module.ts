@@ -6,8 +6,9 @@ import type { Environment } from '../../config/env';
 import { InternalTokenGuard } from '../catalog/guards/internal-token.guard';
 import { JwtAuthGuard } from '../catalog/guards/jwt-auth.guard';
 import { RolesGuard } from '../catalog/guards/roles.guard';
-import { DATE_PROVIDER, systemDateProvider } from './clock';
+import { DATE_PROVIDER, dateProviderFromEnv } from './clock';
 import { PROMOTIONS_QUEUE } from './promotions.constants';
+import { PromotionsMetricsService } from './metrics/promotions.metrics';
 import { PromotionsCacheService } from './services/promotions-cache.service';
 import { PricingService } from './services/pricing.service';
 import { CartPricingService } from './services/cart-pricing.service';
@@ -16,6 +17,7 @@ import { CampaignService } from './services/campaign.service';
 import { PricingController } from './controllers/pricing.controller';
 import { CouponsController } from './controllers/coupons.controller';
 import { CampaignsController } from './controllers/campaigns.controller';
+import { MetricsController } from './controllers/metrics.controller';
 import { AdminCampaignsController } from './controllers/admin-campaigns.controller';
 import { AdminCouponsController } from './controllers/admin-coupons.controller';
 import { AdminDiscountsController } from './controllers/admin-discounts.controller';
@@ -60,6 +62,7 @@ import { PromotionsProcessor } from './workers/promotions.processor';
     PricingController,
     CouponsController,
     CampaignsController,
+    MetricsController,
     // Antes que AdminDiscountsController: `/admin/discounts/import` no tiene que caer en `/admin/discounts/:id`.
     AdminImportController,
     AdminDiscountsController,
@@ -70,7 +73,8 @@ import { PromotionsProcessor } from './workers/promotions.processor';
     InternalFlashController,
   ],
   providers: [
-    { provide: DATE_PROVIDER, useValue: systemDateProvider },
+    { provide: DATE_PROVIDER, useFactory: () => dateProviderFromEnv() },
+    PromotionsMetricsService,
     PromotionsCacheService,
     PricingService,
     CartPricingService,
@@ -95,6 +99,7 @@ import { PromotionsProcessor } from './workers/promotions.processor';
   ],
   exports: [
     DATE_PROVIDER,
+    PromotionsMetricsService,
     PromotionsCacheService,
     PricingService,
     CartPricingService,

@@ -12,7 +12,8 @@
     "verify": "node scripts/verify.cjs",
     "db:migrate": "pnpm --filter @aurora/api db:migrate",
     "db:seed": "pnpm --filter @aurora/api db:seed",
-    "seed:catalog": "pnpm --filter @aurora/api seed:catalog"
+    "seed:catalog": "pnpm --filter @aurora/api seed:catalog",
+    "seed:promotions": "pnpm --filter @aurora/api seed:promotions"
   },
   "devDependencies": { "turbo": "2.11.13" }
 }

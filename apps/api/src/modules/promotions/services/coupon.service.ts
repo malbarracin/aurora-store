@@ -1,8 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { CouponValidateRequest, CouponValidation } from '@aurora/contracts/promotions';
 import type { Coupon } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { DATE_PROVIDER, type DateProvider } from '../clock';
+import { PromotionsMetricsService } from '../metrics/promotions.metrics';
 import { CartPricingService } from './cart-pricing.service';
 import { directDiscountAmount, isDirectDiscount } from './pricing-rules';
 
@@ -28,6 +29,7 @@ export class CouponService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CartPricingService) private readonly cart: CartPricingService,
     @Inject(DATE_PROVIDER) private readonly clock: DateProvider,
+    @Optional() @Inject(PromotionsMetricsService) private readonly metrics?: PromotionsMetricsService,
   ) {}
 
   async validate(request: CouponValidateRequest, options: CouponValidationOptions = {}): Promise<CouponValidation> {
@@ -36,6 +38,7 @@ export class CouponService {
     const result = await this.evaluate(coupon, request, now, options);
     // Ni el código ni el cliente van al log.
     this.logger.debug({ msg: 'Cupón validado', valid: result.valid, reason: result.valid ? null : result.reason });
+    this.metrics?.recordCouponValidation(result.valid);
     return result;
   }
 

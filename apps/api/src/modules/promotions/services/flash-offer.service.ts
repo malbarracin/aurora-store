@@ -1,5 +1,5 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import type { AdminFlashOffer, DecrementFlashStockRequest, DecrementFlashStockResponse } from '@aurora/contracts/promotions';
 import type { FlashOffer as FlashOfferRow, Prisma } from '@prisma/client';
 import type { Queue } from 'bullmq';
@@ -7,6 +7,7 @@ import type { AuthUser } from '../../catalog/guards/jwt-auth.guard';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { CreateFlashOfferDto } from '../dto/create-flash-offer.dto';
 import type { UpdateFlashOfferDto } from '../dto/update-flash-offer.dto';
+import { PromotionsMetricsService } from '../metrics/promotions.metrics';
 import { PROMOTIONS_JOBS, PROMOTIONS_QUEUE } from '../promotions.constants';
 import type { FlashOfferSoldOutEvent } from '../workers/events.processor';
 import { actorId, assertWindow, domainError } from './admin-support';
@@ -52,6 +53,7 @@ export class FlashOfferService {
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(PricingInvalidationService) private readonly invalidation: PricingInvalidationService,
     @InjectQueue(PROMOTIONS_QUEUE) private readonly queue: Queue,
+    @Optional() @Inject(PromotionsMetricsService) private readonly metrics?: PromotionsMetricsService,
   ) {}
 
   async create(input: CreateFlashOfferDto, user: AuthUser): Promise<AdminFlashOffer> {
@@ -173,6 +175,7 @@ export class FlashOfferService {
     });
 
     await this.invalidation.forProducts([result.productId]);
+    this.metrics?.setFlashStockRemaining(input.flash_offer_id, result.stockRemaining);
     if (result.soldOutEvent) {
       await this.queue.add(PROMOTIONS_JOBS.EVENT, result.soldOutEvent);
       this.logger.log({

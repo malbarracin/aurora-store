@@ -296,3 +296,43 @@ describe('PricingService — caché de precios', () => {
     expect(cache.set).not.toHaveBeenCalled();
   });
 });
+
+describe('PricingService — observabilidad (CA-TASK-33)', () => {
+  it('CA-TASK-33 #6 el debug de cada cálculo incluye product_id, variant_id, discount_applied, price_final y cache_hit', async () => {
+    const debug = vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
+    const cache = fakeCache();
+    const service = build(fakePrisma([categoryDiscount(2000)]), cache);
+
+    await service.priceProducts([{ product_id: productId }]);
+    await service.priceProducts([{ product_id: productId }]);
+
+    const payloads = debug.mock.calls
+      .map(([message]) => message)
+      .filter((message): message is Record<string, unknown> => typeof message === 'object' && message !== null && 'msg' in message);
+
+    expect(payloads).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          msg: 'Precio calculado',
+          product_id: productId,
+          variant_id: null,
+          discount_applied: expect.any(String),
+          price_final: 80000,
+          cache_hit: false,
+        }),
+        expect.objectContaining({
+          msg: 'Precio calculado',
+          product_id: productId,
+          variant_id: null,
+          price_final: 80000,
+          cache_hit: true,
+        }),
+      ]),
+    );
+
+    const logged = JSON.stringify(payloads);
+    expect(logged).not.toContain('coupon_code');
+    expect(logged).not.toContain('customer_id');
+    debug.mockRestore();
+  });
+});
