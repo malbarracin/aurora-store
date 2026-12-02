@@ -11,7 +11,8 @@
     "typecheck": "turbo typecheck",
     "verify": "node scripts/verify.cjs",
     "db:migrate": "pnpm --filter @aurora/api db:migrate",
-    "db:seed": "pnpm --filter @aurora/api db:seed"
+    "db:seed": "pnpm --filter @aurora/api db:seed",
+    "seed:catalog": "pnpm --filter @aurora/api seed:catalog"
   },
   "devDependencies": { "turbo": "2.11.13" }
 }

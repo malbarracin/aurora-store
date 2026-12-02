@@ -10,6 +10,7 @@
     "test": "vitest run --pool=threads",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
+    "seed:catalog": "tsx src/modules/catalog/seed/catalog.seed.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

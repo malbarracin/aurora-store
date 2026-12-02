@@ -80,7 +80,9 @@ apps/api/src/modules/catalog/
 │   ├── reserve-stock.dto.ts
 │   └── product-query.dto.ts           # filtros, orden, paginación
 └── seed/
-    └── catalog.seed.ts                # 60 productos con variantes, stock y fotos
+    ├── catalog.seed.ts                # 60 productos con variantes, stock y fotos
+    ├── catalog-data.ts                # definiciones determinísticas (15×4)
+    └── placeholder-image.ts           # PNG sintético local (libre de derechos)
 ```
 
 **Listo en `CatalogModule`:**
@@ -103,7 +105,7 @@ apps/api/src/modules/catalog/
 - `EventsProcessor`: valida y registra `product.updated` / `stock.changed` / `stock.back_in_stock` (payload listo para E8/E9).
 - `ExpirationProcessor`: `upsertJobScheduler` cada 60 s → `catalog.expire-reservations` → `StockService.expirePendingReservations()`.
 
-**Pendiente en tareas siguientes:** semilla de 60 productos.
+**Listo — semilla:** `seedCatalog` / `pnpm --filter @aurora/api seed:catalog` (también `pnpm db:seed`). 60 productos published (15 Mujer / Hombre / Niños / Accesorios), ≥2 variantes con stock, foto PNG local en MinIO `catalog` (`products/<product_id>/<uuid>.png`), encola `catalog.index` e indexa en Meilisearch de forma síncrona (idempotente por slug/SKU).
 
 ### PricingClient (E4)
 
@@ -594,8 +596,25 @@ Cómo probar workers:
 pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/workers
 ```
 
+## Semilla del catálogo
+
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm --filter @aurora/api seed:catalog` | Ejecuta `apps/api/src/modules/catalog/seed/catalog.seed.ts` |
+| `pnpm db:seed` | Misma semilla vía `prisma/seed.ts` |
+
+Requisitos: Postgres, Redis, Meilisearch y MinIO levantados (`docker compose up -d --wait`) y migraciones aplicadas.
+
+Tras la semilla:
+
+```bash
+curl -s 'http://localhost:4000/search?q=zapatilla' | jq '.total'
+curl -s 'http://localhost:4000/search?q=zapatila%20negra' | jq '.items[].name'
+```
+
+Fotos: placeholder PNG sintético embebido en `placeholder-image.ts` (origen `local:…`, no depende de un CDN externo).
+
 ## Qué falta o queda para después
 
 - Filtro `collection` en `GET /search` (requiere atributo filtrable en el índice).
 - Cache de `price_final` si E4 está lento (el cliente ya hace batch por página vía `product_ids`).
-- Semilla de 60 productos con variantes, stock y fotos en MinIO.
