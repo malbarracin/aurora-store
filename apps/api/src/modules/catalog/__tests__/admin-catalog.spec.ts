@@ -503,4 +503,209 @@ describe('Admin catalog (integration)', () => {
     const stillDraft = await prisma.product.findUniqueOrThrow({ where: { id: product.id } });
     expect(stillDraft.status).toBe(ProductStatus.draft);
   });
+
+  it('CA-6.1 creates a variant with size, color and unique SKU', async () => {
+    const category = await prisma.category.create({ data: { name: 'Mujer', slug: 'mujer-var' } });
+    const product = await admin.createProduct({
+      name: 'Zapatilla Negra',
+      price_list: 1_200_000,
+      category_id: category.id,
+    });
+
+    const variant = await admin.createVariant(product.id, {
+      sku: 'ZAP-NEG-38',
+      color: 'negro',
+      size: '38',
+    });
+
+    expect(variant.sku).toBe('ZAP-NEG-38');
+    expect(variant.color).toBe('negro');
+    expect(variant.size).toBe('38');
+    expect(variant.stock_on_hand).toBe(0);
+    expect(variant.stock_available).toBe(0);
+    expect(variant.in_stock).toBe(false);
+  });
+
+  it('CA-6.2 rejects a duplicate SKU with 422 SKU duplicado', async () => {
+    const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre-sku' } });
+    const product = await admin.createProduct({
+      name: 'Remera',
+      price_list: 400_000,
+      category_id: category.id,
+    });
+    await admin.createVariant(product.id, { sku: 'REM-SKU-01', color: 'blanco', size: 'M' });
+
+    await expect(
+      admin.createVariant(product.id, { sku: 'REM-SKU-01', color: 'negro', size: 'L' }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ message: 'SKU duplicado' }),
+    });
+  });
+
+  it('CA-6.3 updates a variant and enqueues product.updated', async () => {
+    const category = await prisma.category.create({ data: { name: 'Niños', slug: 'ninos-var' } });
+    const product = await admin.createProduct({
+      name: 'Buzo',
+      price_list: 600_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, {
+      sku: 'BUZ-K-01',
+      color: 'azul',
+      size: '8',
+    });
+    await admin.publishProduct(product.id);
+    queueAdds.length = 0;
+
+    const updated = await admin.updateVariant(variant.id, { color: 'rojo', size: '10' });
+
+    expect(updated.color).toBe('rojo');
+    expect(updated.size).toBe('10');
+    expect(updated.sku).toBe('BUZ-K-01');
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: product.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({
+            event: 'product.updated',
+            product_id: product.id,
+            status: 'published',
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it('deletes a variant', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'acc-del' } });
+    const product = await admin.createProduct({
+      name: 'Gorra Del',
+      price_list: 100_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'GOR-DEL-01' });
+
+    await admin.deleteVariant(variant.id);
+
+    const remaining = await prisma.variant.findMany({ where: { product_id: product.id } });
+    expect(remaining).toHaveLength(0);
+  });
+
+  it('CA-8.1 adjusts stock with delta and reason, enqueues stock.changed and index', async () => {
+    const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre-stock' } });
+    const product = await admin.createProduct({
+      name: 'Jean',
+      price_list: 900_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'JEAN-01', size: '32' });
+    await prisma.variant.update({
+      where: { id: variant.id },
+      data: { stock_on_hand: 3 },
+    });
+    queueAdds.length = 0;
+    const logSpy = vi.spyOn(Logger.prototype, 'log');
+
+    const result = await admin.adjustStock(
+      variant.id,
+      { delta: 5, reason: 'inventario físico' },
+      'admin-uuid-1',
+    );
+
+    expect(result.delta).toBe(5);
+    expect(result.reason).toBe('inventario físico');
+    expect(result.stock_on_hand).toBe(8);
+    expect(result.variant_id).toBe(variant.id);
+    expect(result.adjustment_id).toBeTruthy();
+
+    const stored = await prisma.stockAdjustment.findUniqueOrThrow({
+      where: { id: result.adjustment_id },
+    });
+    expect(stored.created_by).toBe('admin-uuid-1');
+    expect(stored.delta).toBe(5);
+
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: product.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({
+            event: 'stock.changed',
+            variant_id: variant.id,
+            product_id: product.id,
+            stock_available: 8,
+          }),
+        }),
+      ]),
+    );
+    expect(queueAdds.some((job) => (job.data as { event?: string }).event === 'stock.back_in_stock')).toBe(
+      false,
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        msg: 'Stock adjusted',
+        variant_id: variant.id,
+        delta: 5,
+        reason: 'inventario físico',
+      }),
+    );
+    logSpy.mockRestore();
+  });
+
+  it('CA-8.1 emits stock.back_in_stock when stock goes from 0 to >0', async () => {
+    const category = await prisma.category.create({ data: { name: 'Mujer', slug: 'mujer-bis' } });
+    const product = await admin.createProduct({
+      name: 'Falda Bis',
+      price_list: 450_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'FAL-BIS-01' });
+    queueAdds.length = 0;
+
+    await admin.adjustStock(variant.id, { delta: 1, reason: 'reingreso' }, 'admin-uuid-2');
+
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({ event: 'stock.changed', stock_available: 1 }),
+        }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({
+            event: 'stock.back_in_stock',
+            variant_id: variant.id,
+            product_id: product.id,
+          }),
+        }),
+      ]),
+    );
+  });
+
+  it('CA-8.2 rejects an adjustment that would make stock negative', async () => {
+    const category = await prisma.category.create({ data: { name: 'Niños', slug: 'ninos-neg' } });
+    const product = await admin.createProduct({
+      name: 'Short',
+      price_list: 200_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'SHO-NEG-01' });
+    await prisma.variant.update({
+      where: { id: variant.id },
+      data: { stock_on_hand: 2 },
+    });
+
+    await expect(
+      admin.adjustStock(variant.id, { delta: -3, reason: 'merma' }, 'admin-uuid-3'),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        message: 'El stock resultante no puede ser negativo',
+      }),
+    });
+
+    const unchanged = await prisma.variant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(unchanged.stock_on_hand).toBe(2);
+    expect(await prisma.stockAdjustment.count()).toBe(0);
+  });
 });

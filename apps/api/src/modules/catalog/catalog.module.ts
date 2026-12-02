@@ -5,6 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import type { Environment } from '../../config/env';
 import { CATALOG_QUEUE } from './catalog.constants';
 import { AdminCatalogController } from './controllers/admin-catalog.controller';
+import { AdminVariantsController } from './controllers/admin-variants.controller';
 import { CatalogController } from './controllers/catalog.controller';
 import { InternalStockController } from './controllers/internal-stock.controller';
 import { ReadyController } from './controllers/ready.controller';
@@ -44,6 +45,7 @@ import { StockService } from './services/stock.service';
     ReadyController,
     InternalStockController,
     AdminCatalogController,
+    AdminVariantsController,
   ],
   providers: [
     InternalTokenGuard,
