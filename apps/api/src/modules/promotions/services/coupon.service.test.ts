@@ -200,7 +200,7 @@ describe('CouponService.validate — CA-3.*', () => {
     expect(priceCart).not.toHaveBeenCalled();
   });
 
-  it('no deja el código ni el cliente en los logs', async () => {
+  it('CA-TASK-33 #7 no loguea coupon_code ni customer_id en texto libre', async () => {
     const debug = vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
     const { service } = createService({ coupon: coupon({ max_uses_per_customer: 1 }), customerUses: 1 });
 
@@ -210,5 +210,8 @@ describe('CouponService.validate — CA-3.*', () => {
     expect(logged).toContain('CUSTOMER_MAX_USES_REACHED');
     expect(logged).not.toContain('BFRIDAY30');
     expect(logged).not.toContain(CUSTOMER_ID);
+    expect(logged).not.toContain('coupon_code');
+    expect(logged).not.toContain('customer_id');
+    debug.mockRestore();
   });
 });
