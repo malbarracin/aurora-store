@@ -32,7 +32,10 @@ export class AddressesService {
 
   async create(accountId: string, data: CreateAddressDto): Promise<AddressDto> {
     const row = await this.db.$transaction(async (tx) => {
-      if (data.isDefault) await tx.address.updateMany({ where: { accountId, isDefault: true }, data: { isDefault: false } });
+      if (data.isDefault) {
+        await tx.$queryRaw`SELECT id FROM "Account" WHERE id = ${accountId} FOR UPDATE`;
+        await tx.address.updateMany({ where: { accountId, isDefault: true }, data: { isDefault: false } });
+      }
       return tx.address.create({ data: { ...data, accountId } });
     });
     return toDto(row);
@@ -40,6 +43,9 @@ export class AddressesService {
 
   async update(accountId: string, id: string, data: UpdateAddressDto): Promise<AddressDto> {
     const row = await this.db.$transaction(async (tx) => {
+      if (data.isDefault === true) {
+        await tx.$queryRaw`SELECT id FROM "Account" WHERE id = ${accountId} FOR UPDATE`;
+      }
       const owned = await tx.address.findFirst({ where: { id, accountId }, select: { id: true } });
       if (!owned) throw notFound();
       if (data.isDefault === true) {

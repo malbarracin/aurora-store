@@ -65,6 +65,8 @@ Para probar estas rutas: `pnpm --filter @aurora/api test` ejecuta la integració
 | GET | `/me/preferences` | Sí | Lee preferencias (newsletter, talle habitual) |
 | PATCH | `/me/preferences` | Sí | Actualiza preferencias |
 
+Las altas y cambios de dirección principal serializan las operaciones por cuenta en PostgreSQL, para mantener una sola dirección principal también ante solicitudes simultáneas. La consulta y modificación comprueban la propiedad de cada dirección; una dirección inexistente o ajena devuelve `404 NOT_FOUND`. Las preferencias aceptan los talles XS a XXL, calzado 36 a 46 y `null`.
+
 ## Sesión — cómo funciona
 
 La API emite dos cookies en cada login exitoso:

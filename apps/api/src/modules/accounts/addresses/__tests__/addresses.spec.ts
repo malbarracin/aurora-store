@@ -163,6 +163,17 @@ describe('GET/POST/PATCH/DELETE /me/addresses', () => {
     expect(afterCreate.find((row) => row.id === second.id)?.isDefault).toBe(false);
   });
 
+  it('CA-11.5: solicitudes simultáneas conservan una sola dirección principal', async () => {
+    const a = await signIn(h, 'addr-concurrent');
+    const first = await createdAddress(h, a.cookie);
+    const second = await createdAddress(h, a.cookie);
+    const responses = await Promise.all([first, second].map((address) =>
+      request(h, 'PATCH', `/me/addresses/${address.id}`, { cookie: a.cookie, body: { isDefault: true } }),
+    ));
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(await h.db.address.count({ where: { accountId: a.account.id, isDefault: true } })).toBe(1);
+  });
+
   it('CA-11.6: DELETE /me/addresses/:id propio responde 200 y la borra para siempre', async () => {
     const a = await signIn(h, 'addr-delete');
     const created = await createdAddress(h, a.cookie);
