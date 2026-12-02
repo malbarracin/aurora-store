@@ -1,0 +1,223 @@
+# Handoff — E2 API: Cuentas y acceso
+
+Este documento fija los contratos que el módulo de cuentas deja para el resto de la API y para el frontend. Cualquier módulo que necesite autenticar rutas o leer el cliente actual trabaja contra lo que aquí se describe.
+
+## Rutas disponibles
+
+### Autenticación
+
+| Método | Ruta | Autenticación | Descripción |
+| --- | --- | --- | --- |
+| POST | `/auth/register` | No | Crea cuenta nueva |
+| POST | `/auth/verify-email` | No (token) | Verifica email con token de un solo uso |
+| POST | `/auth/verify-email/resend` | No | Reenvía el email de verificación |
+| POST | `/auth/login` | No | Login con email/contraseña |
+| POST | `/auth/refresh` | No (cookie) | Rota el refresh_token y emite nuevas cookies |
+| POST | `/auth/logout` | Sí | Invalida el refresh_token actual |
+| POST | `/auth/logout-all` | Sí | Invalida todos los refresh_token del cliente |
+| GET | `/auth/google` | No | Inicia flujo OAuth Google |
+| GET | `/auth/google/callback` | No | Callback OAuth Google |
+| POST | `/auth/forgot-password` | No | Solicita recuperación de contraseña |
+| POST | `/auth/reset-password` | No (token) | Establece nueva contraseña |
+
+### Perfil y cuenta
+
+| Método | Ruta | Autenticación | Descripción |
+| --- | --- | --- | --- |
+| GET | `/me` | Sí | Perfil del cliente autenticado |
+| PATCH | `/me` | Sí | Actualiza nombre, apellido, DNI, teléfono, fecha de nacimiento |
+| POST | `/me/password` | Sí | Cambia la contraseña (invalida las otras sesiones) |
+| POST | `/me/email` | Sí | Solicita cambio de email |
+| DELETE | `/me` | Sí | Anonimiza y desactiva la cuenta |
+| GET | `/me/addresses` | Sí | Lista direcciones del cliente |
+| POST | `/me/addresses` | Sí | Agrega dirección |
+| PATCH | `/me/addresses/:id` | Sí | Actualiza dirección propia |
+| DELETE | `/me/addresses/:id` | Sí | Borra dirección propia |
+| GET | `/me/preferences` | Sí | Lee preferencias (newsletter, talle habitual) |
+| PATCH | `/me/preferences` | Sí | Actualiza preferencias |
+
+## Sesión — cómo funciona
+
+La API emite dos cookies en cada login exitoso:
+
+| Cookie | TTL | Path |
+| --- | --- | --- |
+| `access_token` | 15 min | `/` |
+| `refresh_token` | 30 días | `/auth/refresh` |
+
+Ambas son `httpOnly`, `Secure`, `SameSite=Lax`. El cliente nunca accede al valor desde JavaScript.
+
+El frontend debe hacer todas las llamadas con `credentials: 'include'` para que las cookies se adjunten automáticamente.
+
+Cuando el `access_token` expira, el cliente llama a `POST /auth/refresh` para obtener un nuevo par de cookies sin que el usuario tenga que volver a loguearse.
+
+## Lo que exporta este módulo para otros módulos de la API
+
+```ts
+// import desde apps/api/src/modules/accounts
+import { SessionGuard, CurrentClient, GuestIdParam } from '../accounts';
+```
+
+### `SessionGuard`
+
+Guard de NestJS que valida el `access_token` de la cookie. Devuelve 401 si no hay cookie o si el token es inválido o está vencido.
+
+```ts
+@UseGuards(SessionGuard)
+@Get('mis-pedidos')
+getMisPedidos(@CurrentClient() client: ClientPayload) {
+  // client.id, client.email, client.isEmailVerified
+}
+```
+
+### `@CurrentClient()`
+
+Decorador de parámetro que extrae el payload del JWT validado. Solo funciona dentro de una ruta protegida por `SessionGuard`.
+
+```ts
+interface ClientPayload {
+  id: string;
+  email: string;
+  isEmailVerified: boolean;
+}
+```
+
+E6 API (checkout) usa `isEmailVerified` para bloquear compras de cuentas sin email confirmado.
+
+### `GuestIdParam`
+
+Decorador de parámetro que lee el `guestId` de la cookie de invitado. Devuelve `string | undefined`; si no hay cookie, devuelve `undefined`.
+
+```ts
+@Get('carrito')
+getCarrito(@GuestIdParam() guestId: string | undefined) {
+  // usar guestId si no hay cliente autenticado
+}
+```
+
+## Eventos emitidos
+
+Todos los eventos van a la cola BullMQ `accounts`. E9 API escucha esta cola para enviar los emails transaccionales.
+
+| Evento | Payload | Quién lo consume |
+| --- | --- | --- |
+| `account.registered` | `{ accountId }` | E9 API (email de bienvenida) |
+| `account.email_verification_requested` | `{ accountId, email, token }` | E9 API (email con link de verificación) |
+| `account.password_reset_requested` | `{ accountId, email, token }` | E9 API (email con link de recuperación) |
+| `account.logged_in` | `{ accountId, guestId? }` | E5 API (unir carrito del invitado con el de la cuenta) |
+
+El campo `token` en los eventos de email contiene el token en claro para que E9 API lo incluya en el link. E9 API es responsable de construir la URL completa del link.
+
+## Contratos Zod en `packages/contracts`
+
+```ts
+import {
+  RegisterSchema,
+  LoginSchema,
+  ProfileSchema,
+  AddressSchema,
+  PreferencesSchema,
+  AccountErrorCodes,
+} from '@aurora/contracts/accounts';
+```
+
+## Códigos de error estables
+
+| Código | HTTP | Cuándo |
+| --- | --- | --- |
+| `EMAIL_TAKEN` | 409 | El email ya pertenece a otra cuenta |
+| `INVALID_CREDENTIALS` | 401 | Email o contraseña incorrectos; también cuenta sin contraseña (OAuth) |
+| `ACCOUNT_LOCKED` | 429 | Cuenta bloqueada por intentos fallidos (15 min) |
+| `TOKEN_EXPIRED` | 400 / 401 | Token de verificación/recuperación vencido o ya usado; también refresh_token vencido |
+| `TOKEN_INVALID` | 400 | Token no existe |
+| `EMAIL_NOT_VERIFIED` | 403 | Intento de login con email no verificado |
+| `EMAIL_ALREADY_VERIFIED` | 400 | Reenvío de verificación cuando el email ya está verificado |
+| `WEAK_PASSWORD` | 422 | Contraseña menor a 8 caracteres o en lista de contraseñas filtradas |
+| `TERMS_REQUIRED` | 422 | Registro sin `acceptTerms: true` |
+| `VALIDATION_ERROR` | 422 | Campo con formato inválido; `details` incluye la lista de campos |
+| `UNAUTHORIZED` | 401 | Ruta protegida sin sesión válida |
+| `RATE_LIMIT_EXCEEDED` | 429 | Demasiadas peticiones desde la misma IP |
+
+Todos los errores usan el formato estándar de la plataforma:
+```json
+{
+  "code": "EMAIL_TAKEN",
+  "message": "El email ya está registrado",
+  "correlationId": "uuid",
+  "details": {}
+}
+```
+
+## Cómo probar el módulo en local
+
+### Requisitos previos
+
+```sh
+cp .env.example .env
+# Completar JWT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET en .env
+docker compose up -d --wait
+pnpm install --frozen-lockfile
+pnpm db:migrate
+pnpm dev
+```
+
+### Registro → verificación → login
+
+```sh
+# 1. Registrar cuenta
+curl -X POST http://localhost:4000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Ana","lastName":"López","email":"ana@ejemplo.com","password":"Aurora2024!","acceptTerms":true}'
+
+# 2. Leer el token del email en Mailpit
+# GET http://localhost:8025/api/v1/messages → buscar el link con el token
+
+# 3. Verificar email (reemplazar TOKEN)
+curl -X POST http://localhost:4000/auth/verify-email \
+  -H "Content-Type: application/json" \
+  -d '{"token":"TOKEN"}'
+
+# 4. Login
+curl -X POST http://localhost:4000/auth/login \
+  -H "Content-Type: application/json" \
+  -c cookies.txt \
+  -d '{"email":"ana@ejemplo.com","password":"Aurora2024!"}'
+
+# 5. Ver perfil (usa las cookies del paso anterior)
+curl http://localhost:4000/me -b cookies.txt
+```
+
+### Renovar sesión
+
+```sh
+curl -X POST http://localhost:4000/auth/refresh -b cookies.txt -c cookies.txt
+```
+
+### Cerrar sesión
+
+```sh
+curl -X POST http://localhost:4000/auth/logout -b cookies.txt
+```
+
+## Logs y observabilidad
+
+Los logs del módulo de cuentas son estructurados (JSON) con Pino. Campos relevantes:
+
+- `correlationId`: identificador del pedido, coincide con el header `x-correlation-id` de la respuesta.
+- `accountId`: presente en operaciones autenticadas.
+- `event`: nombre del evento registrado.
+
+El email **nunca aparece en claro** en los logs: se enmascara como `u***@dominio.tld`.
+
+Para ver los logs en local:
+```sh
+docker compose logs --tail=100 api
+```
+
+## Notas para módulos consumidores
+
+- E5 API (carrito): escuchar el evento `account.logged_in` con `guestId` para unir el carrito del invitado.
+- E6 API (checkout): verificar `client.isEmailVerified` antes de permitir la confirmación de compra.
+- E7, E8, E9 API: usar `SessionGuard` y `@CurrentClient()` sin re-implementar lógica de autenticación.
+- E10 API (backoffice): extiende la misma base de sesión para usuarios internos; los detalles están en la especificación de E10.
+- E2 WEB: el criterio de verificación por email se comprueba contra el link de verificación documentado aquí; Mailpit solo está disponible en local para E9 API y E11.
