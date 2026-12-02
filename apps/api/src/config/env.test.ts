@@ -6,10 +6,10 @@ import { validateEnvironment } from './env';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:password@localhost/db', REDIS_URL: 'redis://localhost:6379', CORS_ORIGINS: 'http://localhost:3000',
-  JWT_SECRET: 'una-clave-de-ejemplo-de-al-menos-32-caracteres', JWT_ACCESS_TTL_SECONDS: '900', JWT_REFRESH_TTL_DAYS: '30',
+  JWT_SECRET: 'una-clave-de-ejemplo-de-al-menos-32-caracteres', JWT_ACCESS_TTL: '900', JWT_REFRESH_TTL: '30', JWT_ACCESS_TTL_SECONDS: '900', JWT_REFRESH_TTL_DAYS: '30',
   OTP_VERIFY_TTL_HOURS: '24', OTP_RESET_TTL_HOURS: '1', GOOGLE_CLIENT_ID: 'ejemplo.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'secreto-de-ejemplo', GOOGLE_CALLBACK_URL: 'http://localhost:4000/auth/google/callback',
-  FRONTEND_URL: 'http://localhost:3000', LOGIN_FAIL_WINDOW_SECONDS: '900', LOGIN_FAIL_MAX: '5', THROTTLE_REGISTER_LIMIT: '10', COOKIE_DOMAIN: '',
+  FRONTEND_URL: 'http://localhost:3000', LOGIN_FAIL_WINDOW_SECONDS: '900', LOGIN_FAIL_MAX: '5', LOGIN_FAIL_MAX_ATTEMPTS: '5', THROTTLE_REGISTER_LIMIT: '10', COOKIE_DOMAIN: '',
 };
 
 describe('configuration', () => {
@@ -47,11 +47,17 @@ describe('configuration', () => {
   });
 
   it('rejects empty, zero, negative, decimal and non numeric values in every numeric account setting', () => {
-    const numeric = ['JWT_ACCESS_TTL_SECONDS', 'JWT_REFRESH_TTL_DAYS', 'OTP_VERIFY_TTL_HOURS', 'OTP_RESET_TTL_HOURS', 'LOGIN_FAIL_WINDOW_SECONDS', 'LOGIN_FAIL_MAX', 'THROTTLE_REGISTER_LIMIT'];
+    const numeric = ['JWT_ACCESS_TTL', 'JWT_REFRESH_TTL', 'JWT_ACCESS_TTL_SECONDS', 'JWT_REFRESH_TTL_DAYS', 'OTP_VERIFY_TTL_HOURS', 'OTP_RESET_TTL_HOURS', 'LOGIN_FAIL_WINDOW_SECONDS', 'LOGIN_FAIL_MAX', 'LOGIN_FAIL_MAX_ATTEMPTS', 'THROTTLE_REGISTER_LIMIT'];
     for (const key of numeric) {
       for (const value of ['', '0', '-1', '1.5', 'abc']) {
         expect(() => validateEnvironment({ ...valid, [key]: value }), `${key}=${value}`).toThrow(key);
       }
+    }
+  });
+
+  it('rejects conflicting equivalent account settings', () => {
+    for (const key of ['JWT_ACCESS_TTL', 'JWT_REFRESH_TTL', 'LOGIN_FAIL_MAX_ATTEMPTS']) {
+      expect(() => validateEnvironment({ ...valid, [key]: '2' })).toThrow(key);
     }
   });
 

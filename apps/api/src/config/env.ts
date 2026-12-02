@@ -8,6 +8,8 @@ const schema = z.object({
   THROTTLE_TTL: z.coerce.number().int().positive().default(60),
   THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
   JWT_SECRET: z.string().min(32),
+  JWT_ACCESS_TTL: z.coerce.number().int().positive(),
+  JWT_REFRESH_TTL: z.coerce.number().int().positive(),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive(),
   JWT_REFRESH_TTL_DAYS: z.coerce.number().int().positive(),
   OTP_VERIFY_TTL_HOURS: z.coerce.number().int().positive(),
@@ -18,8 +20,17 @@ const schema = z.object({
   FRONTEND_URL: z.url().refine((value) => /^https?:/.test(value), 'Must be an HTTP URL'),
   LOGIN_FAIL_WINDOW_SECONDS: z.coerce.number().int().positive(),
   LOGIN_FAIL_MAX: z.coerce.number().int().positive(),
+  LOGIN_FAIL_MAX_ATTEMPTS: z.coerce.number().int().positive(),
   THROTTLE_REGISTER_LIMIT: z.coerce.number().int().positive(),
   COOKIE_DOMAIN: z.string(),
+}).superRefine((env, ctx) => {
+  for (const [key, value, expected] of [
+    ['JWT_ACCESS_TTL', env.JWT_ACCESS_TTL, env.JWT_ACCESS_TTL_SECONDS],
+    ['JWT_REFRESH_TTL', env.JWT_REFRESH_TTL, env.JWT_REFRESH_TTL_DAYS],
+    ['LOGIN_FAIL_MAX_ATTEMPTS', env.LOGIN_FAIL_MAX_ATTEMPTS, env.LOGIN_FAIL_MAX],
+  ] as const) {
+    if (value !== expected) ctx.addIssue({ code: 'custom', path: [key], message: 'Must match the corresponding existing setting' });
+  }
 });
 
 export type Environment = z.infer<typeof schema>;
