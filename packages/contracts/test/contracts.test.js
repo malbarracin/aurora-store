@@ -330,6 +330,14 @@ test('preferences accept only the catalogue sizes or null', () => {
   assert.equal(accepts(UpdatePreferencesSchema, { newsletter: 'no' }), false);
 });
 
+test('every size a client can save is valid in the preferences response', () => {
+  const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', ...Array.from({ length: 11 }, (_, i) => String(36 + i))];
+  for (const defaultSize of [...sizes, null]) {
+    const saved = UpdatePreferencesSchema.parse({ defaultSize });
+    assert.equal(accepts(PreferencesSchema, { newsletter: false, ...saved }), true, `size ${defaultSize}`);
+  }
+});
+
 test('CA-14.2 current client carries only id, email and verification state', () => {
   const parsed = SessionClientSchema.parse({ id: 'c1', email: 'ANA@example.com', isEmailVerified: false, sub: 'c1', iat: 1, exp: 2 });
   assert.deepEqual(parsed, { id: 'c1', email: 'ana@example.com', isEmailVerified: false });
