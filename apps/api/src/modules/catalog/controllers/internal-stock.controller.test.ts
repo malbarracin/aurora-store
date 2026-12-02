@@ -31,6 +31,12 @@ describe('InternalStockController', () => {
     expect(() => guard.canActivate(createContext('wrong') as never)).toThrow(UnauthorizedException);
   });
 
+  it('InternalTokenGuard accepts a valid X-Internal-Token', () => {
+    const secret = 'changeme-internal-secret';
+    const guard = createGuard(secret);
+    expect(guard.canActivate(createContext(secret) as never)).toBe(true);
+  });
+
   it('CA-TASK-9 #7 InternalStockController is excluded from public OpenAPI', () => {
     const source = readFileSync(resolve(__dirname, 'internal-stock.controller.ts'), 'utf8');
     const openapi = readFileSync(resolve(__dirname, '../../../../openapi.json'), 'utf8');

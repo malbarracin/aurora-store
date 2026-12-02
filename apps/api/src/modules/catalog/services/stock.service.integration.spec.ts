@@ -216,4 +216,90 @@ describe('StockService internal reservations (integration)', () => {
     const response = await asHttp(() => service.confirm(reserved.reservation_id));
     expect(response.status).toBe(409);
   });
+
+  it('reserve with insufficient stock returns 409 and does not change stock_reserved', async () => {
+    const variant = await createVariant(1, 0);
+    const response = await asHttp(() =>
+      service.reserve({ variant_id: variant.id, quantity: 2, order_id: 'ord-short' }),
+    );
+    expect(response.status).toBe(409);
+
+    const after = await prisma.variant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(after.stock_reserved).toBe(0);
+    expect(await prisma.stockReservation.count({ where: { variant_id: variant.id } })).toBe(0);
+  });
+
+  it('reserve of unknown variant returns 404', async () => {
+    const response = await asHttp(() =>
+      service.reserve({
+        variant_id: '11111111-1111-1111-1111-111111111111',
+        quantity: 1,
+        order_id: 'ord-missing',
+      }),
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it('confirm of unknown reservation returns 404', async () => {
+    const response = await asHttp(() =>
+      service.confirm('11111111-1111-1111-1111-111111111111'),
+    );
+    expect(response.status).toBe(404);
+  });
+
+  it('confirm of already confirmed reservation returns 409', async () => {
+    const variant = await createVariant(3, 0);
+    const reserved = await service.reserve({
+      variant_id: variant.id,
+      quantity: 1,
+      order_id: 'ord-double-confirm',
+    });
+    await service.confirm(reserved.reservation_id);
+
+    const response = await asHttp(() => service.confirm(reserved.reservation_id));
+    expect(response.status).toBe(409);
+  });
+
+  it('release of non-pending reservation returns 409', async () => {
+    const variant = await createVariant(2, 0);
+    const reserved = await service.reserve({
+      variant_id: variant.id,
+      quantity: 1,
+      order_id: 'ord-release-twice',
+    });
+    await service.release(reserved.reservation_id);
+
+    const response = await asHttp(() => service.release(reserved.reservation_id));
+    expect(response.status).toBe(409);
+  });
+
+  it('release when available was already >0 does not emit stock.back_in_stock', async () => {
+    const variant = await createVariant(3, 0);
+    const reserved = await service.reserve({
+      variant_id: variant.id,
+      quantity: 1,
+      order_id: 'ord-release-partial',
+    });
+
+    queueAdd.mockClear();
+    await service.release(reserved.reservation_id);
+
+    const events = queueAdd.mock.calls.map((call) => call[1] as { event: string });
+    expect(events.some((e) => e.event === 'stock.changed')).toBe(true);
+    expect(events.some((e) => e.event === 'stock.back_in_stock')).toBe(false);
+  });
+
+  it('reserve sets expires_at ~15 minutes ahead (RN-5)', async () => {
+    const variant = await createVariant(2, 0);
+    const before = Date.now();
+    const reserved = await service.reserve({
+      variant_id: variant.id,
+      quantity: 1,
+      order_id: 'ord-ttl',
+    });
+    const expiresAt = Date.parse(reserved.expires_at);
+    const delta = expiresAt - before;
+    expect(delta).toBeGreaterThanOrEqual(14 * 60 * 1000);
+    expect(delta).toBeLessThanOrEqual(16 * 60 * 1000);
+  });
 });
