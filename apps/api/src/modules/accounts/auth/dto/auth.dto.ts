@@ -1,0 +1,17 @@
+import { HttpException } from '@nestjs/common';
+import { RegisterSchema, ResendVerificationSchema, VerifyEmailSchema } from '@aurora/contracts/accounts';
+import type { z } from 'zod';
+
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+  const fields = result.error.issues.map((issue) => issue.path.join('.'));
+  if (fields.includes('acceptTerms')) throw new HttpException({ code: 'TERMS_REQUIRED', message: 'Aceptá los términos para registrarte' }, 422);
+  const password = (input as Record<string, unknown> | null)?.password;
+  if (fields.includes('password') && typeof password === 'string' && password.length < 8) throw new HttpException({ code: 'WEAK_PASSWORD', message: 'La contraseña es demasiado débil' }, 422);
+  throw new HttpException({ code: 'VALIDATION_ERROR', message: 'Datos inválidos', details: { fields } }, 422);
+}
+
+export const parseRegister = (input: unknown) => parse(RegisterSchema, input);
+export const parseVerifyEmail = (input: unknown) => parse(VerifyEmailSchema, input);
+export const parseResendVerification = (input: unknown) => parse(ResendVerificationSchema, input);

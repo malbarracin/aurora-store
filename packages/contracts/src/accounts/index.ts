@@ -13,6 +13,9 @@ export const RegisterSchema = z.object({
 });
 
 export const LoginSchema = z.object({ email, password: z.string() });
+export const VerifyEmailSchema = z.object({ token: z.string().min(1) });
+export const ResendVerificationSchema = z.object({ email });
+export const AccountMessageSchema = z.object({ message: z.string() });
 
 export const ProfileSchema = z.object({
   id: z.string(),
