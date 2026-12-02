@@ -77,7 +77,7 @@
       "dependsOn": [],
       "assignedTo": null,
       "deliverables": "apps/api/; apps/web/; apps/admin/; packages/config/; packages/contracts/; acuerdo y documentación: docs/handoff/plataforma.md.",
-      "status": "doing",
+      "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
         "account": "opensoma.app@gmail.com",
@@ -89,18 +89,161 @@
         "run": "20261201-cdbd",
         "at": "2026-12-01T19:14:01.916Z"
       },
-      "doneAt": null,
-      "doneBy": null,
-      "note": null,
+      "doneAt": "2026-12-02T00:30:28.718Z",
+      "doneBy": {
+        "account": "opensoma.app@gmail.com",
+        "floor": "Marcelo"
+      },
+      "note": "Sesión 20261201-cdbd · rama feature/20261201-cdbd",
       "budgetUsd": null,
       "budgetTokens": null,
-      "spent": null,
+      "spent": {
+        "usd": 14.7668,
+        "tokens": 37253241,
+        "runs": {
+          "20261201-cdbd": {
+            "usd": 14.7668,
+            "floor": "Marcelo",
+            "tools": {
+              "kiro": 0,
+              "codex": 0,
+              "claude-code": 14.7668,
+              "cursor": 0,
+              "copilot": 0
+            },
+            "tokens": 37253241,
+            "toolTokens": {
+              "codex": 27753243,
+              "claude-code": 7413311,
+              "copilot": 2086687
+            },
+            "loops": 16,
+            "redoTokens": 21591465,
+            "roles": {
+              "analista": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 2,
+                  "redo": 0
+                }
+              },
+              "arquitecto": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 3,
+                  "redo": 0
+                }
+              },
+              "lider-tecnico": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "ing-monorepo": {
+                "codex": {
+                  "tokens": 5746498,
+                  "steps": 9,
+                  "redo": 7
+                },
+                "claude-code": {
+                  "tokens": 635524,
+                  "steps": 1,
+                  "redo": 1
+                }
+              },
+              "tester": {
+                "codex": {
+                  "tokens": 8815863,
+                  "steps": 23,
+                  "redo": 16
+                },
+                "claude-code": {
+                  "tokens": 725368,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "revisor-codigo": {
+                "codex": {
+                  "tokens": 4113535,
+                  "steps": 18,
+                  "redo": 11
+                },
+                "claude-code": {
+                  "tokens": 471200,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "seguridad": {
+                "codex": {
+                  "tokens": 2400393,
+                  "steps": 10,
+                  "redo": 3
+                },
+                "copilot": {
+                  "tokens": 354608,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "devops": {
+                "cursor": {
+                  "tokens": 0,
+                  "steps": 2,
+                  "redo": 0
+                },
+                "claude-code": {
+                  "tokens": 4612310,
+                  "steps": 7,
+                  "redo": 7
+                }
+              },
+              "ing-web-base": {
+                "codex": {
+                  "tokens": 1579436,
+                  "steps": 2,
+                  "redo": 1
+                }
+              },
+              "ing-api-base": {
+                "codex": {
+                  "tokens": 4651667,
+                  "steps": 8,
+                  "redo": 5
+                },
+                "claude-code": {
+                  "tokens": 968909,
+                  "steps": 1,
+                  "redo": 1
+                }
+              },
+              "calidad-sonar": {
+                "codex": {
+                  "tokens": 445851,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "documentador": {
+                "copilot": {
+                  "tokens": 1732079,
+                  "steps": 1,
+                  "redo": 0
+                }
+              }
+            }
+          }
+        }
+      },
       "stalled": null,
       "waiting": null,
       "times": {
         "startedAt": "2026-12-01T19:14:01.916Z",
         "releasedAt": null,
-        "workedMs": 0,
+        "workedMs": 18986802,
         "stalledMs": 0,
         "waitingMs": 0,
         "stalls": 0,
@@ -109,7 +252,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T19:14:01.916Z"
+      "updatedAt": "2026-12-02T00:30:28.718Z"
     },
     {
       "id": "P-3",
@@ -1027,6 +1170,14 @@
     {
       "at": "2026-12-01T19:14:01.916Z",
       "kind": "claimed",
+      "id": "P-2",
+      "title": "E1 — Plataforma base",
+      "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-02T00:30:28.718Z",
+      "kind": "finished",
       "id": "P-2",
       "title": "E1 — Plataforma base",
       "floor": "Marcelo",
