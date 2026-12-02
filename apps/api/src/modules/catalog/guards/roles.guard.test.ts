@@ -41,6 +41,11 @@ describe('RolesGuard', () => {
     expect(guard.canActivate(createContext({ sub: 'admin-1', role: 'admin' }) as never)).toBe(true);
   });
 
+  it('CA-6.1 allows marketing when admin|marketing are required', () => {
+    const guard = createGuard(['admin', 'marketing']);
+    expect(guard.canActivate(createContext({ sub: 'mkt-1', role: 'marketing' }) as never)).toBe(true);
+  });
+
   it('rejects missing user with 401', () => {
     const guard = createGuard(['admin']);
     expect(() => guard.canActivate(createContext(undefined) as never)).toThrow(UnauthorizedException);

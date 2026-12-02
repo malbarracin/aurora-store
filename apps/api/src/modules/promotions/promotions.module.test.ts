@@ -57,4 +57,29 @@ describe('PromotionsModule — entregables del motor de precios', () => {
     expect(mod).toContain('CartPricingService');
     expect(mod).toContain('PricingController');
   });
+
+  it('CA-TASK-31 registra controladores y servicios de administración', () => {
+    const mod = readFileSync(resolve(root, 'promotions.module.ts'), 'utf8');
+    for (const name of [
+      'AdminDiscountsController',
+      'AdminCampaignsController',
+      'AdminCouponsController',
+      'AdminFlashOffersController',
+      'AdminImportController',
+      'AdminPreviewController',
+      'DiscountService',
+      'CampaignAdminService',
+      'CouponAdminService',
+      'FlashOfferService',
+      'CsvImportService',
+      'AuditService',
+      'InstallmentService',
+      'PricingInvalidationService',
+    ]) {
+      expect(mod).toContain(name);
+    }
+    expect(existsSync(resolve(root, 'controllers/admin-discounts.controller.ts'))).toBe(true);
+    expect(existsSync(resolve(root, 'services/discount.service.ts'))).toBe(true);
+    expect(existsSync(resolve(root, 'utils/banner-validation.ts'))).toBe(true);
+  });
 });

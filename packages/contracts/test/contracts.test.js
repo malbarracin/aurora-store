@@ -64,6 +64,12 @@ test('CA-TASK-29 #1 exports promotions Zod schemas via ./promotions', () => {
     'DiscountSchema',
     'CouponSchema',
     'InstallmentSchema',
+    'CreateDiscountRequestSchema',
+    'CreateCampaignRequestSchema',
+    'CreateCouponRequestSchema',
+    'CreateFlashOfferRequestSchema',
+    'PricingPreviewQuerySchema',
+    'DiscountImportStatusSchema',
   ]) {
     assert.equal(typeof promotions[name], 'object', `missing ${name}`);
   }

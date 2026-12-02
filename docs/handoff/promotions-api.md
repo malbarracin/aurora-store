@@ -47,16 +47,24 @@ apps/api/src/modules/promotions/
 │   ├── campaign.service.ts              # estado de campañas, productos por campaña
 │   ├── flash-offer.service.ts           # stock atómico, estado de relámpago
 │   ├── discount.service.ts              # CRUD + invalidación de caché
-│   ├── installment.service.ts           # configuración de cuotas
+│   ├── campaign-admin.service.ts        # CRUD campañas + asociación de descuentos
+│   ├── coupon-admin.service.ts          # alta/edición de cupones (soft-delete via active)
+│   ├── flash-offer.service.ts           # alta/edición de ofertas relámpago
+│   ├── installment.service.ts           # configuración de cuotas (solo admin)
+│   ├── pricing-invalidation.service.ts  # borra claves Redis de productos afectados
 │   ├── promotions-cache.service.ts      # Redis get/set/del con degradación elegante
-│   ├── csv-import.service.ts            # parseo y validación del CSV
-│   └── audit.service.ts                 # PromotionAuditLog
+│   ├── csv-import.service.ts            # parseo CSV + enqueue + process
+│   ├── audit.service.ts                 # PromotionAuditLog
+│   └── admin-support.ts                 # parseRequest, domainError, ventanas de fechas
+├── utils/
+│   └── banner-validation.ts             # safeInternalHref + validateSeasonTheme
 ├── workers/
 │   ├── promotions.processor.ts          # @Processor('promotions'); despacha por job.name
 │   ├── events.processor.ts              # promotions.event
 │   ├── campaign-transition.processor.ts # scheduler 60 s; activa/finaliza campañas
-│   └── csv-import.processor.ts          # procesamiento asíncrono de CSV
-├── dto/                                 # DTOs con class-validator
+│   ├── csv-import.processor.ts          # procesamiento asíncrono de CSV
+│   └── price-history.processor.ts       # promotions.catalog-event
+├── dto/                                 # reexporta schemas Zod de @aurora/contracts/promotions
 └── seed/
     └── promotions.seed.ts               # Black Friday de ejemplo
 ```
@@ -89,7 +97,7 @@ GET    /admin/discounts/import/:job_id               → estado del job
 
 POST   /admin/campaigns                              → Campaign (201)
 PATCH  /admin/campaigns/:id                          → Campaign (200)
-DELETE /admin/campaigns/:id                          → 204 (solo admin para ended/upcoming)
+DELETE /admin/campaigns/:id                          → 204 (campañas activas: 422; terminadas: solo admin)
 POST   /admin/campaigns/:id/discounts                → { campaign_id, discount_id } (201)
 
 POST   /admin/coupons                                → Coupon (201)
@@ -516,6 +524,11 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
 - **Error estándar** (`apps/api/src/common/filters/all-exceptions.filter.ts`): si una excepción HTTP manda en su
   cuerpo un `code` con forma de código (`MAYÚSCULAS_CON_GUIONES`), la respuesta usa ese `code` en vez del nombre del
   estado HTTP. Así `EMPTY_CART` llega tal cual. Las excepciones que no mandan `code` responden igual que antes.
+- **Roles** (`apps/api/src/modules/catalog/auth/roles.decorator.ts`): se agregó el rol `marketing` a `AccountRole`
+  para los endpoints `/admin/*` de promociones (RN-16). El contrato de catálogo no cambia.
+- **Banner / tema** (`utils/banner-validation.ts`): `safeInternalHref` y `validateSeasonTheme` viven en el módulo
+  promotions (misma semántica que `@aurora/ui/season-theme-server`) hasta que el paquete UI esté disponible en este
+  monorepo. `INVALID_HREF` / `INVALID_THEME` → 422.
 - **Base de datos**: migración `20261202_e4_promotions_price_history` — tabla `PriceListHistory` y los valores
   `quantity_3x2` y `quantity_2nd_half` en el enum `DiscountType` (las promociones por cantidad son filas de
   `Discount` con ese tipo; `value` no se usa en ellas).
@@ -525,8 +538,9 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
   Límite conocido: se guarda el precio vigente al procesar el evento; si el precio cambia varias veces antes de
   procesarlo, los valores intermedios no quedan en el historial.
 - Hoy la cola `promotions` tiene un solo `@Processor` (`workers/price-history.processor.ts`) que solo conoce
-  `promotions.catalog-event`. Al sumar los demás trabajos hay que pasar a un único procesador que despache por
-  `job.name` (varios `@Processor` en la misma cola compiten y se pierden trabajos).
+  `promotions.catalog-event`. Al sumar los demás trabajos (CSV import, transiciones) hay que pasar a un único
+  procesador que despache por `job.name` (varios `@Processor` en la misma cola compiten y se pierden trabajos).
+  `CsvImportService.process` ya está listo para ese worker.
 
 ## Cómo se prueba el motor de precios
 
@@ -547,6 +561,11 @@ Necesita Docker (levanta un PostgreSQL de prueba; Redis va simulado) y Node 24.
 | Historial de precios e invalidación de caché | `workers/price-history.processor.test.ts` |
 | Seguridad: `price_list` manipulado, productos no publicados, cupón con respuesta uniforme, topes del carrito | `services/pricing.service.test.ts`, `services/cart-pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
 | Seguridad: límite de 20 / 60 s para pedidos con cupón (CA-3.8 en el carrito) | `guards/coupon-throttle.guard.test.ts` |
+| CA-6.1 permisos admin (401 sin JWT, 403 rol incorrecto, marketing OK) | `__tests__/admin-permissions.test.ts` |
+| CA-6.2, CA-6.3, CA-6.4, CA-6.7, CA-6.8 + auditoría + CAMPAIGN_ACTIVE | `__tests__/admin-promotions.integration.spec.ts` |
+| CSV: límite 1000, fórmulas `=+-@`, enqueue 202 | `services/csv-import.service.test.ts` |
+| Banner href / theme | `utils/banner-validation.test.ts` |
+| Vista previa `at` inválido → INVALID_DATE | `controllers/admin-preview.controller.test.ts` |
 
 ## Qué falta o queda para después
 
