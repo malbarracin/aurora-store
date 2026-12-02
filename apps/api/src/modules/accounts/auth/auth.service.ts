@@ -33,8 +33,8 @@ export class AuthService implements OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> { await this.redis.quit(); }
 
-  private async tokens(account: { id: string; email: string; isEmailVerified: boolean }, sessionId: string, refresh: string) {
-    return { access: await this.jwt.signAsync({ sub: account.id, email: account.email, isEmailVerified: account.isEmailVerified, sessionId }, { secret: this.config.get('JWT_SECRET', { infer: true }), expiresIn: this.config.get('JWT_ACCESS_TTL_SECONDS', { infer: true }), algorithm: 'HS256' }), refresh };
+  private async tokens(account: { id: string; email: string | null; isEmailVerified: boolean }, sessionId: string, refresh: string) {
+    return { access: await this.jwt.signAsync({ sub: account.id, email: account.email ?? '', isEmailVerified: account.isEmailVerified, sessionId }, { secret: this.config.get('JWT_SECRET', { infer: true }), expiresIn: this.config.get('JWT_ACCESS_TTL_SECONDS', { infer: true }), algorithm: 'HS256' }), refresh };
   }
 
   async login(input: LoginDto, guestId: string | undefined, correlationId: string) {
@@ -54,7 +54,7 @@ export class AuthService implements OnModuleDestroy {
     await this.db.refreshToken.create({ data: { accountId: account.id, sessionId, tokenHash: hashOtp(refresh), expiresAt: new Date(Date.now() + this.config.get('JWT_REFRESH_TTL_DAYS', { infer: true }) * 86_400_000) } });
     await this.queue.add('account.logged_in', { event: 'account.logged_in', accountId: account.id, ...(guestId ? { guestId } : {}), correlationId });
     this.logger.info({ accountId: account.id, correlationId }, 'Inicio de sesión');
-    const profile: ProfileDto = { id: account.id, firstName: account.firstName, lastName: account.lastName, email: account.email, isEmailVerified: account.isEmailVerified, createdAt: account.createdAt.toISOString(), ...(account.dni ? { dni: account.dni } : {}), ...(account.phone ? { phone: account.phone } : {}), ...(account.birthDate ? { birthDate: account.birthDate.toISOString().slice(0, 10) } : {}) };
+    const profile: ProfileDto = { id: account.id, firstName: account.firstName ?? '', lastName: account.lastName ?? '', email: account.email ?? '', isEmailVerified: account.isEmailVerified, createdAt: account.createdAt.toISOString(), ...(account.dni ? { dni: account.dni } : {}), ...(account.phone ? { phone: account.phone } : {}), ...(account.birthDate ? { birthDate: account.birthDate.toISOString().slice(0, 10) } : {}) };
     return { profile, ...await this.tokens(account, sessionId, refresh) };
   }
 
@@ -95,7 +95,7 @@ export class AuthService implements OnModuleDestroy {
     if (isWeakPassword(input.password)) throw error(422, 'WEAK_PASSWORD', 'La contraseña es demasiado débil');
     const passwordHash = await hash(input.password, { type: argon2id, memoryCost: 65536, timeCost: 3, parallelism: 4 });
     const otp = createOtp();
-    let account: { id: string; email: string };
+    let account: { id: string; email: string | null };
     try {
       account = await this.db.account.create({
         data: {
@@ -111,7 +111,7 @@ export class AuthService implements OnModuleDestroy {
     try {
       await this.queue.addBulk([
         { name: 'account.registered', data: { event: 'account.registered', accountId: account.id, correlationId } },
-        { name: 'account.email_verification_requested', data: { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId } },
+        { name: 'account.email_verification_requested', data: { event: 'account.email_verification_requested', accountId: account.id, email: account.email ?? '', token: otp.token, correlationId } },
       ]);
     } catch (cause) {
       this.logger.error({ accountId: account.id, correlationId, events: ['account.registered', 'account.email_verification_requested'], error: { name: cause instanceof Error ? cause.name : 'UnknownError' } }, 'Falló la publicación de eventos');
@@ -124,15 +124,25 @@ export class AuthService implements OnModuleDestroy {
   async verifyEmail(token: string, correlationId: string): Promise<{ message: string }> {
     const tokenHash = hashOtp(token);
     const now = new Date();
-    const accountId = await this.db.$transaction(async (tx) => {
+    const result = await this.db.$transaction(async (tx) => {
       const found = await tx.oneTimeToken.findUnique({ where: { tokenHash } });
-      if (!found || found.type !== 'EMAIL_VERIFICATION') throw error(400, 'TOKEN_INVALID', 'El enlace no es válido');
+      if (!found || (found.type !== 'EMAIL_VERIFICATION' && found.type !== 'EMAIL_CHANGE')) throw error(400, 'TOKEN_INVALID', 'El enlace no es válido');
       const result = await tx.oneTimeToken.updateMany({ where: { id: found.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
       if (result.count !== 1) throw error(400, 'TOKEN_EXPIRED', 'El enlace venció o ya fue usado');
+      if (found.type === 'EMAIL_CHANGE') {
+        if (!found.newEmail) throw error(400, 'TOKEN_INVALID', 'El enlace no es válido');
+        try {
+          await tx.account.update({ where: { id: found.accountId }, data: { email: found.newEmail, isEmailVerified: true } });
+        } catch (cause) {
+          if (cause instanceof Prisma.PrismaClientKnownRequestError && cause.code === 'P2002') throw error(409, 'EMAIL_TAKEN', 'El email ya está registrado');
+          throw cause;
+        }
+        return { accountId: found.accountId, emailChange: true };
+      }
       await tx.account.update({ where: { id: found.accountId }, data: { isEmailVerified: true } });
-      return found.accountId;
+      return { accountId: found.accountId, emailChange: false };
     });
-    this.logger.info({ accountId, correlationId }, 'Email verificado');
+    this.logger.info({ accountId: result.accountId, correlationId, ...(result.emailChange ? { emailChanged: true } : {}) }, result.emailChange ? 'Email cambiado' : 'Email verificado');
     return { message: 'Email verificado' };
   }
 
@@ -143,7 +153,7 @@ export class AuthService implements OnModuleDestroy {
       const otp = createOtp();
       await this.db.oneTimeToken.create({ data: { accountId: account.id, tokenHash: otp.tokenHash, type: 'EMAIL_VERIFICATION', expiresAt: this.expiresAt() } });
       try {
-        await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
+        await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email ?? '', token: otp.token, correlationId });
       } catch (cause) {
         this.logger.error({ accountId: account.id, correlationId, event: 'account.email_verification_requested', error: { name: cause instanceof Error ? cause.name : 'UnknownError' } }, 'Falló la publicación de eventos');
         throw cause;
@@ -197,9 +207,9 @@ export class AuthService implements OnModuleDestroy {
     this.logger.info({ accountId: account.id, correlationId, google: true }, 'Inicio de sesión con Google');
     const profileDto: ProfileDto = {
       id: account.id,
-      firstName: account.firstName,
-      lastName: account.lastName,
-      email: account.email,
+      firstName: account.firstName ?? '',
+      lastName: account.lastName ?? '',
+      email: account.email ?? '',
       isEmailVerified: account.isEmailVerified,
       createdAt: account.createdAt.toISOString(),
       ...(account.dni ? { dni: account.dni } : {}),
@@ -224,7 +234,7 @@ export class AuthService implements OnModuleDestroy {
       await this.queue.add('account.password_reset_requested', {
         event: 'account.password_reset_requested',
         accountId: account.id,
-        email: account.email,
+        email: account.email ?? '',
         token,
         correlationId,
       });

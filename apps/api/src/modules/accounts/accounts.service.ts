@@ -77,7 +77,7 @@ export class AccountsService {
       throw error;
     }
     await this.publish({ event: 'account.registered', accountId: account.id, correlationId });
-    await this.publish({ event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
+    await this.publish({ event: 'account.email_verification_requested', accountId: account.id, email: account.email ?? '', token: otp.token, correlationId });
     this.logger.info({ accountId: account.id, correlationId }, 'Cuenta registrada');
     return { message: 'Verificá tu email para activar la cuenta' };
   }
@@ -87,10 +87,15 @@ export class AccountsService {
     const tokenHash = digest(token);
     const accountId = await this.db.$transaction(async (tx) => {
       const existing = await tx.oneTimeToken.findUnique({ where: { tokenHash } });
-      if (!existing || existing.type !== 'EMAIL_VERIFICATION') throw failure(400, 'TOKEN_INVALID', 'El token no es válido');
+      if (!existing || (existing.type !== 'EMAIL_VERIFICATION' && existing.type !== 'EMAIL_CHANGE')) throw failure(400, 'TOKEN_INVALID', 'El token no es válido');
       const now = new Date();
       const consumed = await tx.oneTimeToken.updateMany({ where: { id: existing.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
       if (consumed.count !== 1) throw failure(400, 'TOKEN_EXPIRED', 'El token venció o ya fue usado');
+      if (existing.type === 'EMAIL_CHANGE') {
+        if (!existing.newEmail) throw failure(400, 'TOKEN_INVALID', 'El token no es válido');
+        await tx.account.update({ where: { id: existing.accountId }, data: { email: existing.newEmail, isEmailVerified: true } });
+        return existing.accountId;
+      }
       await tx.account.update({ where: { id: existing.accountId }, data: { isEmailVerified: true } });
       return existing.accountId;
     });
@@ -105,7 +110,7 @@ export class AccountsService {
     if (account?.isActive) {
       const otp = this.verificationToken();
       await this.db.oneTimeToken.create({ data: { accountId: account.id, tokenHash: otp.tokenHash, expiresAt: otp.expiresAt, type: 'EMAIL_VERIFICATION' } });
-      await this.publish({ event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
+      await this.publish({ event: 'account.email_verification_requested', accountId: account.id, email: account.email ?? '', token: otp.token, correlationId });
     }
     return { message: 'Si la dirección es válida, recibirás un nuevo email' };
   }

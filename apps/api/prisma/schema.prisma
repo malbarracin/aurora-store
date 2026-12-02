@@ -8,9 +8,9 @@ datasource db {
 
 model Account {
   id              String    @id @default(cuid())
-  firstName       String    @db.VarChar(60)
-  lastName        String    @db.VarChar(60)
-  email           String    @unique
+  firstName       String?   @db.VarChar(60)
+  lastName        String?   @db.VarChar(60)
+  email           String?   @unique
   passwordHash    String?
   isEmailVerified Boolean   @default(false)
   googleId        String?   @unique

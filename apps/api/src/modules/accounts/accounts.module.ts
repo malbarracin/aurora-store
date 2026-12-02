@@ -12,15 +12,18 @@ import { AuthController } from './auth/auth.controller';
 import { AccountsService, AccountsDatabase } from './accounts.service';
 import { AuthService } from './auth/auth.service';
 import { AccountsDatabase as AuthDatabase } from './auth/accounts.database';
+import { MeController } from './me/me.controller';
+import { MeService } from './me/me.service';
 
 @Module({
   imports: [PassportModule, JwtModule.register({}), BullModule.registerQueue({ name: 'accounts', defaultJobOptions: { attempts: 3, backoff: { type: 'exponential', delay: 1000 } } })],
-  controllers: [AuthController],
+  controllers: [AuthController, MeController],
   providers: [
     AccountsDatabase,
     AccountsService,
     AuthDatabase,
     AuthService,
+    MeService,
     JwtStrategy,
     GoogleStrategy,
     GoogleCallbackGuard,

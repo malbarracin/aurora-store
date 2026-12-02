@@ -2,6 +2,12 @@
 
 Este documento fija los contratos que el módulo de cuentas deja para el resto de la API y para el frontend. Cualquier módulo que necesite autenticar rutas o leer el cliente actual trabaja contra lo que aquí se describe.
 
+## Estado de la implementación de perfil
+
+Están implementadas las rutas autenticadas `GET /me`, `PATCH /me`, `POST /me/password`, `POST /me/email` y `DELETE /me`. El perfil y las modificaciones usan los esquemas compartidos de cuentas; los campos sensibles nunca se devuelven.
+
+El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia de 24 horas y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta y revoca todas las sesiones sin eliminar direcciones ni pedidos asociados.
+
 ## Estado de la implementación de registro y verificación
 
 Están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`, además de las exportaciones de sesión. Las demás rutas descritas más abajo corresponden al contrato previsto y se completan por separado. La documentación OpenAPI se genera en `/docs` al iniciar la API.

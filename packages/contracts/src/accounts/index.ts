@@ -29,6 +29,7 @@ export const UpdateProfileSchema = z.object({
   birthDate: birthDate.optional(),
 });
 export const ChangePasswordSchema = z.object({ currentPassword: z.string(), newPassword: password });
+export const ChangeEmailSchema = z.object({ newEmail: email });
 
 const addressFields = {
   label: z.string().trim().min(1).max(60).optional(),
@@ -78,6 +79,7 @@ export type ForgotPasswordDto = z.infer<typeof ForgotPasswordSchema>;
 export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
 export type UpdateProfileDto = z.infer<typeof UpdateProfileSchema>;
 export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
+export type ChangeEmailDto = z.infer<typeof ChangeEmailSchema>;
 export type CreateAddressDto = z.infer<typeof CreateAddressSchema>;
 export type UpdateAddressDto = z.infer<typeof UpdateAddressSchema>;
 export type ProfileDto = z.infer<typeof ProfileSchema>;
