@@ -41,11 +41,11 @@ export const UpdateAddressSchema = addressSchema.partial();
 export const AddressSchema = addressSchema.extend({
   id: z.string(), createdAt: z.iso.datetime(), updatedAt: z.iso.datetime(),
 });
-export const PreferencesSchema = z.object({ newsletter: z.boolean(), defaultSize: size.nullable() });
-export const UpdatePreferencesSchema = PreferencesSchema.partial();
+export const PreferencesSchema = z.object({ newsletter: z.boolean(), defaultSize: z.string().max(10).nullable() });
+export const UpdatePreferencesSchema = z.object({ newsletter: z.boolean().optional(), defaultSize: size.nullable().optional() });
 export const ProfileSchema = z.object({
   id: z.string(), firstName: name, lastName: name, email, isEmailVerified: z.boolean(),
-  dni: z.string().optional(), phone: z.string().optional(), birthDate: z.iso.date().optional(),
+  dni: z.string().max(8).optional(), phone: z.string().max(20).optional(), birthDate: z.iso.date().optional(),
   createdAt: z.iso.datetime(),
 });
 export const SessionClientSchema = z.object({ id: z.string(), email, isEmailVerified: z.boolean() });
@@ -64,6 +64,7 @@ export const AccountErrorCodes = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
   RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
+  NOT_FOUND: 'NOT_FOUND',
 } as const;
 export type AccountErrorCode = typeof AccountErrorCodes[keyof typeof AccountErrorCodes];
 
