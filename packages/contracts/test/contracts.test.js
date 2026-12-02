@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { z } from 'zod';
 import { ErrorSchema, MoneySchema, PaginatedSchema, PaginationSchema } from '../dist/index.js';
 import * as catalog from '../dist/catalog/index.js';
+import * as promotions from '../dist/promotions/index.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json');
@@ -50,4 +51,33 @@ test('CA-TASK-3 #3 publishes catalog types via ./catalog export', () => {
   assert.ok(pkg.exports['./catalog'], 'package.json exports must include ./catalog');
   assert.equal(typeof catalog, 'object');
   assert.deepEqual(Object.keys(catalog).sort(), []);
+});
+
+test('CA-TASK-29 #1 exports promotions Zod schemas via ./promotions', () => {
+  assert.ok(pkg.exports['./promotions'], 'package.json exports must include ./promotions');
+  for (const name of [
+    'ProductPricingSchema',
+    'CartPricingSchema',
+    'CouponValidationSchema',
+    'CampaignSchema',
+    'FlashOfferSchema',
+    'DiscountSchema',
+    'CouponSchema',
+    'InstallmentSchema',
+  ]) {
+    assert.equal(typeof promotions[name], 'object', `missing ${name}`);
+  }
+  const priced = promotions.ProductPricingSchema.parse({
+    product_id: '55555555-5555-4555-8555-555555555555',
+    variant_id: null,
+    price_list: 100000,
+    price_final: 80000,
+    price_before: null,
+    discount_pct: 20,
+    ribbon: '20 % OFF',
+    installments: [],
+    flash: null,
+    breakdown: [{ type: 'category_discount', label: 'Mujer 20%', discount_pct: 20, applied: true }],
+  });
+  assert.equal(priced.discount_pct, 20);
 });
