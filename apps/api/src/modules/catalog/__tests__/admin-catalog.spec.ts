@@ -161,7 +161,19 @@ describe('Admin catalog (integration)', () => {
 
     const publicList = await catalog.listProducts({});
     expect(publicList.items.find((item) => item.id === created.id)).toBeUndefined();
-    expect(queueAdds.some((job) => job.name === 'catalog.event')).toBe(true);
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: created.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({
+            event: 'product.updated',
+            product_id: created.id,
+            status: 'archived',
+          }),
+        }),
+      ]),
+    );
   });
 
   it('CA-5.6 uploads a JPEG photo and returns a MinIO URL', async () => {
@@ -185,13 +197,42 @@ describe('Admin catalog (integration)', () => {
       stream: undefined as never,
     });
 
-    expect(putObjectMock).toHaveBeenCalled();
+    expect(putObjectMock).toHaveBeenCalledWith(
+      expect.stringMatching(new RegExp(`^products/${product.id}/[0-9a-f-]{36}\\.jpg$`)),
+      expect.any(Buffer),
+      'image/jpeg',
+    );
     expect(photo.url).toContain('localhost:9000/catalog/products/');
     expect(photo.url).toContain(product.id);
     expect(photo.position).toBe(0);
   });
 
-  it('CA-5.7 reorders photos and persists the new order', async () => {
+  it('CA-5.6 rejects a non-image upload with 422 field error', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-2' } });
+    const product = await admin.createProduct({
+      name: 'Cinturon',
+      price_list: 150_000,
+      category_id: category.id,
+    });
+
+    await expect(
+      admin.uploadPhoto(product.id, {
+        fieldname: 'file',
+        originalname: 'notes.txt',
+        encoding: '7bit',
+        mimetype: 'text/plain',
+        size: 4,
+        buffer: Buffer.from('hola'),
+        destination: '',
+        filename: '',
+        path: '',
+        stream: undefined as never,
+      }),
+    ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(putObjectMock).not.toHaveBeenCalled();
+  });
+
+  it('CA-5.7 reorders photos and persists the new order for the product detail', async () => {
     const category = await prisma.category.create({ data: { name: 'Mujer', slug: 'mujer-2' } });
     const product = await admin.createProduct({
       name: 'Campera',
@@ -233,6 +274,39 @@ describe('Admin catalog (integration)', () => {
     expect(reordered.map((photo) => photo.id)).toEqual([second.id, first.id]);
     const detail = await admin.getProduct(product.id);
     expect(detail.photos.map((photo) => photo.id)).toEqual([second.id, first.id]);
+    expect(detail.photos.map((photo) => photo.position)).toEqual([0, 1]);
+
+    const persisted = await prisma.productPhoto.findMany({
+      where: { product_id: product.id },
+      orderBy: { position: 'asc' },
+    });
+    expect(persisted.map((photo) => photo.id)).toEqual([second.id, first.id]);
+  });
+
+  it('deletes a photo and removes the MinIO object', async () => {
+    const category = await prisma.category.create({ data: { name: 'Mujer', slug: 'mujer-3' } });
+    const product = await admin.createProduct({
+      name: 'Falda',
+      price_list: 450_000,
+      category_id: category.id,
+    });
+    const photo = await admin.uploadPhoto(product.id, {
+      fieldname: 'file',
+      originalname: 'c.jpg',
+      encoding: '7bit',
+      mimetype: 'image/jpeg',
+      size: 10,
+      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+      destination: '',
+      filename: '',
+      path: '',
+      stream: undefined as never,
+    });
+
+    await admin.deletePhoto(product.id, photo.id);
+
+    const remaining = await prisma.productPhoto.findMany({ where: { product_id: product.id } });
+    expect(remaining).toHaveLength(0);
   });
 
   it('CA-7.1 creates a category with unique slug', async () => {
@@ -255,6 +329,57 @@ describe('Admin catalog (integration)', () => {
     });
     expect(collection.slug).toBe('nueva-temporada');
     expect(collection.active).toBe(true);
+  });
+
+  it('CA-7.3 associates and dissociates a product with a collection', async () => {
+    const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre-assoc' } });
+    const product = await admin.createProduct({
+      name: 'Jean Slim',
+      price_list: 700_000,
+      category_id: category.id,
+    });
+    const collection = await admin.createCollection({
+      name: 'Denim',
+      slug: 'denim',
+    });
+
+    await admin.associateProduct(collection.id, product.id);
+    const linked = await prisma.productCollection.findUnique({
+      where: {
+        product_id_collection_id: {
+          product_id: product.id,
+          collection_id: collection.id,
+        },
+      },
+    });
+    expect(linked).not.toBeNull();
+
+    await admin.dissociateProduct(collection.id, product.id);
+    const unlinked = await prisma.productCollection.findUnique({
+      where: {
+        product_id_collection_id: {
+          product_id: product.id,
+          collection_id: collection.id,
+        },
+      },
+    });
+    expect(unlinked).toBeNull();
+  });
+
+  it('updates a draft product without enqueueing index jobs', async () => {
+    const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre-upd' } });
+    const product = await admin.createProduct({
+      name: 'Camisa',
+      price_list: 300_000,
+      category_id: category.id,
+    });
+    queueAdds.length = 0;
+
+    const updated = await admin.updateProduct(product.id, { name: 'Camisa Lino', price_list: 320_000 });
+    expect(updated.name).toBe('Camisa Lino');
+    expect(updated.price_list).toBe(320_000);
+    expect(updated.status).toBe('draft');
+    expect(queueAdds).toHaveLength(0);
   });
 
   it('CA-5.x / edge: refuses to publish a product without variants', async () => {
