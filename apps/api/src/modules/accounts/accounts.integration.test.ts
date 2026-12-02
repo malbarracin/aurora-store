@@ -13,9 +13,11 @@ import { AccountsDatabase, AccountsService } from './accounts.service';
 import { AuthController } from './auth.controller';
 
 const events: Array<{ name: string; data: { token?: string; accountId: string } }> = [];
+const errors: unknown[][] = [];
+let failingEvent: string | undefined;
 let databaseUrl: string;
 class TestModule {}
-Module({ controllers: [AuthController], providers: [AccountsDatabase, AccountsService, { provide: ConfigService, useValue: { get: (key: string) => key === 'DATABASE_URL' ? databaseUrl : 24 } }, { provide: getQueueToken('accounts'), useValue: { add: async (name: string, data: { token?: string; accountId: string }) => { events.push({ name, data }); } } }, { provide: PinoLogger, useValue: { info: () => undefined } }] })(TestModule);
+Module({ controllers: [AuthController], providers: [AccountsDatabase, AccountsService, { provide: ConfigService, useValue: { get: (key: string) => key === 'DATABASE_URL' ? databaseUrl : 24 } }, { provide: getQueueToken('accounts'), useValue: { add: async (name: string, data: { token?: string; accountId: string }) => { if (name === failingEvent) throw new Error('queue unavailable'); events.push({ name, data }); } } }, { provide: PinoLogger, useValue: { info: () => undefined, error: (...args: unknown[]) => errors.push(args) } }] })(TestModule);
 
 describe('Registro y verificación con PostgreSQL', () => {
   let container: StartedTestContainer;
@@ -41,7 +43,35 @@ describe('Registro y verificación con PostgreSQL', () => {
   }, 120000);
   afterAll(async () => { await app?.close(); await container?.stop(); });
 
+  it.each(['account.registered', 'account.email_verification_requested'])('registra el fallo de %s y devuelve 500 estándar', async (event) => {
+    const email = `${event}@example.com`;
+    failingEvent = event;
+    try {
+      const response = await post('/auth/register', { ...payload, email });
+      const account = await db.account.findUniqueOrThrow({ where: { email } });
+      expect(response).toMatchObject({ status: 500, body: { code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error', correlationId: 'test-correlation' } });
+      expect(errors.at(-1)?.[0]).toEqual({ accountId: account.id, correlationId: 'test-correlation', event });
+      expect(JSON.stringify(errors.at(-1))).not.toContain(email);
+      const stored = await db.oneTimeToken.findFirstOrThrow({ where: { accountId: account.id } });
+      expect(JSON.stringify(errors.at(-1))).not.toContain(stored.tokenHash);
+    } finally { failingEvent = undefined; }
+  });
+
+  it('registra el fallo de publicación del reenvío y devuelve 500 estándar', async () => {
+    const email = 'resend-failure@example.com';
+    expect((await post('/auth/register', { ...payload, email })).status).toBe(201);
+    const account = await db.account.findUniqueOrThrow({ where: { email } });
+    failingEvent = 'account.email_verification_requested';
+    try {
+      const response = await post('/auth/verify-email/resend', { email });
+      expect(response).toMatchObject({ status: 500, body: { code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error', correlationId: 'test-correlation' } });
+      expect(errors.at(-1)?.[0]).toEqual({ accountId: account.id, correlationId: 'test-correlation', event: failingEvent });
+      expect(JSON.stringify(errors.at(-1))).not.toContain(email);
+    } finally { failingEvent = undefined; }
+  });
+
   it('CA-1.1 a CA-2.5 registra, valida y consume una sola vez aun concurrentemente', async () => {
+    events.length = 0;
     expect((await post('/auth/register', payload)).status).toBe(201);
     const account = await db.account.findUniqueOrThrow({ where: { email: 'ana@example.com' } });
     expect(account.passwordHash).toMatch(/^\$argon2id\$/);

@@ -47,6 +47,15 @@ export class AccountsService {
     return { token, tokenHash: digest(token), expiresAt };
   }
 
+  private async publish(event: AccountEvent) {
+    try {
+      await this.queue.add(event.event, event);
+    } catch (error) {
+      this.logger.error({ accountId: event.accountId, correlationId: event.correlationId, event: event.event }, 'Falló la publicación del evento de cuenta');
+      throw error;
+    }
+  }
+
   async register(body: unknown, correlationId: string) {
     const parsed = RegisterSchema.safeParse(body);
     if (!parsed.success) {
@@ -67,8 +76,8 @@ export class AccountsService {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw failure(409, 'EMAIL_TAKEN', 'El email ya está registrado');
       throw error;
     }
-    await this.queue.add('account.registered', { event: 'account.registered', accountId: account.id, correlationId });
-    await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
+    await this.publish({ event: 'account.registered', accountId: account.id, correlationId });
+    await this.publish({ event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
     this.logger.info({ accountId: account.id, correlationId }, 'Cuenta registrada');
     return { message: 'Verificá tu email para activar la cuenta' };
   }
@@ -96,7 +105,7 @@ export class AccountsService {
     if (account?.isActive) {
       const otp = this.verificationToken();
       await this.db.oneTimeToken.create({ data: { accountId: account.id, tokenHash: otp.tokenHash, expiresAt: otp.expiresAt, type: 'EMAIL_VERIFICATION' } });
-      await this.queue.add('account.email_verification_requested', { event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
+      await this.publish({ event: 'account.email_verification_requested', accountId: account.id, email: account.email, token: otp.token, correlationId });
     }
     return { message: 'Si la dirección es válida, recibirás un nuevo email' };
   }

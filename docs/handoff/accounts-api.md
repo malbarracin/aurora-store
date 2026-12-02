@@ -6,6 +6,8 @@ Este documento fija los contratos que el módulo de cuentas deja para el resto d
 
 Implementadas actualmente: registro, verificación y reenvío. Las demás rutas y exportaciones descritas en este documento corresponden al contrato previsto y se completarán en las siguientes entregas.
 
+El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
+
 El registro crea también la preferencia de newsletter y un token con vigencia `OTP_VERIFY_TTL_HOURS`. El reenvío para una cuenta inexistente devuelve el mismo mensaje genérico que para una cuenta pendiente. El token solo se guarda como SHA-256; su consumo y la verificación de la cuenta ocurren en una transacción.
 
 Los trabajos de la cola `accounts` incluyen `event` y `correlationId` además de los campos indicados abajo. El registro confirma PostgreSQL antes de publicar en Redis: si falla la publicación, la cuenta puede quedar creada sin ambos eventos. Hay que reconciliar `account.registered`; el reenvío permite solicitar otro token. El token en el trabajo es sensible y debe protegerse y eliminarse según la política del consumidor.
