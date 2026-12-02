@@ -1,11 +1,46 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { GenericContainer, Wait } from 'testcontainers';
 import { describe, expect, it } from 'vitest';
 
+const catalogTables = [
+  'Category',
+  'Collection',
+  'Product',
+  'ProductCollection',
+  'ProductPhoto',
+  'StockAdjustment',
+  'StockReservation',
+  'Variant',
+] as const;
+
+const promotionTables = [
+  'Campaign',
+  'Coupon',
+  'CouponUse',
+  'Discount',
+  'FlashOffer',
+  'Installment',
+  'PromotionAuditLog',
+] as const;
+
 describe('PostgreSQL integration', () => {
-  it('applies migrations and creates catalog and promotion tables', async () => {
+  it('CA-TASK-28#4 migration SQL does not alter catalog tables', () => {
+    const sql = readFileSync(
+      resolve(process.cwd(), 'prisma/migrations/20261202_e4_promotions/migration.sql'),
+      'utf8',
+    );
+    for (const table of catalogTables) {
+      expect(sql).not.toMatch(new RegExp(`ALTER TABLE\\s+"${table}"`, 'i'));
+      expect(sql).not.toMatch(new RegExp(`DROP TABLE\\s+"${table}"`, 'i'));
+      expect(sql).not.toMatch(new RegExp(`CREATE TABLE\\s+"${table}"`, 'i'));
+    }
+  });
+
+  it('CA-TASK-28#1#2#3 migrate deploy creates promotion tables, enums and indexes on a clean database', async () => {
     const container = await new GenericContainer('postgres:17.4-alpine')
       .withEnvironment({ POSTGRES_USER: 'test', POSTGRES_PASSWORD: 'test', POSTGRES_DB: 'test' })
       .withExposedPorts(5432)
@@ -40,23 +75,9 @@ describe('PostgreSQL integration', () => {
           AND tablename <> '_prisma_migrations'
         ORDER BY tablename
       `;
-      expect(tables.map((row) => row.tablename)).toEqual([
-        'Campaign',
-        'Category',
-        'Collection',
-        'Coupon',
-        'CouponUse',
-        'Discount',
-        'FlashOffer',
-        'Installment',
-        'Product',
-        'ProductCollection',
-        'ProductPhoto',
-        'PromotionAuditLog',
-        'StockAdjustment',
-        'StockReservation',
-        'Variant',
-      ]);
+      expect(tables.map((row) => row.tablename)).toEqual(
+        [...catalogTables, ...promotionTables].sort((a, b) => a.localeCompare(b)),
+      );
 
       const foreignKeys = await prisma.$queryRaw<Array<{ conname: string }>>`
         SELECT conname
@@ -81,21 +102,58 @@ describe('PostgreSQL integration', () => {
       const enums = await prisma.$queryRaw<Array<{ typname: string }>>`
         SELECT typname FROM pg_type WHERE typtype = 'e' ORDER BY typname
       `;
-      expect(enums.map((row) => row.typname)).toEqual(expect.arrayContaining([
-        'DiscountType', 'DiscountScope', 'CampaignStatus', 'CampaignTheme', 'FlashOfferStatus',
-      ]));
+      expect(enums.map((row) => row.typname)).toEqual(
+        expect.arrayContaining([
+          'DiscountType',
+          'DiscountScope',
+          'CampaignStatus',
+          'CampaignTheme',
+          'FlashOfferStatus',
+        ]),
+      );
       const indexes = await prisma.$queryRaw<Array<{ indexname: string }>>`
         SELECT indexname FROM pg_indexes WHERE schemaname = 'public'
       `;
-      expect(indexes.map((row) => row.indexname)).toEqual(expect.arrayContaining([
-        'Discount_scope_scope_id_idx', 'Discount_starts_at_ends_at_idx', 'Discount_campaign_id_idx',
-        'Coupon_code_idx', 'Coupon_expires_at_idx', 'Coupon_active_idx',
-        'Campaign_slug_idx', 'Campaign_status_idx', 'Campaign_starts_at_ends_at_idx',
-        'FlashOffer_product_id_idx', 'FlashOffer_status_starts_at_ends_at_idx',
-      ]));
+      expect(indexes.map((row) => row.indexname)).toEqual(
+        expect.arrayContaining([
+          'Discount_scope_scope_id_idx',
+          'Discount_starts_at_ends_at_idx',
+          'Discount_campaign_id_idx',
+          'Coupon_code_idx',
+          'Coupon_expires_at_idx',
+          'Coupon_active_idx',
+          'Campaign_slug_idx',
+          'Campaign_status_idx',
+          'Campaign_starts_at_ends_at_idx',
+          'FlashOffer_product_id_idx',
+          'FlashOffer_status_starts_at_ends_at_idx',
+        ]),
+      );
+
+      const productColumns = await prisma.$queryRaw<Array<{ column_name: string }>>`
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'Product'
+        ORDER BY column_name
+      `;
+      expect(productColumns.map((row) => row.column_name)).toEqual([
+        'category_id',
+        'created_at',
+        'description',
+        'featured',
+        'id',
+        'name',
+        'price_list',
+        'seo_description',
+        'seo_image',
+        'seo_title',
+        'slug',
+        'status',
+        'updated_at',
+      ]);
     } finally {
       await prisma.$disconnect();
       await container.stop();
     }
-  });
+  }, 120_000);
 });

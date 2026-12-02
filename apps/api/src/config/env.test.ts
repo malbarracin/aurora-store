@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateEnvironment } from './env';
 
@@ -16,20 +18,48 @@ const valid = {
   E4_API_URL: '',
 };
 
+const promotionDefaults = {
+  PROMOTIONS_FREE_SHIPPING_THRESHOLD: 5000000,
+  PROMOTIONS_SHIPPING_AMOUNT: 150000,
+  PROMOTIONS_CACHE_TTL_PRODUCT: 60,
+  PROMOTIONS_CACHE_TTL_CAMPAIGN: 30,
+  PROMOTIONS_CACHE_TTL_FLASH: 10,
+};
+
+const promotionKeys = Object.keys(promotionDefaults) as Array<keyof typeof promotionDefaults>;
+
 describe('configuration', () => {
-  it('validates promotion defaults and rejects invalid values', () => {
-    expect(validateEnvironment(valid)).toMatchObject({
-      PROMOTIONS_FREE_SHIPPING_THRESHOLD: 5000000,
-      PROMOTIONS_SHIPPING_AMOUNT: 150000,
-      PROMOTIONS_CACHE_TTL_PRODUCT: 60,
-      PROMOTIONS_CACHE_TTL_CAMPAIGN: 30,
-      PROMOTIONS_CACHE_TTL_FLASH: 10,
-    });
+  it('CA-TASK-28#5 .env.example documents the five promotions variables with defaults', () => {
+    const example = readFileSync(resolve(process.cwd(), '../../.env.example'), 'utf8');
+    for (const [key, value] of Object.entries(promotionDefaults)) {
+      expect(example).toContain(`${key}=${value}`);
+    }
+  });
+
+  it('CA-TASK-28#6 env.ts validates promotions vars with documented defaults and rejects negatives', () => {
+    expect(validateEnvironment(valid)).toMatchObject(promotionDefaults);
     expect(validateEnvironment({ ...valid, PROMOTIONS_FREE_SHIPPING_THRESHOLD: '0' }).PROMOTIONS_FREE_SHIPPING_THRESHOLD).toBe(0);
-    for (const key of ['PROMOTIONS_FREE_SHIPPING_THRESHOLD', 'PROMOTIONS_SHIPPING_AMOUNT', 'PROMOTIONS_CACHE_TTL_PRODUCT', 'PROMOTIONS_CACHE_TTL_CAMPAIGN', 'PROMOTIONS_CACHE_TTL_FLASH']) {
+    expect(
+      validateEnvironment({
+        ...valid,
+        PROMOTIONS_FREE_SHIPPING_THRESHOLD: '100',
+        PROMOTIONS_SHIPPING_AMOUNT: '200',
+        PROMOTIONS_CACHE_TTL_PRODUCT: '15',
+        PROMOTIONS_CACHE_TTL_CAMPAIGN: '20',
+        PROMOTIONS_CACHE_TTL_FLASH: '5',
+      }),
+    ).toMatchObject({
+      PROMOTIONS_FREE_SHIPPING_THRESHOLD: 100,
+      PROMOTIONS_SHIPPING_AMOUNT: 200,
+      PROMOTIONS_CACHE_TTL_PRODUCT: 15,
+      PROMOTIONS_CACHE_TTL_CAMPAIGN: 20,
+      PROMOTIONS_CACHE_TTL_FLASH: 5,
+    });
+    for (const key of promotionKeys) {
       expect(() => validateEnvironment({ ...valid, [key]: '-1' })).toThrow(key);
     }
   });
+
   it('CA-9.3 identifies a missing DATABASE_URL', () => {
     expect(() => validateEnvironment({ ...valid, DATABASE_URL: undefined })).toThrow('DATABASE_URL');
   });
