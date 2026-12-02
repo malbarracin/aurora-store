@@ -17,6 +17,9 @@ export const RegisterSchema = z.object({
   acceptTerms: z.literal(true), newsletter: z.boolean().default(false),
 });
 export const LoginSchema = z.object({ email, password: z.string() });
+export const VerifyEmailSchema = z.object({ token: z.string().min(1) });
+export const ResendVerificationSchema = z.object({ email });
+export const AccountMessageSchema = z.object({ message: z.string() });
 export const ResetPasswordSchema = z.object({ token: z.string().min(1), newPassword: password });
 export const UpdateProfileSchema = z.object({
   firstName: name.optional(), lastName: name.optional(),

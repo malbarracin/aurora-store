@@ -10,6 +10,7 @@ import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.i
 import { Environment, validateEnvironment } from './config/env';
 import { HealthModule } from './health/health.module';
 import { ExampleModule } from './queue/example.module';
+import { AccountsModule } from './modules/accounts/accounts.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { ExampleModule } from './queue/example.module';
     BullModule.forRootAsync({ inject: [ConfigService], useFactory: (config: ConfigService<Environment, true>) => { const url = new URL(config.get('REDIS_URL', { infer: true })); return { connection: { host: url.hostname, port: Number(url.port || 6379), username: url.username || undefined, password: url.password || undefined, db: Number(url.pathname.slice(1) || 0), ...(url.protocol === 'rediss:' ? { tls: {} } : {}) } }; } }),
     HealthModule,
     ExampleModule,
+    AccountsModule,
   ],
   providers: [ { provide: APP_FILTER, useClass: AllExceptionsFilter }, { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_INTERCEPTOR, useClass: CorrelationIdInterceptor } ],
 })

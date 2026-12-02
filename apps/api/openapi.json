@@ -1,6 +1,30 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "summary": "Registrar una cuenta",
+        "tags": ["accounts"],
+        "parameters": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["firstName", "lastName", "email", "password", "acceptTerms"], "properties": { "firstName": { "type": "string", "minLength": 1, "maxLength": 60, "example": "Ana" }, "lastName": { "type": "string", "minLength": 1, "maxLength": 60, "example": "Pérez" }, "email": { "type": "string", "format": "email", "example": "cliente@example.com" }, "password": { "type": "string", "minLength": 8, "format": "password" }, "acceptTerms": { "type": "boolean", "enum": [true] }, "newsletter": { "type": "boolean", "default": false } } } } } },
+        "responses": { "201": { "description": "Cuenta creada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountMessage" } } } }, "409": { "description": "EMAIL_TAKEN", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "422": { "description": "WEAK_PASSWORD, TERMS_REQUIRED o VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "429": { "description": "TOO_MANY_REQUESTS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "operationId": "AuthController_verifyEmail", "summary": "Verificar email", "tags": ["accounts"], "parameters": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["token"], "properties": { "token": { "type": "string", "example": "cd4749f6-8518-4e59-bd6e-27c2ab5132a1" } } } } } },
+        "responses": { "200": { "description": "Email verificado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountMessage" } } } }, "400": { "description": "TOKEN_INVALID o TOKEN_EXPIRED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "429": { "description": "TOO_MANY_REQUESTS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } }
+      }
+    },
+    "/auth/verify-email/resend": {
+      "post": {
+        "operationId": "AuthController_resend", "summary": "Reenviar verificación", "tags": ["accounts"], "parameters": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": { "type": "string", "format": "email", "example": "cliente@example.com" } } } } } },
+        "responses": { "200": { "description": "Solicitud recibida", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountMessage" } } } }, "400": { "description": "EMAIL_ALREADY_VERIFIED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "429": { "description": "TOO_MANY_REQUESTS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } }
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -16,5 +40,8 @@
   "info": { "title": "Aurora Store API", "description": "", "version": "1.0", "contact": {} },
   "tags": [],
   "servers": [],
-  "components": { "schemas": {} }
+  "components": { "schemas": {
+    "AccountMessage": { "type": "object", "required": ["message"], "properties": { "message": { "type": "string", "example": "Email verificado" } } },
+    "AccountError": { "type": "object", "required": ["code", "message", "correlationId"], "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "correlationId": { "type": "string" }, "details": { "type": "object", "additionalProperties": true } } }
+  } }
 }
