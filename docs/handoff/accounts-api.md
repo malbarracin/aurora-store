@@ -2,6 +2,37 @@
 
 Este documento fija los contratos que el módulo de cuentas deja para el resto de la API y para el frontend. Cualquier módulo que necesite autenticar rutas o leer el cliente actual trabaja contra lo que aquí se describe.
 
+## Estado de la implementación de perfil
+
+Están implementadas las rutas autenticadas `GET /me`, `PATCH /me`, `POST /me/password`, `POST /me/email` y `DELETE /me`. El perfil y las modificaciones usan los esquemas compartidos de cuentas; los campos sensibles nunca se devuelven.
+
+Toda operación sobre `/me` comprueba `isActive` antes de leer o modificar datos: una cuenta anonimizada responde `401 UNAUTHORIZED` aunque el `access_token` todavía no haya vencido, tanto en la repetición de `DELETE /me` como en `PATCH /me` posterior al borrado. Los logs de cambio de contraseña y borrado incluyen `correlationId`, igual que el resto del módulo.
+
+El cambio de contraseña mantiene la sesión identificada por `sessionId` y revoca las demás sesiones de renovación. El cambio de email crea un `EMAIL_CHANGE` con vigencia `OTP_VERIFY_TTL_HOURS` (la misma que la verificación de registro) y el token se confirma con `POST /auth/verify-email`. El borrado se ejecuta en transacción: anonimiza los datos personales, desactiva la cuenta, revoca todas las sesiones e invalida los tokens de un solo uso pendientes (verificación, cambio de email y recuperación), sin eliminar direcciones ni pedidos asociados. Además, `POST /auth/verify-email` responde `400 TOKEN_INVALID` si la cuenta del token no está activa, así un enlace emitido antes del borrado no puede reescribir el email de una cuenta anonimizada.
+
+`POST /me/password` y `DELETE /me` responden `200` con `{ "message": "..." }`, igual que el resto de las rutas de cuentas (`Contraseña actualizada` y `Cuenta anonimizada`).
+
+### Enlaces pendientes y sesiones al cambiar credenciales
+
+La contraseña y el email son credenciales: cuando cambia una, los enlaces de recuperación (`PASSWORD_RESET`) y de cambio de email (`EMAIL_CHANGE`) que estaban pendientes dejan de servir y responden `400 TOKEN_EXPIRED`. Se invalidan en la misma transacción que el cambio.
+
+| Operación | Enlaces pendientes | Sesiones |
+|---|---|---|
+| `POST /me/password` | Invalida `PASSWORD_RESET` y `EMAIL_CHANGE` | Revoca todas menos la actual |
+| `POST /auth/reset-password` | Invalida `PASSWORD_RESET` y `EMAIL_CHANGE` | Revoca todas |
+| `POST /auth/verify-email` con un `EMAIL_CHANGE` | Invalida `PASSWORD_RESET` y los otros `EMAIL_CHANGE` | Revoca todas |
+| `DELETE /me` | Invalida todos | Revoca todas |
+
+Para el frontend: después de confirmar un cambio de email, la renovación de sesión responde `401 TOKEN_EXPIRED` y hay que volver a iniciar sesión con el email nuevo. El `access_token` ya emitido sigue sirviendo hasta que vence (hasta 15 minutos).
+
+### Límite de pedidos
+
+`POST /me/password` y `POST /me/email` aceptan 5 pedidos por minuto por cliente; el sexto responde `429 TOO_MANY_REQUESTS`. Es el mismo límite que login y recuperación de contraseña.
+
+### Borrado de cuenta
+
+Además de los datos personales, `DELETE /me` anula `googleId`: si la persona vuelve a entrar con Google se crea una cuenta nueva. Las direcciones y preferencias de la cuenta se conservan (ver pendientes en `docs/seguridad/accounts.md`).
+
 ## Estado de la implementación de cuentas
 
 Están implementados registro, verificación, login, renovación, cierre de sesión, direcciones y preferencias del cliente. La documentación OpenAPI se genera en `/docs` al iniciar la API.
