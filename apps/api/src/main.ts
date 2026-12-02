@@ -19,7 +19,7 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   const config = app.get(ConfigService<Environment, true>);
-  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }).split(',').map((origin) => origin.trim()) });
+  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }).split(',').map((origin) => origin.trim()), credentials: true });
   const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Aurora Store API').setVersion('1.0').build());
   SwaggerModule.setup('docs', app, document);
   await writeFile(resolve(__dirname, '../openapi.json'), `${JSON.stringify(document, null, 2)}\n`);

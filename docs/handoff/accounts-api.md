@@ -7,6 +7,9 @@ Este documento fija los contratos que el módulo de cuentas deja para el resto d
 Están implementados registro, verificación, login, renovación y cierre de sesión. La documentación OpenAPI se genera en `/docs` al iniciar la API.
 
 La sesión también implementa `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`. El login valida argon2id, aplica el bloqueo Redis `login:fail:<email>` durante 900 segundos y bloquea al sexto intento fallido. Los refresh tokens se guardan en PostgreSQL como SHA-256; la rotación invalida el token recibido y la reutilización invalida las renovaciones activas de la cuenta.
+También están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`, OAuth con Google y recuperación de contraseña.
+
+El JWT incluye `sessionId`, que identifica el token de renovación asociado y permite revocar la sesión actual aunque la cookie de renovación solo se envíe a `/auth/refresh`. La rotación conserva las filas revocadas para detectar reutilización y, si ocurre, revoca los tokens de toda la cuenta. `guestId` se almacena en Redis durante 90 días sin renovar el TTL en cada petición. La API habilita credenciales CORS para los orígenes configurados y `POST /auth/login` rechaza solicitudes de navegador cuyo `Origin` no esté permitido con `403 ORIGIN_NOT_ALLOWED`. La publicación de `account.logged_in` ocurre después de crear el token en PostgreSQL; un fallo de Redis en esa ventana requiere reconciliación y el inicio de sesión responde con error.
 
 El registro normaliza el email, guarda la contraseña con argon2id y rechaza contraseñas comunes mediante zxcvbn. El token de verificación es un UUID v4: PostgreSQL conserva únicamente su SHA-256 y el trabajo BullMQ contiene el token en claro para el servicio de notificaciones. El consumo del token y la verificación de la cuenta se confirman juntos en una transacción. Su vigencia se configura con `OTP_VERIFY_TTL_HOURS` (24 horas en el ejemplo). Reenvío permite cinco solicitudes por IP en 60 segundos; registro usa `THROTTLE_REGISTER_LIMIT` y `THROTTLE_TTL`.
 
@@ -77,6 +80,8 @@ El frontend debe hacer todas las llamadas con `credentials: 'include'` para que 
 
 Cuando el `access_token` expira, el cliente llama a `POST /auth/refresh` para obtener un nuevo par de cookies sin que el usuario tenga que volver a loguearse.
 
+Al cerrar sesión se revoca el token de renovación y se borran las cookies. Un `access_token` emitido previamente sigue siendo válido hasta su vencimiento, de hasta 15 minutos, porque el guard valida el JWT sin consultar la revocación de la sesión.
+
 ## Lo que exporta este módulo para otros módulos de la API
 
 ```ts
@@ -105,6 +110,7 @@ interface ClientPayload {
   id: string;
   email: string;
   isEmailVerified: boolean;
+  sessionId: string;
 }
 ```
 
@@ -112,7 +118,7 @@ E6 API (checkout) usa `isEmailVerified` para bloquear compras de cuentas sin ema
 
 ### `GuestIdParam`
 
-Decorador de parámetro que lee el `guestId` de la cookie de invitado. Devuelve `string | undefined`; si no hay cookie, devuelve `undefined`.
+Decorador de parámetro que lee el `guestId` de la petición. El middleware crea uno cuando falta la cookie o no identifica una sesión activa y lo deja disponible en la misma petición, además de enviarlo en la respuesta. Devuelve `string | undefined` si se usa fuera de una ruta cubierta por el middleware.
 
 ```ts
 @Get('carrito')
