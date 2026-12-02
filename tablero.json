@@ -445,13 +445,18 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/catalog/; packages/contracts/src/catalog/; apps/api/prisma/; acuerdo y documentación: docs/handoff/catalog-api.md.",
-      "status": "todo",
+      "status": "doing",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
         "account": "opensoma.app@gmail.com",
         "floor": "DESKTOP-JVEJTUF"
       },
-      "claim": null,
+      "claim": {
+        "account": "opensoma.app@gmail.com",
+        "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+        "run": "20261202-2a93",
+        "at": "2026-12-02T11:47:23.753Z"
+      },
       "doneAt": null,
       "doneBy": null,
       "note": null,
@@ -460,11 +465,19 @@
       "spent": null,
       "stalled": null,
       "waiting": null,
-      "times": null,
+      "times": {
+        "startedAt": "2026-12-02T11:47:23.753Z",
+        "releasedAt": null,
+        "workedMs": 0,
+        "stalledMs": 0,
+        "waitingMs": 0,
+        "stalls": 0,
+        "reopened": 0
+      },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T18:36:44.348Z"
+      "updatedAt": "2026-12-02T11:47:23.753Z"
     },
     {
       "id": "P-5",
@@ -1358,6 +1371,14 @@
       "id": "P-3",
       "title": "E2 API — Cuentas y acceso",
       "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-02T11:47:23.753Z",
+      "kind": "claimed",
+      "id": "P-4",
+      "title": "E3 API — Catálogo y búsqueda",
+      "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
       "account": "opensoma.app@gmail.com"
     }
   ],
