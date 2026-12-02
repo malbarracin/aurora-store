@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -10,7 +10,9 @@ import { SessionGuard } from './guards/session.guard';
 import { OriginGuard } from './guards/origin.guard';
 import { correlationId } from '../../../common/correlation';
 import { AuthService } from './auth.service';
-import { parseLogin, parseRegister, parseResendVerification, parseVerifyEmail } from './dto/auth.dto';
+import { parseForgotPassword, parseLogin, parseRegister, parseResetPassword, parseResendVerification, parseVerifyEmail } from './dto/auth.dto';
+import { GoogleCallbackGuard } from './strategies/google.strategy';
+import { randomBytes } from 'node:crypto';
 
 const messageSchema = (example: string) => ({ type: 'object' as const, required: ['message'], properties: { message: { type: 'string' as const, example } } });
 const errorSchema = (...codes: string[]) => ({ type: 'object' as const, required: ['code', 'message', 'correlationId'], properties: { code: { type: 'string' as const, enum: codes, example: codes[0] }, message: { type: 'string' as const }, correlationId: { type: 'string' as const }, details: { type: 'array' as const, items: { type: 'object' as const, properties: { field: { type: 'string' as const }, message: { type: 'string' as const } } } } } });
@@ -109,4 +111,59 @@ export class AuthController {
   @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
   @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
   resend(@Body() body: unknown, @Req() request: Request) { return this.auth.resendVerification(parseResendVerification(body).email, correlationId(request)); }
+
+  @Get('google')
+  @ApiOperation({ summary: 'Iniciar OAuth con Google' })
+  @ApiResponse({ status: 302, description: 'Redirección a Google' })
+  google(@Req() request: Request, @Res({ passthrough: false }) response: Response): void {
+    const state = randomBytes(16).toString('hex');
+    response.cookie('google_oauth_state', state, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/auth/google/callback',
+      maxAge: 600_000,
+    });
+    const params = new URLSearchParams({
+      client_id: this.config.get('GOOGLE_CLIENT_ID', { infer: true }),
+      redirect_uri: this.config.get('GOOGLE_CALLBACK_URL', { infer: true }),
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      prompt: 'select_account',
+    });
+    response.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  }
+
+  @Get('google/callback')
+  @UseGuards(GoogleCallbackGuard)
+  @ApiOperation({ summary: 'Completar OAuth con Google' })
+  @ApiResponse({ status: 302, description: 'Redirección al frontend con sesión establecida' })
+  async googleCallback(@Req() request: Request, @Res({ passthrough: false }) response: Response, @GuestIdParam() guestId?: string) {
+    const profile = request.user as { id: string; displayName?: string; name?: { givenName?: string; familyName?: string }; emails?: Array<{ value: string }>; _json?: { email_verified?: boolean } };
+    const result = await this.auth.googleLogin(profile, guestId, correlationId(request));
+    this.cookies(response, result);
+    return response.redirect(this.config.get('FRONTEND_URL', { infer: true }));
+  }
+
+  @Post('forgot-password')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiBody({ schema: { type: 'object', required: ['email'], properties: { email: emailProperty } } })
+  @ApiResponse({ status: 200, description: 'Solicitud aceptada', schema: messageSchema('Si la dirección es válida, recibirás un email') })
+  @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
+  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
+  forgotPassword(@Body() body: unknown, @Req() request: Request) {
+    return this.auth.forgotPassword(parseForgotPassword(body).email, correlationId(request));
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  @ApiBody({ schema: { type: 'object', required: ['token', 'newPassword'], properties: { token: { type: 'string' }, newPassword: { type: 'string', minLength: 8, format: 'password' } } } })
+  @ApiResponse({ status: 200, description: 'Contraseña cambiada', schema: messageSchema('Contraseña actualizada') })
+  @ApiResponse({ status: 400, description: 'TOKEN_EXPIRED', schema: errorSchema('TOKEN_EXPIRED') })
+  @ApiResponse({ status: 422, description: 'WEAK_PASSWORD o VALIDATION_ERROR', content: errorContent({ WEAK_PASSWORD: 'La contraseña es demasiado débil', VALIDATION_ERROR: 'Datos inválidos' }) })
+  resetPassword(@Body() body: unknown, @Req() request: Request) {
+    return this.auth.resetPassword(parseResetPassword(body), correlationId(request));
+  }
 }

@@ -20,6 +20,7 @@ export const VerifyEmailSchema = z.object({ token: z.string().min(1) });
 export const ResendVerificationSchema = z.object({ email });
 export const AccountMessageSchema = z.object({ message: z.string() });
 export const LoginSchema = z.object({ email, password: z.string() });
+export const ForgotPasswordSchema = z.object({ email });
 export const ResetPasswordSchema = z.object({ token: z.string().min(1), newPassword: password });
 export const UpdateProfileSchema = z.object({
   firstName: name.optional(), lastName: name.optional(),
@@ -73,6 +74,7 @@ export type AccountErrorCode = typeof AccountErrorCodes[keyof typeof AccountErro
 
 export type RegisterDto = z.infer<typeof RegisterSchema>;
 export type LoginDto = z.infer<typeof LoginSchema>;
+export type ForgotPasswordDto = z.infer<typeof ForgotPasswordSchema>;
 export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
 export type UpdateProfileDto = z.infer<typeof UpdateProfileSchema>;
 export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
