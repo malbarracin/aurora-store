@@ -23,13 +23,14 @@ type ErrorBody = { code?: string; message?: string; correlationId?: string; deta
 const events: QueueEvent[] = [];
 const logs: unknown[][] = [];
 let databaseUrl: string;
+let failingEvent: string | undefined;
 
 const record = (...args: unknown[]) => { logs.push(args); };
 const providers = [
   AccountsDatabase,
   AccountsService,
   { provide: ConfigService, useValue: { get: (key: string) => (key === 'DATABASE_URL' ? databaseUrl : 24) } },
-  { provide: getQueueToken('accounts'), useValue: { add: async (name: string, data: Record<string, unknown>) => { events.push({ name, data }); } } },
+  { provide: getQueueToken('accounts'), useValue: { add: async (name: string, data: Record<string, unknown>) => { if (name === failingEvent) throw new Error('queue unavailable'); events.push({ name, data }); } } },
   { provide: PinoLogger, useValue: { info: record, warn: record, error: record, debug: record, trace: record, fatal: record } },
 ];
 
@@ -434,6 +435,84 @@ describe('Registro y verificación de email: casos felices, bordes y errores', (
     it.each(routes)('$path está en el documento versionado apps/api/openapi.json', ({ path }) => {
       const published = JSON.parse(readFileSync(resolve(process.cwd(), 'openapi.json'), 'utf8')) as { paths: Record<string, unknown> };
       expect(Object.keys(published.paths)).toContain(path);
+    });
+
+    // Each response documents its own message and its own error codes, not a shared example.
+    const documented = [
+      { path: '/auth/register', status: '201', message: 'Verificá tu email para activar la cuenta' },
+      { path: '/auth/register', status: '409', codes: ['EMAIL_TAKEN'] },
+      { path: '/auth/register', status: '422', codes: ['WEAK_PASSWORD', 'TERMS_REQUIRED', 'VALIDATION_ERROR'] },
+      { path: '/auth/register', status: '429', codes: ['TOO_MANY_REQUESTS'] },
+      { path: '/auth/verify-email', status: '200', message: 'Email verificado' },
+      { path: '/auth/verify-email', status: '400', codes: ['TOKEN_INVALID', 'TOKEN_EXPIRED'] },
+      { path: '/auth/verify-email', status: '422', codes: ['VALIDATION_ERROR'] },
+      { path: '/auth/verify-email/resend', status: '200', message: 'Si la dirección es válida, recibirás un nuevo email' },
+      { path: '/auth/verify-email/resend', status: '400', codes: ['EMAIL_ALREADY_VERIFIED'] },
+      { path: '/auth/verify-email/resend', status: '422', codes: ['VALIDATION_ERROR'] },
+      { path: '/auth/verify-email/resend', status: '429', codes: ['TOO_MANY_REQUESTS'] },
+    ];
+    type Documented = { schema: { properties: { message?: { example?: string }; code?: { enum?: string[]; example?: string } } }; examples?: Record<string, { value: { code: string } }> };
+    type Paths = Record<string, { post: { responses: Record<string, { content: Record<string, Documented> }> } }>;
+    const sources = [
+      { name: 'generado', paths: () => SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Aurora Store API').setVersion('1.0').build()).paths as unknown as Paths },
+      { name: 'versionado', paths: () => (JSON.parse(readFileSync(resolve(process.cwd(), 'openapi.json'), 'utf8')) as { paths: Paths }).paths },
+    ];
+
+    describe.each(sources)('documento $name', ({ paths }) => {
+      it.each(documented)('$path $status documenta su propio mensaje o sus propios códigos', ({ path, status, message, codes }) => {
+        const content = paths()[path]!.post.responses[status]!.content['application/json']!;
+
+        if (message) expect(content.schema.properties.message!.example).toBe(message);
+        if (codes) {
+          expect(content.schema.properties.code!.enum).toEqual(codes);
+          expect(codes).toContain(content.schema.properties.code!.example);
+          if (content.examples) expect(Object.values(content.examples).map((example) => example.value.code)).toEqual(codes);
+        }
+      });
+    });
+
+    it('el documento versionado coincide con el generado para las tres rutas', () => {
+      const [generated, published] = sources.map((source) => source.paths());
+      for (const { path } of routes) expect(published![path]).toEqual(JSON.parse(JSON.stringify(generated![path])));
+    });
+  });
+
+  describe('Publicación de eventos con la cola caída', () => {
+    it('si falla la publicación al registrar, la cuenta queda creada, se registra el error sin datos sensibles y el reenvío permite verificar', async () => {
+      const payload = fresh();
+      const start = logs.length;
+      failingEvent = 'account.email_verification_requested';
+      let failed;
+      try { failed = await post('/auth/register', payload); } finally { failingEvent = undefined; }
+      const account = await db.account.findUniqueOrThrow({ where: { email: String(payload.email) } });
+      const stored = await db.oneTimeToken.findFirstOrThrow({ where: { accountId: account.id } });
+      const written = logs.slice(start);
+
+      expect(failed.status).toBe(500);
+      expect(failed.body).toEqual({ code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error', correlationId: 'casos-cuentas' });
+      expect(written).toHaveLength(1);
+      expect(written[0]![0]).toEqual({ accountId: account.id, correlationId: 'casos-cuentas', event: 'account.email_verification_requested' });
+      for (const secret of [stored.tokenHash, account.passwordHash, payload.password, String(payload.email)]) expect(JSON.stringify(written)).not.toContain(secret);
+
+      // The client retries: the account already exists, and the resend lets it finish the verification.
+      expect((await post('/auth/register', payload)).body.code).toBe('EMAIL_TAKEN');
+      expect((await post('/auth/verify-email/resend', { email: payload.email })).status).toBe(200);
+      expect((await post('/auth/verify-email', { token: lastToken(account.id) })).status).toBe(200);
+      expect((await db.account.findUniqueOrThrow({ where: { id: account.id } })).isEmailVerified).toBe(true);
+    });
+
+    it('si falla la publicación del reenvío responde 500 estándar y un reenvío posterior funciona', async () => {
+      const { account, payload } = await registered();
+      const before = events.length;
+      failingEvent = 'account.email_verification_requested';
+      let failed;
+      try { failed = await post('/auth/verify-email/resend', { email: payload.email }); } finally { failingEvent = undefined; }
+
+      expect(failed.status).toBe(500);
+      expect(failed.body.code).toBe('INTERNAL_SERVER_ERROR');
+      expect(events).toHaveLength(before);
+      expect((await post('/auth/verify-email/resend', { email: payload.email })).status).toBe(200);
+      expect((await post('/auth/verify-email', { token: lastToken(account.id) })).status).toBe(200);
     });
   });
 });
