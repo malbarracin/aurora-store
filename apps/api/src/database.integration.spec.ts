@@ -25,6 +25,7 @@ const promotionTables = [
   'FlashOffer',
   'Installment',
   'PromotionAuditLog',
+  'PriceListHistory',
 ] as const;
 
 describe('PostgreSQL integration', () => {
@@ -66,6 +67,7 @@ describe('PostgreSQL integration', () => {
         '20261201000000_init',
         '20261202140000_e3_catalog',
         '20261202_e4_promotions',
+        '20261202_e4_promotions_price_history',
       ]);
 
       const tables = await prisma.$queryRaw<Array<{ tablename: string }>>`

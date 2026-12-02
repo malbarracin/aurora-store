@@ -123,6 +123,61 @@ Tope: `price_final` nunca baja del 10 % de `price_list`.
 
 Todo el dinero en centavos enteros ARS; redondeo `Math.floor`.
 
+### Cómo se comporta el motor (lo que conviene saber antes de usarlo)
+
+**`POST /pricing/products`**
+
+- `Discount.value` va en **puntos básicos** si el tipo es `percentage` (`3000` = 30 %) y en centavos si es `fixed_amount`.
+- Devuelve un ítem por cada ítem pedido, en el mismo orden. Un producto o una variante que no existe vuelve con
+  `error: "NOT_FOUND"` y no corta el resto.
+- `price_list` del pedido es opcional: si falta se usa el del catálogo. Si viene, el motor calcula sobre ese valor.
+- `breakdown` lista todos los descuentos directos que tocan al producto (producto, variante, categoría, colección):
+  el primero es el aplicado y los demás llevan `applied: false` y `reason`. Si actuó el tope se agrega
+  `{ "type": "cap", "label": "tope 90 %", "applied": true }`.
+- `price_before` es el precio de lista solo si figura en `PriceListHistory` como vigente en los últimos 30 días
+  (incluye el último precio registrado antes de esa ventana, que seguía vigente al empezarla). Si no, `null`.
+- `flash` aparece solo cuando el descuento aplicado viene de una oferta relámpago viva; agotada o vencida, el
+  producto vuelve a su precio normal y `flash` es `null`.
+- `installments`: una entrada por plan de cuotas cuyo `min_amount` se alcanza; `amount = floor(precio / cuotas)`.
+- Más de 50 ítems, `items` vacío o un `product_id` que no es UUID → `400 BAD_REQUEST` con `details` (campo y motivo).
+
+**`POST /pricing/cart`**
+
+- Cada línea toma el precio unitario del motor de productos y después la promoción por cantidad que más ahorra
+  (una por línea). El 3x2 informa `qty_charged`; el 2° al 50 % descuenta `floor(precio / 2)` por cada par.
+  Una línea nunca queda por debajo del 10 % de su precio de lista.
+- `coupon` es `null` si no se mandó `coupon_code`. Si se mandó, siempre vuelve con `applied` y, cuando no aplica,
+  con `reason`:
+
+  | `reason` | Cuándo | Extra |
+  |---|---|---|
+  | `NOT_FOUND` | el código no existe | — |
+  | `EXPIRED` | inactivo, todavía no empezó o ya venció | — |
+  | `MAX_USES_REACHED` | se agotaron los usos totales | — |
+  | `NOT_COMBINABLE` | alguna línea tiene aplicado un descuento, una promoción o una campaña `non_combinable` | — |
+  | `NO_ELIGIBLE_ITEMS` | el cupón es de otras categorías | — |
+  | `BELOW_MINIMUM` | el subtotal no llega al mínimo | `missing_amount` |
+
+- El cupón se calcula sobre el subtotal de las líneas elegibles (ya con descuentos y promociones) y no puede
+  superarlo. El mínimo del cupón y el umbral de envío miran el subtotal **antes** del cupón (RN-15).
+- El carrito no identifica al cliente: los límites por cliente y de primera compra **no** se comprueban acá.
+  Los valida `POST /coupons/validate` (con `customer_id`) y los tiene que volver a validar el checkout.
+- `shipping.missing_for_free` es lo que falta para el envío gratis; con `PROMOTIONS_FREE_SHIPPING_THRESHOLD=0`
+  el envío nunca es gratis por monto y `missing_for_free` es `0`. `postal_code` se acepta pero todavía no cambia el
+  monto (no hay zonas de envío definidas).
+- `items` vacío → `400 EMPTY_CART`. Producto o variante inexistente → `400 BAD_REQUEST` con `details`.
+
+**Para los módulos que siguen en este mismo backend**
+
+- `PromotionsModule` exporta `PricingService`, `CartPricingService` y `PromotionsCacheService`.
+- `priceProducts(items, { at })` y `priceCart(request, { at })` calculan para una fecha dada sin leer ni escribir
+  la caché: es lo que necesita la vista previa de precios y las pruebas con reloj simulado.
+- Las reglas puras (mejor descuento, tope, 3x2, cuotas) están en `services/pricing-rules.ts`; el filtro de
+  descuentos vigentes por ámbito, en `services/discount-query.ts`.
+- Quien cree o edite un descuento, una campaña o una oferta relámpago tiene que invalidar las claves
+  `pricing:product:<id>:<variant_id|_>` de los productos afectados con `PromotionsCacheService.del`
+  (`productPricingCacheKey` arma la clave).
+
 ---
 
 ## Eventos de dominio
@@ -447,7 +502,45 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
 
 ---
 
+## Cambios en partes compartidas
+
+- **Error estándar** (`apps/api/src/common/filters/all-exceptions.filter.ts`): si una excepción HTTP manda en su
+  cuerpo un `code` con forma de código (`MAYÚSCULAS_CON_GUIONES`), la respuesta usa ese `code` en vez del nombre del
+  estado HTTP. Así `EMPTY_CART` llega tal cual. Las excepciones que no mandan `code` responden igual que antes.
+- **Base de datos**: migración `20261202_e4_promotions_price_history` — tabla `PriceListHistory` y los valores
+  `quantity_3x2` y `quantity_2nd_half` en el enum `DiscountType` (las promociones por cantidad son filas de
+  `Discount` con ese tipo; `value` no se usa en ellas).
+- **Catálogo** (`workers/events.processor.ts`): al procesar `product.updated` reenvía el evento a la cola
+  `promotions` como job `promotions.catalog-event`. Promociones lo usa para registrar el precio de lista en
+  `PriceListHistory` e invalidar la caché de ese producto. El contrato de catálogo no cambia.
+  Límite conocido: se guarda el precio vigente al procesar el evento; si el precio cambia varias veces antes de
+  procesarlo, los valores intermedios no quedan en el historial.
+- Hoy la cola `promotions` tiene un solo `@Processor` (`workers/price-history.processor.ts`) que solo conoce
+  `promotions.catalog-event`. Al sumar los demás trabajos hay que pasar a un único procesador que despache por
+  `job.name` (varios `@Processor` en la misma cola compiten y se pierden trabajos).
+
+## Cómo se prueba el motor de precios
+
+```bash
+pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions
+```
+
+Necesita Docker (levanta un PostgreSQL de prueba; Redis va simulado) y Node 24.
+
+| Criterio | Prueba |
+|---|---|
+| CA-1.1 a CA-1.4, CA-1.6, CA-1.7 | `services/pricing.service.test.ts` |
+| CA-1.5 (50 productos, p95 < 200 ms sin caché, contra PostgreSQL) | `services/pricing.service.integration.spec.ts` |
+| CA-2.1 a CA-2.8 | `services/cart-pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
+| CA-4.2 (Black Friday a las 00:00 de Argentina, reloj simulado), CA-5.1, CA-5.2, CA-7.1, CA-7.2 — solo la parte de precios | `services/pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
+| Reglas de redondeo y tope (RN-9) | `services/pricing-rules.test.ts` |
+| Caché: clave, acierto, Redis caído, entrada ilegible | `services/pricing.service.test.ts` |
+| Historial de precios e invalidación de caché | `workers/price-history.processor.test.ts` |
+
 ## Qué falta o queda para después
+
+- `postal_code` en `POST /pricing/cart`: se acepta pero no cambia el envío hasta que existan zonas.
+- Métricas del motor (`promotions_pricing_duration_ms`, aciertos y fallos de caché): todavía no se publican.
 
 - Configuración de cuotas por rango de monto o por tarjeta/banco (hoy es global por número de cuotas).
 - Filtro por colección en `/offers` (igual que el pendiente de `/search` en E3).

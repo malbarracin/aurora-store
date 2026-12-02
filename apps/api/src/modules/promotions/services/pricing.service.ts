@@ -1,41 +1,272 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ProductPricingSchema } from '@aurora/contracts/promotions';
 import type { PricingProductItem, ProductPricing } from '@aurora/contracts/promotions';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { applyPriceFloor, directDiscountAmount } from './pricing-rules';
+import { productPricingCacheKey } from '../promotions.constants';
+import { activeDiscountsWhere, discountInclude, type DiscountWithRelations } from './discount-query';
+import {
+  applyPriceFloor,
+  installmentsFor,
+  liveFlashOffer,
+  percentageOf,
+  rankDirectDiscounts,
+  type PricingTarget,
+  type RankedDiscount,
+} from './pricing-rules';
+import { PromotionsCacheService } from './promotions-cache.service';
+
+const PRICE_HISTORY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+const SCOPE_LABELS: Record<string, string> = {
+  product: 'Descuento del producto',
+  variant: 'Descuento de la variante',
+  category: 'Descuento de la categoría',
+  collection: 'Descuento de la colección',
+};
+
+export interface PricingOptions {
+  /** Fecha para la que se calcula. Si se indica, no se lee ni se escribe la caché. */
+  at?: Date;
+}
+
+interface PricedProduct {
+  id: string;
+  price_list: number;
+  category_id: string;
+  collections: Array<{ collection_id: string }>;
+  variants: Array<{ id: string }>;
+}
+
+interface PriceHistoryRow {
+  product_id: string;
+  variant_id: string | null;
+  price_list: number;
+}
+
+interface PricingContext {
+  products: Map<string, PricedProduct>;
+  discounts: DiscountWithRelations[];
+  history: PriceHistoryRow[];
+  installments: Array<{ count: number; min_amount: number | null }>;
+}
+
+type BreakdownEntry = ProductPricing['breakdown'][number];
 
 @Injectable()
 export class PricingService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(PricingService.name);
 
-  async priceProducts(items: PricingProductItem[]): Promise<{ items: ProductPricing[] }> {
-    const now = new Date();
-    const ids = [...new Set(items.map((item) => item.product_id))];
-    const [products, discounts, histories, installments] = await Promise.all([
-      this.prisma.product.findMany({ where: { id: { in: ids } }, include: { collections: true, variants: true } }),
-      this.prisma.discount.findMany({ where: { starts_at: { lte: now }, OR: [{ ends_at: null }, { ends_at: { gt: now } }] }, include: { campaign: true, flash_offers: true } }),
-      this.prisma.priceListHistory.findMany({ where: { product_id: { in: ids }, recorded_at: { gte: new Date(now.getTime() - 30 * 86400000), lte: now } } }),
-      this.prisma.installment.findMany({ orderBy: { count: 'asc' } }),
-    ]);
-    return { items: items.map((item) => {
-      const product = products.find((p) => p.id === item.product_id);
-      const variantId = item.variant_id ?? null;
-      const list = item.price_list ?? product?.price_list ?? 0;
-      const empty: ProductPricing = { product_id: item.product_id, variant_id: variantId, price_list: list, price_final: list, price_before: null, discount_pct: 0, ribbon: null, installments: [], flash: null, breakdown: [] };
-      if (!product || (variantId && !product.variants.some((v) => v.id === variantId))) return { ...empty, error: 'NOT_FOUND' };
-      const eligible = discounts.filter((d) => {
-        const matches = (d.scope === 'product' && d.scope_id === product.id) || (d.scope === 'variant' && d.scope_id === variantId) || (d.scope === 'category' && d.scope_id === product.category_id) || (d.scope === 'collection' && product.collections.some((c) => c.collection_id === d.scope_id));
-        const campaignActive = !d.campaign || (d.campaign.starts_at <= now && d.campaign.ends_at > now && d.campaign.status !== 'ended');
-        const flashActive = !d.flash_offers.length || d.flash_offers.some((f) => f.product_id === product.id && (!f.variant_id || f.variant_id === variantId) && f.starts_at <= now && f.ends_at > now && f.status !== 'sold_out' && f.status !== 'ended' && f.stock_sold < f.stock);
-        return matches && campaignActive && flashActive && (d.type === 'percentage' || d.type === 'fixed_amount');
-      });
-      const ranked = eligible.map((d) => ({ d, saved: directDiscountAmount(list, d.type as 'percentage' | 'fixed_amount', d.value) })).sort((a, b) => b.saved - a.saved);
-      const best = ranked[0];
-      const final = applyPriceFloor(list, list - (best?.saved ?? 0));
-      const pct = list ? Math.floor(((list - final) * 10000) / list) / 100 : 0;
-      const flash = best?.d.flash_offers.find((f) => f.product_id === product.id && (!f.variant_id || f.variant_id === variantId) && f.starts_at <= now && f.ends_at > now && f.stock_sold < f.stock && f.status !== 'sold_out' && f.status !== 'ended');
-      const breakdown: ProductPricing['breakdown'] = ranked.map(({ d, saved }, index) => ({ type: d.campaign ? 'campaign_discount' : `${d.scope}_discount`, label: d.campaign?.name ?? d.scope, discount_pct: list ? Math.floor(saved * 10000 / list) / 100 : 0, applied: index === 0, ...(index ? { reason: 'superado por otro descuento' } : {}) }));
-      if (best && list - best.saved < final) breakdown.push({ type: 'cap', label: 'tope 90 %', applied: true });
-      return { ...empty, price_final: final, price_before: histories.some((h) => h.product_id === product.id && h.variant_id === variantId && h.price_list === list) ? list : null, discount_pct: pct, ribbon: pct ? `${pct} % OFF` : null, installments: installments.filter((i) => i.min_amount === null || final >= i.min_amount).map((i) => ({ count: i.count, amount: Math.floor(final / i.count) })), flash: flash ? { units_left: flash.stock - flash.stock_sold, ends_at: flash.ends_at.toISOString() } : null, breakdown };
-    }) };
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(PromotionsCacheService) private readonly cache: PromotionsCacheService,
+  ) {}
+
+  async priceProducts(items: PricingProductItem[], options: PricingOptions = {}): Promise<{ items: ProductPricing[] }> {
+    const now = options.at ?? new Date();
+    const useCache = options.at === undefined;
+    const cached = useCache ? await this.readCache(items) : new Map<string, ProductPricing>();
+
+    const results = new Map<number, ProductPricing>();
+    const pending: Array<{ index: number; item: PricingProductItem }> = [];
+    items.forEach((item, index) => {
+      const hit = cached.get(cacheKey(item));
+      if (hit && (item.price_list === undefined || item.price_list === hit.price_list)) {
+        results.set(index, hit);
+        this.logCalculation(hit, true);
+      } else {
+        pending.push({ index, item });
+      }
+    });
+
+    if (pending.length > 0) {
+      const context = await this.loadContext(pending.map(({ item }) => item), now);
+      const toStore = new Map<string, string>();
+      for (const { index, item } of pending) {
+        const { pricing, cacheable } = this.priceItem(item, context, now);
+        results.set(index, pricing);
+        this.logCalculation(pricing, false);
+        if (useCache && cacheable) toStore.set(cacheKey(item), JSON.stringify(pricing));
+      }
+      await Promise.all([...toStore].map(([key, value]) => this.cache.set(key, value)));
+    }
+
+    return { items: items.flatMap((_, index) => results.get(index) ?? []) };
   }
+
+  private async readCache(items: PricingProductItem[]): Promise<Map<string, ProductPricing>> {
+    const keys = [...new Set(items.map(cacheKey))];
+    const values = await Promise.all(keys.map((key) => this.cache.get(key)));
+    const hits = new Map<string, ProductPricing>();
+    keys.forEach((key, position) => {
+      const pricing = this.parseCached(key, values[position] ?? null);
+      if (pricing) hits.set(key, pricing);
+    });
+    return hits;
+  }
+
+  private parseCached(key: string, raw: string | null): ProductPricing | null {
+    if (raw === null) return null;
+    try {
+      const parsed = ProductPricingSchema.safeParse(JSON.parse(raw));
+      if (parsed.success) return parsed.data;
+    } catch (error) {
+      this.logger.warn({ msg: 'Entrada de caché de precios ilegible', cache_key: key, error: errorName(error) });
+      return null;
+    }
+    this.logger.warn({ msg: 'Entrada de caché de precios con forma inesperada', cache_key: key });
+    return null;
+  }
+
+  private async loadContext(items: PricingProductItem[], now: Date): Promise<PricingContext> {
+    const ids = [...new Set(items.map((item) => item.product_id))];
+    const found: PricedProduct[] = await this.prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        price_list: true,
+        category_id: true,
+        collections: { select: { collection_id: true } },
+        variants: { select: { id: true } },
+      },
+    });
+    const products = new Map(found.map((product) => [product.id, product]));
+    const targets = items.flatMap((item) => {
+      const product = products.get(item.product_id);
+      return product ? [toTarget(product, item.variant_id ?? null)] : [];
+    });
+    if (targets.length === 0) return { products, discounts: [], history: [], installments: [] };
+
+    const foundIds = [...products.keys()];
+    const windowStart = new Date(now.getTime() - PRICE_HISTORY_WINDOW_MS);
+    const [discounts, recent, previous, installments] = await Promise.all([
+      this.prisma.discount.findMany({
+        where: { ...activeDiscountsWhere(targets, now), type: { in: ['percentage', 'fixed_amount'] } },
+        include: discountInclude,
+      }),
+      this.prisma.priceListHistory.findMany({
+        where: { product_id: { in: foundIds }, recorded_at: { gte: windowStart, lte: now } },
+        select: { product_id: true, variant_id: true, price_list: true },
+      }),
+      // El último precio registrado antes de la ventana seguía vigente al empezarla.
+      this.prisma.priceListHistory.findMany({
+        where: { product_id: { in: foundIds }, recorded_at: { lt: windowStart } },
+        orderBy: { recorded_at: 'desc' },
+        distinct: ['product_id', 'variant_id'],
+        select: { product_id: true, variant_id: true, price_list: true },
+      }),
+      this.prisma.installment.findMany({ orderBy: { count: 'asc' }, select: { count: true, min_amount: true } }),
+    ]);
+    return { products, discounts, history: [...recent, ...previous], installments };
+  }
+
+  private priceItem(
+    item: PricingProductItem,
+    context: PricingContext,
+    now: Date,
+  ): { pricing: ProductPricing; cacheable: boolean } {
+    const variantId = item.variant_id ?? null;
+    const product = context.products.get(item.product_id);
+    if (!product || (variantId !== null && !product.variants.some((variant) => variant.id === variantId))) {
+      return { pricing: notFound(item), cacheable: false };
+    }
+
+    const priceList = item.price_list ?? product.price_list;
+    const target = toTarget(product, variantId);
+    const ranked = rankDirectDiscounts(context.discounts, target, priceList, now);
+    const best = ranked[0];
+    const uncapped = priceList - (best?.saved ?? 0);
+    const priceFinal = applyPriceFloor(priceList, uncapped);
+    const discountPct = percentageOf(priceList - priceFinal, priceList);
+    const flash = best ? liveFlashOffer(best.discount.flash_offers, target, now) : null;
+
+    const breakdown = ranked.map((entry, position) => breakdownEntry(entry, priceList, position === 0, best));
+    if (priceFinal > uncapped) breakdown.push({ type: 'cap', label: 'tope 90 %', applied: true });
+
+    const pricing: ProductPricing = {
+      product_id: product.id,
+      variant_id: variantId,
+      price_list: priceList,
+      price_final: priceFinal,
+      price_before: wasInForce(context.history, target, priceList) ? priceList : null,
+      discount_pct: discountPct,
+      ribbon: discountPct > 0 ? `${discountPct} % OFF` : null,
+      installments: installmentsFor(context.installments, priceFinal),
+      flash: flash ? { units_left: flash.stock - flash.stock_sold, ends_at: flash.ends_at.toISOString() } : null,
+      breakdown,
+    };
+    return { pricing, cacheable: priceList === product.price_list };
+  }
+
+  private logCalculation(pricing: ProductPricing, cacheHit: boolean): void {
+    this.logger.debug({
+      msg: 'Precio calculado',
+      product_id: pricing.product_id,
+      variant_id: pricing.variant_id,
+      discount_applied: pricing.breakdown.find((entry) => entry.applied)?.type ?? null,
+      price_final: pricing.price_final,
+      cache_hit: cacheHit,
+      cache_key: productPricingCacheKey(pricing.product_id, pricing.variant_id),
+    });
+  }
+}
+
+function cacheKey(item: PricingProductItem): string {
+  return productPricingCacheKey(item.product_id, item.variant_id);
+}
+
+function toTarget(product: PricedProduct, variantId: string | null): PricingTarget {
+  return {
+    product_id: product.id,
+    variant_id: variantId,
+    category_id: product.category_id,
+    collection_ids: product.collections.map((entry) => entry.collection_id),
+  };
+}
+
+function notFound(item: PricingProductItem): ProductPricing {
+  const priceList = item.price_list ?? 0;
+  return {
+    error: 'NOT_FOUND',
+    product_id: item.product_id,
+    variant_id: item.variant_id ?? null,
+    price_list: priceList,
+    price_final: priceList,
+    price_before: null,
+    discount_pct: 0,
+    ribbon: null,
+    installments: [],
+    flash: null,
+    breakdown: [],
+  };
+}
+
+function breakdownEntry(
+  entry: RankedDiscount<DiscountWithRelations>,
+  priceList: number,
+  applied: boolean,
+  winner: RankedDiscount<DiscountWithRelations> | undefined,
+): BreakdownEntry {
+  const { discount, saved } = entry;
+  const base: BreakdownEntry = {
+    type: discount.campaign ? 'campaign_discount' : `${discount.scope}_discount`,
+    label: discount.campaign?.name ?? SCOPE_LABELS[discount.scope] ?? 'Descuento',
+    discount_pct: percentageOf(saved, priceList),
+    applied,
+  };
+  if (applied) return base;
+  return { ...base, reason: winner?.discount.campaign ? 'superado por campaña' : 'superado por un descuento mayor' };
+}
+
+/** RN-4: el precio de lista se muestra como "antes" solo si estuvo vigente en los últimos 30 días. */
+function wasInForce(history: PriceHistoryRow[], target: PricingTarget, priceList: number): boolean {
+  return history.some(
+    (row) =>
+      row.product_id === target.product_id &&
+      (row.variant_id === null || row.variant_id === target.variant_id) &&
+      row.price_list === priceList,
+  );
+}
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : 'UnknownError';
 }

@@ -22,4 +22,19 @@ describe('standard errors', () => {
     });
     expect(response.setHeader).toHaveBeenCalledWith('x-correlation-id', 'test-id');
   });
+
+  it('usa el código de dominio que manda la excepción y descarta los que no tienen forma de código', () => {
+    const response = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+    const request = { headers: { 'x-correlation-id': 'test-id' } };
+    const host = { switchToHttp: () => ({ getRequest: () => request, getResponse: () => response }) } as unknown as ArgumentsHost;
+    const filter = new AllExceptionsFilter();
+
+    filter.catch(new HttpException({ code: 'EMPTY_CART', message: 'El carrito no puede estar vacío' }, 400), host);
+    filter.catch(new HttpException({ code: 'no es un código', message: 'x' }, 400), host);
+
+    expect(response.json).toHaveBeenNthCalledWith(1, {
+      code: 'EMPTY_CART', message: 'El carrito no puede estar vacío', correlationId: 'test-id',
+    });
+    expect(response.json).toHaveBeenNthCalledWith(2, { code: 'BAD_REQUEST', message: 'x', correlationId: 'test-id' });
+  });
 });

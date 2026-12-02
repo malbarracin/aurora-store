@@ -208,4 +208,100 @@ describe('CartPricingService — CA-2.*', () => {
       flash: null,
     });
   });
+
+  it('CA-2.6 con una campaña acumulable el cupón sí aplica', async () => {
+    const result = await createService({
+      coupon: activeCoupon(),
+      priced: [{ ...pricedItem, price_list: 1_000_000, price_final: 700000 }],
+      promotions: [
+        {
+          type: 'percentage',
+          value: 3000,
+          scope: 'product',
+          scope_id: productId,
+          non_combinable: false,
+          campaign: {
+            name: 'Hot Sale',
+            non_combinable: false,
+            starts_at: new Date(now.getTime() - 60_000),
+            ends_at: new Date(now.getTime() + 60_000),
+            status: 'active',
+          },
+          flash_offers: [],
+        },
+      ],
+    }).priceCart({ items: [{ product_id: productId, quantity: 1, price_list: 1_000_000 }], coupon_code: 'SAVE15' });
+    expect(result.coupon).toMatchObject({ applied: true, discount_amount: 105000 });
+  });
+
+  it('CA-2.6 un 3x2 no acumulable también rechaza el cupón', async () => {
+    const result = await createService({
+      coupon: activeCoupon(),
+      promotions: [{ type: 'quantity_3x2', scope: 'product', scope_id: productId, non_combinable: true, campaign: null }],
+      threshold: 1_000_000,
+    }).priceCart({ items: [{ product_id: productId, quantity: 3, price_list: 500000 }], coupon_code: 'SAVE15' });
+    expect(result.coupon).toMatchObject({ applied: false, reason: 'NOT_COMBINABLE' });
+    expect(result.total).toBe(1_000_000);
+  });
+
+  it('CA-2.1 el 3x2 con 7 unidades cobra 5 y con 2 no descuenta', async () => {
+    const promotions = [{ type: 'quantity_3x2', scope: 'product', scope_id: productId, campaign: null }];
+    const seven = await createService({ promotions }).priceCart({ items: [{ product_id: productId, quantity: 7 }] });
+    const two = await createService({ promotions }).priceCart({ items: [{ product_id: productId, quantity: 2 }] });
+    expect(seven.line_items[0]).toMatchObject({ qty_charged: 5, price_line: 2_500_000 });
+    expect(two.line_items[0]).toMatchObject({ qty_charged: 2, price_line: 1_000_000, promotions: [] });
+  });
+
+  it('RN-13 la segunda unidad al 50 % descuenta media unidad por par', async () => {
+    const result = await createService({
+      promotions: [{ type: 'quantity_2nd_half', scope: 'category', scope_id: categoryId, campaign: null }],
+      priced: [{ ...pricedItem, price_list: 99999, price_final: 99999 }],
+    }).priceCart({ items: [{ product_id: productId, quantity: 2, price_list: 99999 }] });
+    expect(result.line_items[0]).toMatchObject({ price_line: 99999 * 2 - 49999, qty_charged: 2 });
+    expect(result.promotions).toEqual([{ type: '2nd_half', label: '2° al 50 %', saved: 49999 }]);
+  });
+
+  it('CA-2.4 el umbral de envío mira el subtotal antes del cupón (RN-15)', async () => {
+    const result = await createService({
+      coupon: activeCoupon({ type: 'fixed_amount', value: 200000 }),
+      priced: [{ ...pricedItem, price_list: 1_000_000, price_final: 1_000_000 }],
+      threshold: 1_000_000,
+    }).priceCart({ items: [{ product_id: productId, quantity: 1 }], coupon_code: 'SAVE15' });
+    expect(result.shipping.free).toBe(true);
+    expect(result.total).toBe(800000);
+  });
+
+  it('CA-2.5 con umbral 0 el envío nunca es gratis por monto', async () => {
+    const result = await createService({ threshold: 0, shipping: 150000 }).priceCart({
+      items: [{ product_id: productId, quantity: 1 }],
+    });
+    expect(result.shipping).toEqual({ free: false, amount: 150000, missing_for_free: 0 });
+  });
+
+  it('cupón restringido a otra categoría → NO_ELIGIBLE_ITEMS', async () => {
+    const result = await createService({
+      coupon: activeCoupon({ category_ids: ['00000000-0000-4000-8000-0000000000aa'] }),
+    }).priceCart({ items: [{ product_id: productId, quantity: 1 }], coupon_code: 'SAVE15' });
+    expect(result.coupon).toMatchObject({ applied: false, reason: 'NO_ELIGIBLE_ITEMS' });
+  });
+
+  it.each([
+    ['inexistente', null, 'NOT_FOUND'],
+    ['vencido', activeCoupon({ expires_at: new Date(now.getTime() - 1000) }), 'EXPIRED'],
+    ['sin usos disponibles', activeCoupon({ max_uses: 10, uses_count: 10 }), 'MAX_USES_REACHED'],
+  ])('cupón %s → no aplica y el total no cambia', async (_case, coupon, reason) => {
+    const result = await createService({ coupon, threshold: 1, shipping: 0 }).priceCart({
+      items: [{ product_id: productId, quantity: 1 }],
+      coupon_code: 'SAVE15',
+    });
+    expect(result.coupon).toMatchObject({ applied: false, reason });
+    expect(result.total).toBe(500000);
+  });
+
+  it('producto inexistente en el carrito → 400', async () => {
+    const service = createService({ priced: [{ ...pricedItem, error: 'NOT_FOUND' } as typeof pricedItem] });
+    await expect(service.priceCart({ items: [{ product_id: productId, quantity: 1 }] })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
 });

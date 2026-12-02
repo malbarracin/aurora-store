@@ -2,6 +2,9 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from
 import type { Request, Response } from 'express';
 import { correlationId } from '../correlation';
 
+/** Código de dominio estable que un módulo puede mandar en el cuerpo de su excepción (p. ej. EMPTY_CART). */
+const DOMAIN_CODE = /^[A-Z][A-Z0-9_]{2,63}$/;
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -19,6 +22,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
           ? exception.message
           : 'Request failed';
     let details: unknown;
+    let code: string = HttpStatus[status] ?? 'INTERNAL_SERVER_ERROR';
 
     if (exception instanceof HttpException && status < 500) {
       const body = exception.getResponse();
@@ -29,6 +33,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         } else if (Array.isArray(record.message)) {
           message = record.message.join('; ');
         }
+        if (typeof record.code === 'string' && DOMAIN_CODE.test(record.code)) {
+          code = record.code;
+        }
         if ('details' in record) {
           details = record.details;
         }
@@ -36,7 +43,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     response.status(status).json({
-      code: HttpStatus[status] ?? 'INTERNAL_SERVER_ERROR',
+      code,
       message,
       correlationId: id,
       ...(details !== undefined ? { details } : {}),

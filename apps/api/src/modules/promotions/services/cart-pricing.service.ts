@@ -1,56 +1,178 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { PricingCartRequest, CartPricing } from '@aurora/contracts/promotions';
-import { PrismaService } from '../../../prisma/prisma.service';
+import type { CartPricing, PricingCartRequest, ProductPricing } from '@aurora/contracts/promotions';
+import type { Coupon } from '@prisma/client';
 import type { Environment } from '../../../config/env';
-import { PricingService } from './pricing.service';
-import { directDiscountAmount, quantityPromotionSavings } from './pricing-rules';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { activeDiscountsWhere, discountInclude, type DiscountWithRelations } from './discount-query';
+import {
+  bestQuantityPromotion,
+  directDiscountAmount,
+  installmentsFor,
+  isDirectDiscount,
+  isNonCombinable,
+  rankDirectDiscounts,
+  type PricingTarget,
+} from './pricing-rules';
+import { PricingService, type PricingOptions } from './pricing.service';
+
+type CartItem = PricingCartRequest['items'][number];
+type CartLine = CartPricing['line_items'][number];
+type CouponResult = NonNullable<CartPricing['coupon']>;
+
+interface PricedLine {
+  line: CartLine;
+  category_id: string;
+  /** Algún descuento o promoción aplicado a la línea no admite cupones. */
+  non_combinable: boolean;
+}
+
+const PROMOTION_LABELS = {
+  quantity_3x2: { type: '3x2', label: '3x2' },
+  quantity_2nd_half: { type: '2nd_half', label: '2° al 50 %' },
+} as const;
+
+export const EMPTY_CART_ERROR = { code: 'EMPTY_CART', message: 'El carrito no puede estar vacío' } as const;
 
 @Injectable()
 export class CartPricingService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PricingService) private readonly pricing: PricingService, @Inject(ConfigService) private readonly config: ConfigService<Environment, true>) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(PricingService) private readonly pricing: PricingService,
+    @Inject(ConfigService) private readonly config: ConfigService<Environment, true>,
+  ) {}
 
-  async priceCart(request: PricingCartRequest): Promise<CartPricing> {
-    if (!request.items.length) throw new BadRequestException({ code: 'EMPTY_CART', message: 'El carrito está vacío' });
-    const now = new Date();
-    const [priced, products, promotions, coupon, installments] = await Promise.all([
-      this.pricing.priceProducts(request.items),
-      this.prisma.product.findMany({ where: { id: { in: request.items.map((i) => i.product_id) } }, include: { collections: true } }),
-      this.prisma.discount.findMany({ where: { type: { in: ['quantity_3x2', 'quantity_2nd_half'] }, starts_at: { lte: now }, OR: [{ ends_at: null }, { ends_at: { gt: now } }] }, include: { campaign: true } }),
+  async priceCart(request: PricingCartRequest, options: PricingOptions = {}): Promise<CartPricing> {
+    if (request.items.length === 0) throw new BadRequestException(EMPTY_CART_ERROR);
+    const now = options.at ?? new Date();
+
+    const targets = await this.loadTargets(request.items);
+    const [priced, discounts, coupon, installments] = await Promise.all([
+      this.pricing.priceProducts(request.items, options),
+      this.prisma.discount.findMany({ where: activeDiscountsWhere([...targets.values()], now), include: discountInclude }),
       request.coupon_code ? this.prisma.coupon.findUnique({ where: { code: request.coupon_code } }) : null,
-      this.prisma.installment.findMany({ orderBy: { count: 'asc' } }),
+      this.prisma.installment.findMany({ orderBy: { count: 'asc' }, select: { count: true, min_amount: true } }),
     ]);
-    if (priced.items.some((p) => p.error)) throw new BadRequestException({ code: 'NOT_FOUND', message: 'Producto o variante inexistente' });
-    const line_items = request.items.map((item, index) => {
-      const price = priced.items[index]!;
-      const product = products.find((p) => p.id === item.product_id)!;
-      const candidates = promotions.filter((p) => (!p.campaign || (p.campaign.starts_at <= now && p.campaign.ends_at > now && p.campaign.status !== 'ended')) && ((p.scope === 'product' && p.scope_id === product.id) || (p.scope === 'variant' && p.scope_id === item.variant_id) || (p.scope === 'category' && p.scope_id === product.category_id) || (p.scope === 'collection' && product.collections.some((c) => c.collection_id === p.scope_id))));
-      const best = candidates.map((p) => ({ p, saved: quantityPromotionSavings(price.price_final, item.quantity, p.type as 'quantity_3x2' | 'quantity_2nd_half') })).sort((a, b) => b.saved - a.saved)[0];
-      const saved = Math.min(best?.saved ?? 0, Math.max(0, price.price_final * item.quantity - Math.floor(price.price_list * item.quantity / 10)));
-      const entries = best && saved ? [{ type: best.p.type === 'quantity_3x2' ? '3x2' : '2nd_half', label: best.p.type === 'quantity_3x2' ? '3x2' : '2° al 50 %', saved }] : [];
-      return { product_id: item.product_id, variant_id: item.variant_id ?? null, quantity: item.quantity, qty_charged: best?.p.type === 'quantity_3x2' && saved ? item.quantity - Math.floor(item.quantity / 3) : item.quantity, price_list: price.price_list, price_unit: price.price_final, price_line: price.price_final * item.quantity - saved, discounts: price.breakdown.filter((d) => d.applied), promotions: entries, flash: price.flash };
-    });
-    const subtotal = line_items.reduce((sum, line) => sum + line.price_line, 0);
-    let couponResult: CartPricing['coupon'] = null;
-    let couponAmount = 0;
-    if (request.coupon_code) {
-      let reason: string | undefined;
-      if (!coupon) reason = 'NOT_FOUND';
-      else if (!coupon.active || coupon.starts_at > now || (coupon.expires_at && coupon.expires_at <= now)) reason = 'EXPIRED';
-      else if (coupon.max_uses !== null && coupon.uses_count >= coupon.max_uses) reason = 'MAX_USES_REACHED';
-      else if (coupon.min_amount !== null && subtotal < coupon.min_amount) reason = 'BELOW_MINIMUM';
-      else if (coupon.first_purchase_only || coupon.max_uses_per_customer !== null) reason = 'CUSTOMER_REQUIRED';
-      else if (coupon.category_ids.length && !products.some((p) => coupon.category_ids.includes(p.category_id))) reason = 'NO_ELIGIBLE_ITEMS';
-      if (coupon && !reason && (coupon.type === 'percentage' || coupon.type === 'fixed_amount')) {
-        const eligibleSubtotal = line_items.reduce((sum, line) => sum + (!coupon.category_ids.length || coupon.category_ids.includes(products.find((p) => p.id === line.product_id)!.category_id) ? line.price_line : 0), 0);
-        couponAmount = directDiscountAmount(eligibleSubtotal, coupon.type, coupon.value);
+
+    const lines = request.items.map((item, index) => {
+      const price = priced.items[index];
+      const target = targets.get(item);
+      if (!price || price.error || !target) {
+        throw new BadRequestException({
+          message: 'Producto o variante inexistente',
+          details: { product_id: item.product_id, variant_id: item.variant_id ?? null },
+        });
       }
-      couponResult = { code: request.coupon_code, applied: !reason, ...(reason ? { reason } : { discount_amount: couponAmount }), ...(reason === 'BELOW_MINIMUM' && coupon?.min_amount ? { missing_amount: coupon.min_amount - subtotal } : {}) };
-    }
-    const threshold = this.config.get('PROMOTIONS_FREE_SHIPPING_THRESHOLD', { infer: true });
-    const free = subtotal >= threshold;
-    const shipping = { free, amount: free ? 0 : this.config.get('PROMOTIONS_SHIPPING_AMOUNT', { infer: true }), missing_for_free: Math.max(0, threshold - subtotal) };
-    const total = subtotal - couponAmount + shipping.amount;
-    return { line_items, subtotal, discounts: line_items.flatMap((line) => line.discounts), promotions: line_items.flatMap((line) => line.promotions), coupon: couponResult, shipping, total, installments: installments.filter((i) => i.min_amount === null || total >= i.min_amount).map((i) => ({ count: i.count, amount: Math.floor(total / i.count) })) };
+      return priceLine(item, price, target, discounts, now);
+    });
+
+    // RN-15: el umbral de envío y el mínimo del cupón miran el subtotal antes del cupón.
+    const subtotal = lines.reduce((sum, { line }) => sum + line.price_line, 0);
+    const couponResult = request.coupon_code ? evaluateCoupon(request.coupon_code, coupon, lines, subtotal, now) : null;
+    const shipping = this.shippingFor(subtotal);
+    const total = subtotal - (couponResult?.discount_amount ?? 0) + shipping.amount;
+
+    return {
+      line_items: lines.map(({ line }) => line),
+      subtotal,
+      discounts: lines.flatMap(({ line }) => line.discounts),
+      promotions: lines.flatMap(({ line }) => line.promotions),
+      coupon: couponResult,
+      shipping,
+      total,
+      installments: installmentsFor(installments, total),
+    };
   }
+
+  private async loadTargets(items: CartItem[]): Promise<Map<CartItem, PricingTarget>> {
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: [...new Set(items.map((item) => item.product_id))] } },
+      select: { id: true, category_id: true, collections: { select: { collection_id: true } } },
+    });
+    const byId = new Map(products.map((product) => [product.id, product]));
+    const targets = new Map<CartItem, PricingTarget>();
+    for (const item of items) {
+      const product = byId.get(item.product_id);
+      if (!product) continue;
+      targets.set(item, {
+        product_id: product.id,
+        variant_id: item.variant_id ?? null,
+        category_id: product.category_id,
+        collection_ids: product.collections.map((entry) => entry.collection_id),
+      });
+    }
+    return targets;
+  }
+
+  /** Umbral 0 significa que el envío nunca es gratis por monto. */
+  private shippingFor(subtotal: number): CartPricing['shipping'] {
+    const threshold = this.config.get('PROMOTIONS_FREE_SHIPPING_THRESHOLD', { infer: true });
+    const free = threshold > 0 && subtotal >= threshold;
+    return {
+      free,
+      amount: free ? 0 : this.config.get('PROMOTIONS_SHIPPING_AMOUNT', { infer: true }),
+      missing_for_free: threshold > 0 ? Math.max(0, threshold - subtotal) : 0,
+    };
+  }
+}
+
+function priceLine(
+  item: CartItem,
+  price: ProductPricing,
+  target: PricingTarget,
+  discounts: DiscountWithRelations[],
+  now: Date,
+): PricedLine {
+  const gross = price.price_final * item.quantity;
+  const floor = Math.floor((price.price_list * item.quantity) / 10);
+  const best = bestQuantityPromotion(discounts, target, price.price_final, item.quantity, now);
+  // La promoción por cantidad tampoco puede dejar la línea por debajo del 10 % del precio de lista.
+  const saved = Math.min(best?.saved ?? 0, Math.max(0, gross - floor));
+  const promotion = best && saved > 0 ? best : null;
+  const direct = price.price_final < price.price_list ? rankDirectDiscounts(discounts, target, price.price_list, now)[0] : undefined;
+
+  return {
+    category_id: target.category_id,
+    non_combinable:
+      (direct !== undefined && isNonCombinable(direct.discount)) || (promotion !== null && isNonCombinable(promotion.promotion)),
+    line: {
+      product_id: item.product_id,
+      variant_id: item.variant_id ?? null,
+      quantity: item.quantity,
+      qty_charged: promotion?.type === 'quantity_3x2' ? item.quantity - Math.floor(item.quantity / 3) : item.quantity,
+      price_list: price.price_list,
+      price_unit: price.price_final,
+      price_line: gross - saved,
+      discounts: price.breakdown.filter((entry) => entry.applied),
+      promotions: promotion ? [{ ...PROMOTION_LABELS[promotion.type], saved }] : [],
+      flash: price.flash,
+    },
+  };
+}
+
+/**
+ * Decide si el cupón aplica al carrito. Los límites por cliente y de primera compra no se pueden
+ * comprobar acá (el carrito no identifica al cliente): los valida `POST /coupons/validate` y el checkout.
+ */
+function evaluateCoupon(code: string, coupon: Coupon | null, lines: PricedLine[], subtotal: number, now: Date): CouponResult {
+  const rejected = (reason: string, extra: Partial<CouponResult> = {}): CouponResult => ({ code, applied: false, reason, ...extra });
+
+  if (!coupon) return rejected('NOT_FOUND');
+  if (!coupon.active || coupon.starts_at > now || (coupon.expires_at !== null && coupon.expires_at <= now)) {
+    return rejected('EXPIRED');
+  }
+  if (coupon.max_uses !== null && coupon.uses_count >= coupon.max_uses) return rejected('MAX_USES_REACHED');
+  if (lines.some((entry) => entry.non_combinable)) return rejected('NOT_COMBINABLE');
+
+  const eligible = lines.filter(
+    (entry) => coupon.category_ids.length === 0 || coupon.category_ids.includes(entry.category_id),
+  );
+  if (eligible.length === 0) return rejected('NO_ELIGIBLE_ITEMS');
+  if (coupon.min_amount !== null && subtotal < coupon.min_amount) {
+    return rejected('BELOW_MINIMUM', { missing_amount: coupon.min_amount - subtotal });
+  }
+
+  const eligibleSubtotal = eligible.reduce((sum, { line }) => sum + line.price_line, 0);
+  const amount = isDirectDiscount(coupon.type) ? directDiscountAmount(eligibleSubtotal, coupon.type, coupon.value) : 0;
+  return { code, applied: true, discount_amount: amount };
 }

@@ -1,35 +1,66 @@
 import { BadRequestException, Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { PricingProductsRequestSchema } from '../dto/pricing-products.dto';
+import { ApiBadRequestResponse, ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { CartPricing, ProductPricing } from '@aurora/contracts/promotions';
+import type { ZodType } from 'zod';
 import { PricingCartRequestSchema } from '../dto/pricing-cart.dto';
+import { PricingProductsRequestSchema } from '../dto/pricing-products.dto';
+import { CartPricingService, EMPTY_CART_ERROR } from '../services/cart-pricing.service';
 import { PricingService } from '../services/pricing.service';
-import { CartPricingService } from '../services/cart-pricing.service';
 
+const EXAMPLE_PRODUCT_ID = '00000000-0000-4000-8000-000000000001';
+
+function parseBody<T>(schema: ZodType<T>, body: unknown, message: string): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new BadRequestException({
+      message,
+      details: result.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
+    });
+  }
+  return result.data;
+}
+
+function hasNoItems(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && 'items' in body && Array.isArray(body.items) && body.items.length === 0;
+}
+
+/** Rutas públicas del motor de precios: no requieren sesión. */
 @ApiTags('pricing')
 @Controller('pricing')
 export class PricingController {
-  constructor(@Inject(PricingService) private readonly pricing: PricingService, @Inject(CartPricingService) private readonly cart: CartPricingService) {}
+  constructor(
+    @Inject(PricingService) private readonly pricing: PricingService,
+    @Inject(CartPricingService) private readonly cart: CartPricingService,
+  ) {}
 
   @Post('products')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Calcular precios de productos' })
-  @ApiBody({ schema: { example: { items: [{ product_id: '00000000-0000-4000-8000-000000000001' }] } } })
-  @ApiOkResponse({ description: 'Precios calculados' })
-  products(@Body() body: unknown) {
-    const result = PricingProductsRequestSchema.safeParse(body);
-    if (!result.success) throw new BadRequestException('Datos de precios inválidos');
-    return this.pricing.priceProducts(result.data.items);
+  @ApiOperation({ summary: 'Precio final de uno o varios productos o variantes (hasta 50)' })
+  @ApiBody({ schema: { example: { items: [{ product_id: EXAMPLE_PRODUCT_ID, variant_id: null, price_list: 1299900 }] } } })
+  @ApiOkResponse({ description: 'Un precio por ítem pedido, en el mismo orden; los inexistentes llevan error NOT_FOUND' })
+  @ApiBadRequestResponse({ description: 'BAD_REQUEST: items vacío, más de 50 o datos inválidos' })
+  products(@Body() body: unknown): Promise<{ items: ProductPricing[] }> {
+    const request = parseBody(PricingProductsRequestSchema, body, 'Datos de precios inválidos');
+    return this.pricing.priceProducts(request.items);
   }
 
   @Post('cart')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Calcular precio del carrito' })
-  @ApiBody({ schema: { example: { items: [{ product_id: '00000000-0000-4000-8000-000000000001', quantity: 1 }] } } })
-  @ApiOkResponse({ description: 'Precio del carrito calculado' })
-  cartPrice(@Body() body: unknown) {
-    if (typeof body === 'object' && body !== null && 'items' in body && Array.isArray(body.items) && body.items.length === 0) throw new BadRequestException({ code: 'EMPTY_CART', message: 'El carrito está vacío' });
-    const result = PricingCartRequestSchema.safeParse(body);
-    if (!result.success) throw new BadRequestException('Datos del carrito inválidos');
-    return this.cart.priceCart(result.data);
+  @ApiOperation({ summary: 'Precio completo de un carrito: descuentos, promociones, cupón, envío y cuotas' })
+  @ApiBody({
+    schema: {
+      example: {
+        items: [{ product_id: EXAMPLE_PRODUCT_ID, quantity: 3, price_list: 500000 }],
+        coupon_code: 'BFRIDAY30',
+        postal_code: '1001',
+      },
+    },
+  })
+  @ApiOkResponse({ description: 'Líneas, subtotal, cupón, envío, total y cuotas' })
+  @ApiBadRequestResponse({ description: 'EMPTY_CART: items vacío. BAD_REQUEST: datos inválidos o producto inexistente' })
+  cartPrice(@Body() body: unknown): Promise<CartPricing> {
+    if (hasNoItems(body)) throw new BadRequestException(EMPTY_CART_ERROR);
+    const request = parseBody(PricingCartRequestSchema, body, 'Datos del carrito inválidos');
+    return this.cart.priceCart(request);
   }
 }

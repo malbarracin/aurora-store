@@ -1272,6 +1272,80 @@
           "admin-catalog"
         ]
       }
+    },
+    "/pricing/products": {
+      "post": {
+        "operationId": "PricingController_products",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "items": [
+                    {
+                      "product_id": "00000000-0000-4000-8000-000000000001",
+                      "variant_id": null,
+                      "price_list": 1299900
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Un precio por ítem pedido, en el mismo orden; los inexistentes llevan error NOT_FOUND"
+          },
+          "400": {
+            "description": "BAD_REQUEST: items vacío, más de 50 o datos inválidos"
+          }
+        },
+        "summary": "Precio final de uno o varios productos o variantes (hasta 50)",
+        "tags": [
+          "pricing"
+        ]
+      }
+    },
+    "/pricing/cart": {
+      "post": {
+        "operationId": "PricingController_cartPrice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "items": [
+                    {
+                      "product_id": "00000000-0000-4000-8000-000000000001",
+                      "quantity": 3,
+                      "price_list": 500000
+                    }
+                  ],
+                  "coupon_code": "BFRIDAY30",
+                  "postal_code": "1001"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Líneas, subtotal, cupón, envío, total y cuotas"
+          },
+          "400": {
+            "description": "EMPTY_CART: items vacío. BAD_REQUEST: datos inválidos o producto inexistente"
+          }
+        },
+        "summary": "Precio completo de un carrito: descuentos, promociones, cupón, envío y cuotas",
+        "tags": [
+          "pricing"
+        ]
+      }
     }
   },
   "info": {

@@ -1,8 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { PricingService } from './pricing.service';
 import type { PrismaService } from '../../../prisma/prisma.service';
+import { productPricingCacheKey } from '../promotions.constants';
+import type { PromotionsCacheService } from './promotions-cache.service';
+
+// El detalle de cada cálculo (nivel debug) no aporta en la salida de las pruebas.
+beforeAll(() => Logger.overrideLogger(['warn', 'error']));
 
 const productId = '00000000-0000-4000-8000-000000000001';
 const missingId = '00000000-0000-4000-8000-000000000099';
@@ -26,13 +30,31 @@ function categoryDiscount(value: number, campaign: object | null = null) {
   };
 }
 
-function createService(discounts: object[] = [], histories: object[] = []) {
-  return new PricingService({
+function fakeCache(stored: Record<string, string> = {}) {
+  return {
+    get: vi.fn(async (key: string) => stored[key] ?? null),
+    set: vi.fn(async (key: string, value: string) => {
+      stored[key] = value;
+    }),
+    del: vi.fn(),
+  };
+}
+
+function fakePrisma(discounts: object[] = [], histories: object[] = [], installments: object[] = []) {
+  return {
     product: { findMany: vi.fn().mockResolvedValue([product]) },
     discount: { findMany: vi.fn().mockResolvedValue(discounts) },
     priceListHistory: { findMany: vi.fn().mockResolvedValue(histories) },
-    installment: { findMany: vi.fn().mockResolvedValue([]) },
-  } as unknown as PrismaService);
+    installment: { findMany: vi.fn().mockResolvedValue(installments) },
+  };
+}
+
+function build(prisma: ReturnType<typeof fakePrisma>, cache: ReturnType<typeof fakeCache> = fakeCache()) {
+  return new PricingService(prisma as unknown as PrismaService, cache as unknown as PromotionsCacheService);
+}
+
+function createService(discounts: object[] = [], histories: object[] = [], installments: object[] = []) {
+  return build(fakePrisma(discounts, histories, installments));
 }
 
 describe('PricingService — CA-1.*', () => {
@@ -123,9 +145,141 @@ describe('PricingService — CA-1.*', () => {
     expect(item).toMatchObject({ price_final: 100000, flash: null });
   });
 
-  it('CA-TASK-29 #5 usa PromotionsCacheService con clave pricing:product', () => {
-    const source = readFileSync(resolve(__dirname, 'pricing.service.ts'), 'utf8');
-    expect(source).toMatch(/PromotionsCacheService/);
-    expect(source).toMatch(/productPricingCacheKey|pricing:product/);
+  it('CA-1.6 price_before es el precio de lista si estuvo vigente en los últimos 30 días', async () => {
+    const history = [{ product_id: productId, variant_id: null, price_list: 100000 }];
+    const item = (await createService([categoryDiscount(2000)], history).priceProducts([{ product_id: productId }])).items[0];
+    expect(item).toMatchObject({ price_final: 80000, price_before: 100000 });
+  });
+
+  it('CA-1.6 un precio de lista distinto al del historial no se muestra como anterior', async () => {
+    const history = [{ product_id: productId, variant_id: null, price_list: 150000 }];
+    const item = (await createService([categoryDiscount(2000)], history).priceProducts([{ product_id: productId }])).items[0];
+    expect(item?.price_before).toBeNull();
+  });
+
+  it('CA-1.2 un monto fijo mayor le gana a un porcentaje menor', async () => {
+    const fixed = { ...categoryDiscount(25000), type: 'fixed_amount', scope: 'product', scope_id: productId };
+    const item = (await createService([categoryDiscount(2000), fixed]).priceProducts([{ product_id: productId }])).items[0];
+    expect(item).toMatchObject({ price_final: 75000, discount_pct: 25 });
+    expect(item?.breakdown[0]).toMatchObject({ type: 'product_discount', applied: true });
+  });
+
+  it('RN-9 redondea hacia abajo el descuento porcentual', async () => {
+    const item = (
+      await createService([categoryDiscount(3333)]).priceProducts([{ product_id: productId, price_list: 99999 }])
+    ).items[0];
+    expect(item?.price_final).toBe(99999 - 33329);
+  });
+
+  it('CA-4.2 el descuento de campaña empieza a valer justo a las 00:00 de Argentina (reloj simulado)', async () => {
+    const campaign = {
+      name: 'Black Friday',
+      starts_at: new Date('2026-11-29T03:00:00Z'),
+      ends_at: new Date('2026-11-30T03:00:00Z'),
+      status: 'upcoming',
+    };
+    const service = createService([categoryDiscount(3000, campaign)]);
+    const before = await service.priceProducts([{ product_id: productId }], { at: new Date('2026-11-29T02:59:59Z') });
+    const after = await service.priceProducts([{ product_id: productId }], { at: new Date('2026-11-29T03:00:00Z') });
+    expect(before.items[0]?.price_final).toBe(100000);
+    expect(after.items[0]?.price_final).toBe(70000);
+  });
+
+  it('CA-5.1 oferta relámpago viva informa unidades y hora de fin', async () => {
+    const endsAt = new Date(Date.now() + 60_000);
+    const flashDiscount = {
+      ...categoryDiscount(4000),
+      scope: 'product',
+      scope_id: productId,
+      flash_offers: [
+        {
+          product_id: productId,
+          variant_id: null,
+          starts_at: new Date(Date.now() - 60_000),
+          ends_at: endsAt,
+          status: 'active',
+          stock: 8,
+          stock_sold: 3,
+        },
+      ],
+    };
+    const item = (await createService([flashDiscount]).priceProducts([{ product_id: productId }])).items[0];
+    expect(item).toMatchObject({ price_final: 60000, flash: { units_left: 5, ends_at: endsAt.toISOString() } });
+  });
+
+  it('CA-7.1 calcula cuotas con floor y respeta el monto mínimo', async () => {
+    const plans = [
+      { count: 3, min_amount: null },
+      { count: 6, min_amount: 50000 },
+      { count: 12, min_amount: 500000 },
+    ];
+    const item = (await createService([], [], plans).priceProducts([{ product_id: productId }])).items[0];
+    expect(item?.installments).toEqual([
+      { count: 3, amount: 33333 },
+      { count: 6, amount: 16666 },
+    ]);
+  });
+
+  it('CA-7.2 sin cuotas configuradas installments queda vacío', async () => {
+    const item = (await createService().priceProducts([{ product_id: productId }])).items[0];
+    expect(item?.installments).toEqual([]);
+  });
+});
+
+describe('PricingService — caché de precios', () => {
+  const key = productPricingCacheKey(productId, null);
+
+  it('CA-TASK-29 #5 guarda el precio calculado con la clave pricing:product:<id>:_', async () => {
+    const cache = fakeCache();
+    await build(fakePrisma([categoryDiscount(2000)]), cache).priceProducts([{ product_id: productId }]);
+    expect(cache.get).toHaveBeenCalledWith('pricing:product:00000000-0000-4000-8000-000000000001:_');
+    expect(cache.set).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(cache.set.mock.calls[0]?.[1] ?? '{}')).toMatchObject({ price_final: 80000 });
+  });
+
+  it('CA-TASK-29 #5 con el precio en caché no consulta la base', async () => {
+    const prisma = fakePrisma([categoryDiscount(2000)]);
+    const service = build(prisma);
+    const first = await service.priceProducts([{ product_id: productId }]);
+    const second = await service.priceProducts([{ product_id: productId }]);
+    expect(second).toEqual(first);
+    expect(prisma.product.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('CA-TASK-29 #5 si la caché no responde calcula en frío', async () => {
+    const cache = fakeCache();
+    cache.get.mockResolvedValue(null);
+    cache.set.mockResolvedValue(undefined);
+    const service = build(fakePrisma([categoryDiscount(2000)]), cache);
+    await service.priceProducts([{ product_id: productId }]);
+    const item = (await service.priceProducts([{ product_id: productId }])).items[0];
+    expect(item?.price_final).toBe(80000);
+  });
+
+  it('una entrada de caché ilegible se ignora y se recalcula', async () => {
+    const service = build(fakePrisma(), fakeCache({ [key]: '{no es json' }));
+    expect((await service.priceProducts([{ product_id: productId }])).items[0]?.price_final).toBe(100000);
+  });
+
+  it('no usa la caché si el pedido trae otro precio de lista, ni guarda ese cálculo', async () => {
+    const cache = fakeCache();
+    const service = build(fakePrisma([categoryDiscount(2000)]), cache);
+    await service.priceProducts([{ product_id: productId }]);
+    const item = (await service.priceProducts([{ product_id: productId, price_list: 50000 }])).items[0];
+    expect(item?.price_final).toBe(40000);
+    expect(cache.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('un producto inexistente no se guarda en caché', async () => {
+    const cache = fakeCache();
+    await build(fakePrisma(), cache).priceProducts([{ product_id: missingId }]);
+    expect(cache.set).not.toHaveBeenCalled();
+  });
+
+  it('con fecha simulada no lee ni escribe la caché', async () => {
+    const cache = fakeCache();
+    await build(fakePrisma(), cache).priceProducts([{ product_id: productId }], { at: new Date('2026-11-29T03:00:00Z') });
+    expect(cache.get).not.toHaveBeenCalled();
+    expect(cache.set).not.toHaveBeenCalled();
   });
 });

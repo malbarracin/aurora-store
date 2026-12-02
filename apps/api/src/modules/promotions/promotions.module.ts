@@ -11,6 +11,6 @@ import { PricingController } from './controllers/pricing.controller';
   imports: [BullModule.registerQueue({ name: PROMOTIONS_QUEUE })],
   controllers: [PricingController],
   providers: [PromotionsCacheService, PriceHistoryProcessor, PricingService, CartPricingService],
-  exports: [PromotionsCacheService],
+  exports: [PromotionsCacheService, PricingService, CartPricingService],
 })
 export class PromotionsModule {}
