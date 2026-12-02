@@ -40,7 +40,10 @@ export class PricingClient {
       return result;
     }
 
-    const baseUrl = this.config.get('E4_API_URL', { infer: true }).trim().replace(/\/+$/, '');
+    let baseUrl = this.config.get('E4_API_URL', { infer: true }).trim();
+    while (baseUrl.endsWith('/')) {
+      baseUrl = baseUrl.slice(0, -1);
+    }
     if (!baseUrl) {
       return result;
     }

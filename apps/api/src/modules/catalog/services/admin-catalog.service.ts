@@ -797,12 +797,17 @@ export class AdminCatalogService {
 }
 
 export function slugify(value: string): string {
-  return value
+  let slug = value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 220);
+    .replace(/[^a-z0-9]+/g, '-');
+  while (slug.startsWith('-')) {
+    slug = slug.slice(1);
+  }
+  while (slug.endsWith('-')) {
+    slug = slug.slice(0, -1);
+  }
+  return slug.slice(0, 220);
 }
 

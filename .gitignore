@@ -11,6 +11,9 @@ node_modules/
 dist/
 .next/
 coverage/
+.tmp/
+.scannerwork/
+.sonar-*.log
 .env
 .env.*
 !.env.example

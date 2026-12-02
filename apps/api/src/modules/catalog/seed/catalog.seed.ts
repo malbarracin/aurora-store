@@ -164,17 +164,17 @@ async function ensurePhoto(
         data: { minio_key: key, alt: productName },
       });
     }
-    return key;
+  } else {
+    await prisma.productPhoto.create({
+      data: {
+        product_id: productId,
+        minio_key: key,
+        position: 0,
+        alt: productName,
+      },
+    });
   }
 
-  await prisma.productPhoto.create({
-    data: {
-      product_id: productId,
-      minio_key: key,
-      position: 0,
-      alt: productName,
-    },
-  });
   return key;
 }
 
