@@ -4,6 +4,15 @@ import { uniqueEmail, verifiedAccount } from './session-helpers';
 import type { Harness } from './session-helpers';
 import { startHarness } from './harness';
 
+async function waitForResetEvent(h: Harness, accountId: string) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === accountId);
+    if (event) return event;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`No se recibió account.password_reset_requested para la cuenta ${accountId}`);
+}
+
 describe('POST /auth/forgot-password y reset-password', () => {
   let h: Harness;
   beforeAll(async () => { h = await startHarness(); }, 120_000);
@@ -15,7 +24,7 @@ describe('POST /auth/forgot-password y reset-password', () => {
     const response = await h.post('/auth/forgot-password', { email: registration.email });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ message: 'Si la dirección es válida, recibirás un email' });
-    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
+    const event = await waitForResetEvent(h, account.id);
     expect(event?.token).toMatch(/^[a-f0-9]{64}$/);
     const stored = await h.db.oneTimeToken.findFirstOrThrow({ where: { accountId: account.id, type: 'PASSWORD_RESET' } });
     expect(stored.tokenHash).toBe(hashPasswordResetToken(event!.token!));
@@ -36,7 +45,7 @@ describe('POST /auth/forgot-password y reset-password', () => {
     await h.post('/auth/login', { email: registration.email, password: registration.password });
     const forgot = await h.post('/auth/forgot-password', { email: registration.email });
     expect(forgot.status).toBe(200);
-    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
+    const event = await waitForResetEvent(h, account.id);
     const response = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Nueva!salta72-rio-azul' });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ message: 'Contraseña actualizada' });
@@ -47,18 +56,36 @@ describe('POST /auth/forgot-password y reset-password', () => {
   it('CA-6.3: token usado responde TOKEN_EXPIRED', async () => {
     const { registration, account } = await verifiedAccount(h, 'reset-used');
     await h.post('/auth/forgot-password', { email: registration.email });
-    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
+    const event = await waitForResetEvent(h, account.id);
     expect((await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Nueva!salta72-rio-azul' })).status).toBe(200);
     const second = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Otra!salta72-rio-azul' });
     expect(second.status).toBe(400);
     expect(await second.json()).toMatchObject({ code: 'TOKEN_EXPIRED' });
   });
 
-  it('CA-6.4: contraseña débil responde WEAK_PASSWORD', async () => {
-    const { registration, account } = await verifiedAccount(h, 'reset-weak');
+  it('CA-6.3: token vencido responde TOKEN_EXPIRED', async () => {
+    const { registration, account } = await verifiedAccount(h, 'reset-expired');
     await h.post('/auth/forgot-password', { email: registration.email });
-    const event = (await h.events()).find((item) => item.event === 'account.password_reset_requested' && item.accountId === account.id);
-    const response = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'password' });
+    const event = await waitForResetEvent(h, account.id);
+    const stored = await h.db.oneTimeToken.findFirstOrThrow({ where: { accountId: account.id, type: 'PASSWORD_RESET' } });
+    await h.db.oneTimeToken.update({ where: { id: stored.id }, data: { expiresAt: new Date(Date.now() - 1_000) } });
+    const response = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Nueva!salta72-rio-azul' });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'TOKEN_EXPIRED' });
+  });
+
+  it('CA-6.4: contraseña débil responde WEAK_PASSWORD', async () => {
+    const { account } = await verifiedAccount(h, 'reset-weak');
+    const token = 'weak-reset-token';
+    await h.db.oneTimeToken.create({
+      data: {
+        accountId: account.id,
+        tokenHash: hashPasswordResetToken(token),
+        type: 'PASSWORD_RESET',
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    const response = await h.post('/auth/reset-password', { token, newPassword: 'password' });
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: 'WEAK_PASSWORD' });
   });
