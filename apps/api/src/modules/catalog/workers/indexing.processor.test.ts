@@ -83,7 +83,7 @@ describe('IndexingProcessor / EventsProcessor / ExpirationProcessor (unit)', () 
       },
     };
 
-    const events = new EventsProcessor();
+    const events = new EventsProcessor({ add: vi.fn().mockResolvedValue(undefined) } as never);
     const expiration = {
       handle: vi.fn().mockResolvedValue(undefined),
     } as unknown as ExpirationProcessor;

@@ -62,7 +62,7 @@ describe('IndexingProcessor Meilisearch integration', () => {
     const meilisearch = new MeilisearchIndexService(config);
     await meilisearch.ensureProductsIndex();
 
-    const events = new EventsProcessor();
+    const events = new EventsProcessor({ add: vi.fn().mockResolvedValue(undefined) } as never);
     const expiration = { handle: vi.fn() } as unknown as ExpirationProcessor;
     processor = new IndexingProcessor(prisma as never, meilisearch, config, events, expiration);
   }, 180_000);

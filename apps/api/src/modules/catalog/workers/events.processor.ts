@@ -1,5 +1,6 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
-import { UnrecoverableError, type Job } from 'bullmq';
+import { UnrecoverableError, type Job, type Queue } from 'bullmq';
 
 export type CatalogEventJobData =
   | {
@@ -33,6 +34,8 @@ const KNOWN_EVENTS = new Set(['product.updated', 'stock.changed', 'stock.back_in
 export class EventsProcessor {
   private readonly logger = new Logger(EventsProcessor.name);
 
+  constructor(@InjectQueue('promotions') private readonly promotionsQueue: Queue) {}
+
   async handle(job: Job<CatalogEventJobData>): Promise<void> {
     const data = job.data;
     if (!data || typeof data !== 'object' || !('event' in data)) {
@@ -48,6 +51,13 @@ export class EventsProcessor {
     }
 
     if (data.event === 'product.updated') {
+      await this.promotionsQueue.add('promotions.catalog-event', data, {
+        jobId: job.id ? `catalog-${job.id}` : undefined,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 1000 },
+        removeOnComplete: true,
+        removeOnFail: false,
+      });
       this.logger.log({
         msg: 'domain event emitted',
         event: data.event,

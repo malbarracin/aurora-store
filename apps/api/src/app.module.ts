@@ -10,6 +10,7 @@ import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.i
 import { Environment, validateEnvironment } from './config/env';
 import { HealthModule } from './health/health.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { PromotionsModule } from './modules/promotions/promotions.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ExampleModule } from './queue/example.module';
 
@@ -22,6 +23,7 @@ import { ExampleModule } from './queue/example.module';
     PrismaModule,
     HealthModule,
     CatalogModule,
+    PromotionsModule,
     ExampleModule,
   ],
   providers: [ { provide: APP_FILTER, useClass: AllExceptionsFilter }, { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_INTERCEPTOR, useClass: CorrelationIdInterceptor } ],

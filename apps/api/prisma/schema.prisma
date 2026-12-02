@@ -147,6 +147,8 @@ model StockReservation {
 enum DiscountType {
   percentage
   fixed_amount
+  quantity_3x2
+  quantity_2nd_half
 }
 
 enum DiscountScope {
@@ -285,6 +287,17 @@ model Installment {
   updated_at DateTime @updatedAt
 
   @@unique([count])
+}
+
+model PriceListHistory {
+  id          String   @id @default(uuid())
+  product_id  String   @db.Uuid
+  variant_id  String?  @db.Uuid
+  price_list  Int
+  recorded_at DateTime @default(now()) @db.Timestamptz
+
+  @@index([product_id, recorded_at])
+  @@index([variant_id, recorded_at])
 }
 
 model PromotionAuditLog {
