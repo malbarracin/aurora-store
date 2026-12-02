@@ -17,6 +17,7 @@ describe('SearchService Meilisearch integration', () => {
   let container: StartedTestContainer;
   let host: string;
   let service: SearchService;
+  let getFinalPrices: ReturnType<typeof vi.fn>;
 
   beforeAll(async () => {
     container = await new GenericContainer('getmeili/meilisearch:v1.14')
@@ -102,11 +103,12 @@ describe('SearchService Meilisearch integration', () => {
     expect(PRODUCTS_SORTABLE_ATTRIBUTES).toContain('price_list');
     expect(PRODUCTS_SYNONYMS.remera).toContain('camiseta');
 
+    getFinalPrices = vi.fn().mockImplementation(async (ids: string[]) => {
+      return new Map(ids.map((id) => [id, null]));
+    });
     const pricing = {
       getPriceFinal: vi.fn().mockResolvedValue(null),
-      getFinalPrices: vi.fn().mockImplementation(async (ids: string[]) => {
-        return new Map(ids.map((id) => [id, null]));
-      }),
+      getFinalPrices,
     } as unknown as PricingClient;
 
     service = new SearchService(meili, pricing);
@@ -117,8 +119,11 @@ describe('SearchService Meilisearch integration', () => {
   });
 
   it('CA-2.1 GET /search?q=zapatila negra returns black sneakers despite typo', async () => {
+    getFinalPrices.mockClear();
     const result = await service.search({ q: 'zapatila negra' });
     expect(result.items.some((item) => /zapatilla/i.test(item.name) && /negr/i.test(item.name))).toBe(true);
+    expect(getFinalPrices).toHaveBeenCalledTimes(1);
+    expect(getFinalPrices).toHaveBeenCalledWith(expect.arrayContaining(['p-zapatilla']));
   });
 
   it('CA-2.2 synonym remera/camiseta returns remera products', async () => {

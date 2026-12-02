@@ -50,6 +50,25 @@ describe('PricingClient', () => {
     expect(prices.get('p2')).toBeNull();
   });
 
+  it('maps price_final from E4 prices record payload in one batch request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ prices: { p1: 111, p2: 222 } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const config = {
+      get: () => 'http://localhost:4100',
+    } as unknown as ConfigService;
+    const client = new PricingClient(config);
+
+    const prices = await client.getFinalPrices(['p1', 'p2']);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const calledUrl = String(fetchMock.mock.calls[0]?.[0]);
+    expect(calledUrl).toContain('product_ids=p1%2Cp2');
+    expect(prices.get('p1')).toBe(111);
+    expect(prices.get('p2')).toBe(222);
+  });
+
   it('returns price_final when E4 responds ok for a single product', async () => {
     const config = {
       get: () => 'http://e4.local/',
