@@ -35,7 +35,7 @@ Además de los datos personales, `DELETE /me` anula `googleId`: si la persona vu
 
 ## Estado de la implementación de cuentas
 
-Están implementados registro, verificación, login, renovación y cierre de sesión. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+Están implementados registro, verificación, login, renovación, cierre de sesión, direcciones y preferencias del cliente. La documentación OpenAPI se genera en `/docs` al iniciar la API.
 
 La sesión también implementa `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` y `POST /auth/logout-all`. El login valida argon2id, aplica el bloqueo Redis `login:fail:<email>` durante 900 segundos y bloquea al sexto intento fallido. Los refresh tokens se guardan en PostgreSQL como SHA-256; la rotación invalida el token recibido y la reutilización invalida las renovaciones activas de la cuenta.
 También están implementados `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/verify-email/resend`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all`, OAuth con Google y recuperación de contraseña.
@@ -54,7 +54,7 @@ Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/re
 
 ## Rutas disponibles
 
-Implementadas actualmente: registro, verificación, reenvío, login, refresh, logout y logout-all.
+Implementadas actualmente: registro, verificación, reenvío, login, refresh, logout y logout-all, direcciones (`/me/addresses`) y preferencias (`/me/preferences`).
 
 El filtro compartido `apps/api/src/common/filters/all-exceptions.filter.ts` ahora conserva `code`, `message` y `details` de un `HttpException` cuyo cuerpo incluye un `code` de tipo string; los demás módulos pueden declarar así sus errores de dominio. El resto del tratamiento de errores no cambia: los errores 5xx mantienen el mensaje genérico.
 
@@ -95,6 +95,8 @@ Para probar estas rutas: `pnpm --filter @aurora/api test` ejecuta la integració
 | DELETE | `/me/addresses/:id` | Sí | Borra dirección propia |
 | GET | `/me/preferences` | Sí | Lee preferencias (newsletter, talle habitual) |
 | PATCH | `/me/preferences` | Sí | Actualiza preferencias |
+
+Las altas y cambios de dirección principal serializan las operaciones por cuenta en PostgreSQL, para mantener una sola dirección principal también ante solicitudes simultáneas. La consulta y modificación comprueban la propiedad de cada dirección; una dirección inexistente o ajena devuelve `404 NOT_FOUND`. Las preferencias aceptan los talles XS a XXL, calzado 36 a 46 y `null`.
 
 ## Sesión — cómo funciona
 
@@ -200,7 +202,8 @@ import {
 | `VALIDATION_ERROR` | 422 | Campo con formato inválido; `details` incluye la lista de campos |
 | `UNAUTHORIZED` | 401 | Ruta protegida sin sesión válida |
 | `TOO_MANY_REQUESTS` | 429 | Demasiadas peticiones desde la misma IP en las rutas implementadas |
-| `RATE_LIMIT_EXCEEDED` | 429 | Código previsto en los contratos compartidos para otras rutas de cuentas |
+| `RATE_LIMIT_EXCEEDED` | 429 | Más de cinco solicitudes de recuperación por IP en 60 segundos |
+| `OAUTH_STATE_INVALID` | 400 | Estado OAuth ausente o inválido |
 
 Todos los errores usan el formato estándar de la plataforma:
 ```json
@@ -213,6 +216,15 @@ Todos los errores usan el formato estándar de la plataforma:
 ```
 
 ## Cómo probar el módulo en local
+
+OAuth requiere `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` y `FRONTEND_URL`. El inicio establece una cookie temporal de estado y el callback rechaza estados ausentes o inválidos; los errores del proveedor redirigen a la tienda con `?error=oauth_failed`. El correo recibido de Google debe estar verificado. Al vincular una cuenta previamente no verificada, se elimina su contraseña y se invalidan sus enlaces y sesiones anteriores en una transacción.
+
+La recuperación publica `account.password_reset_requested` con el token en claro y `correlationId` en la cola `accounts`; PostgreSQL guarda solo su SHA-256. Su vigencia es `OTP_RESET_TTL_HOURS`. El consumo y la revocación de todos los refresh tokens se realizan en una transacción. La publicación en Redis no es atómica con PostgreSQL: ante una falla puede solicitarse otro enlace.
+
+```sh
+curl -X POST http://localhost:4000/auth/forgot-password -H "Content-Type: application/json" -d '{"email":"ana@ejemplo.com"}'
+curl -X POST http://localhost:4000/auth/reset-password -H "Content-Type: application/json" -d '{"token":"TOKEN","newPassword":"Una-clave-nueva-segura-123"}'
+```
 
 ### Requisitos previos
 

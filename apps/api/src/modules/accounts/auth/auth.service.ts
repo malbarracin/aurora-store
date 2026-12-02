@@ -252,13 +252,28 @@ export class AuthService implements OnModuleDestroy {
     _json?: { email_verified?: boolean };
   }, guestId: string | undefined, correlationId: string) {
     const email = profile.emails?.[0]?.value?.trim().toLowerCase();
-    if (!email || profile._json?.email_verified === false) throw error(403, 'EMAIL_NOT_VERIFIED', 'Google no confirmó el email');
+    if (!email || profile._json?.email_verified !== true) throw error(403, 'EMAIL_NOT_VERIFIED', 'Google no confirmó el email');
     let account = await this.db.account.findUnique({ where: { googleId: profile.id } });
     let created = false;
     if (!account) {
       account = await this.db.account.findUnique({ where: { email } });
       if (account) {
-        account = await this.db.account.update({ where: { id: account.id }, data: { googleId: profile.id, isEmailVerified: true } });
+        if (!account.isActive || (account.googleId && account.googleId !== profile.id)) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
+        const accountId = account.id;
+        account = await this.db.$transaction(async (tx) => {
+          const now = new Date();
+          if (!account!.isEmailVerified) {
+            const claimed = await tx.account.updateMany({
+              where: { id: accountId, isEmailVerified: false, isActive: true, googleId: null },
+              data: { googleId: profile.id, isEmailVerified: true, passwordHash: null },
+            });
+            if (claimed.count !== 1) throw error(401, 'INVALID_CREDENTIALS', 'Credenciales inválidas');
+            await tx.oneTimeToken.updateMany({ where: { accountId, usedAt: null }, data: { usedAt: now } });
+            await tx.refreshToken.updateMany({ where: { accountId, revokedAt: null }, data: { revokedAt: now } });
+            return tx.account.findUniqueOrThrow({ where: { id: accountId } });
+          }
+          return tx.account.update({ where: { id: accountId }, data: { googleId: profile.id, isEmailVerified: true } });
+        });
       } else {
         const firstName = (profile.name?.givenName ?? profile.displayName?.split(/\s+/)[0] ?? 'Cliente').slice(0, 60);
         const lastName = (profile.name?.familyName ?? profile.displayName?.split(/\s+/).slice(1).join(' ') ?? 'Aurora').slice(0, 60);

@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { ArgumentsHost, Body, Catch, Controller, ExceptionFilter, Get, HttpCode, Inject, Post, Req, Res, UseFilters, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle, ThrottlerException } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { Environment } from '../../../config/env';
 import { correlationId } from '../../../common/correlation';
@@ -16,6 +16,17 @@ import { parseForgotPassword, parseLogin, parseRegister, parseResetPassword, par
 
 const messageSchema = (example: string) => ({ type: 'object' as const, required: ['message'], properties: { message: { type: 'string' as const, example } } });
 const errorSchema = (...codes: string[]) => ({ type: 'object' as const, required: ['code', 'message', 'correlationId'], properties: { code: { type: 'string' as const, enum: codes, example: codes[0] }, message: { type: 'string' as const }, correlationId: { type: 'string' as const }, details: { type: 'array' as const, items: { type: 'object' as const, properties: { field: { type: 'string' as const }, message: { type: 'string' as const } } } } } });
+
+@Catch(ThrottlerException)
+class ForgotPasswordThrottleFilter implements ExceptionFilter {
+  catch(_exception: ThrottlerException, host: ArgumentsHost): void {
+    const request = host.switchToHttp().getRequest<Request>();
+    const response = host.switchToHttp().getResponse<Response>();
+    const id = correlationId(request);
+    response.setHeader('x-correlation-id', id);
+    response.status(429).json({ code: 'RATE_LIMIT_EXCEEDED', message: 'Demasiadas solicitudes', correlationId: id });
+  }
+}
 
 @ApiTags('accounts')
 @Controller('auth')
@@ -147,22 +158,37 @@ export class AuthController {
 
   @Get('google/callback')
   @UseGuards(GoogleCallbackGuard)
+  @ApiResponse({ status: 302, description: 'Redirección a la tienda con sesión o error OAuth' })
+  @ApiResponse({ status: 400, description: 'Estado OAuth inválido', schema: errorSchema('OAUTH_STATE_INVALID') })
   async googleCallback(@Req() request: Request, @Res({ passthrough: false }) response: Response, @GuestIdParam() guestId?: string) {
     const profile = request.user as { id: string; displayName?: string; name?: { givenName?: string; familyName?: string }; emails?: Array<{ value: string }>; _json?: { email_verified?: boolean } };
-    const result = await this.auth.googleLogin(profile, guestId, correlationId(request));
-    this.cookies(response, result);
-    return response.redirect(this.config.get('FRONTEND_URL', { infer: true }));
+    try {
+      const result = await this.auth.googleLogin(profile, guestId, correlationId(request));
+      this.cookies(response, result);
+      return response.redirect(this.config.get('FRONTEND_URL', { infer: true }));
+    } catch {
+      return response.redirect(`${this.config.get('FRONTEND_URL', { infer: true }).replace(/\/$/, '')}?error=oauth_failed`);
+    }
   }
 
   @Post('forgot-password')
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @UseFilters(ForgotPasswordThrottleFilter)
+  @ApiBody({ schema: { type: 'object', required: ['email'], properties: { email: { type: 'string', format: 'email', example: 'ana@example.com' } } } })
+  @ApiResponse({ status: 200, description: 'Solicitud aceptada', schema: messageSchema('Si la dirección es válida, recibirás un email') })
+  @ApiResponse({ status: 422, description: 'Datos inválidos', schema: errorSchema('VALIDATION_ERROR') })
+  @ApiResponse({ status: 429, description: 'Demasiadas solicitudes', schema: errorSchema('RATE_LIMIT_EXCEEDED') })
   forgotPassword(@Body() body: unknown, @Req() request: Request) {
     return this.auth.forgotPassword(parseForgotPassword(body).email, correlationId(request));
   }
 
   @Post('reset-password')
   @HttpCode(200)
+  @ApiBody({ schema: { type: 'object', required: ['token', 'newPassword'], properties: { token: { type: 'string' }, newPassword: { type: 'string', format: 'password', minLength: 8 } } } })
+  @ApiResponse({ status: 200, description: 'Contraseña actualizada', schema: messageSchema('Contraseña actualizada') })
+  @ApiResponse({ status: 400, description: 'Token inválido, vencido o usado', schema: errorSchema('TOKEN_INVALID', 'TOKEN_EXPIRED') })
+  @ApiResponse({ status: 422, description: 'Contraseña débil o datos inválidos', schema: errorSchema('WEAK_PASSWORD', 'VALIDATION_ERROR') })
   resetPassword(@Body() body: unknown, @Req() request: Request) {
     return this.auth.resetPassword(parseResetPassword(body), correlationId(request));
   }

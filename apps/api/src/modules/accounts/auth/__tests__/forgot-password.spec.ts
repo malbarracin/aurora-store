@@ -40,7 +40,7 @@ describe('POST /auth/forgot-password y reset-password', () => {
     expect(await existing.json()).toEqual({ message: 'Si la dirección es válida, recibirás un email' });
   });
 
-  it('CA-6.2: token válido cambia la contraseña e invalida todas las sesiones', async () => {
+  it('CA-6.2: token válido cambia la contraseña, invalida el OTP y todas las sesiones', async () => {
     const { registration, account } = await verifiedAccount(h, 'reset-ok');
     await h.post('/auth/login', { email: registration.email, password: registration.password });
     const forgot = await h.post('/auth/forgot-password', { email: registration.email });
@@ -49,9 +49,21 @@ describe('POST /auth/forgot-password y reset-password', () => {
     const response = await h.post('/auth/reset-password', { token: event!.token, newPassword: 'Nueva!salta72-rio-azul' });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ message: 'Contraseña actualizada' });
+    const used = await h.db.oneTimeToken.findFirstOrThrow({ where: { accountId: account.id, type: 'PASSWORD_RESET' } });
+    expect(used.usedAt).not.toBeNull();
     expect(await h.db.refreshToken.count({ where: { accountId: account.id, revokedAt: null } })).toBe(0);
     expect((await h.post('/auth/login', { email: registration.email, password: 'Nueva!salta72-rio-azul' })).status).toBe(200);
   });
+
+  it('token de recuperación inexistente responde TOKEN_INVALID', async () => {
+    const response = await h.post('/auth/reset-password', {
+      token: 'a'.repeat(64),
+      newPassword: 'Nueva!salta72-rio-azul',
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'TOKEN_INVALID' });
+  });
+
 
   it('CA-6.3: token usado responde TOKEN_EXPIRED', async () => {
     const { registration, account } = await verifiedAccount(h, 'reset-used');
