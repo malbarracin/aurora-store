@@ -70,7 +70,7 @@ export class PricingService {
     const pending: Array<{ index: number; item: PricingProductItem }> = [];
     items.forEach((item, index) => {
       const hit = cached.get(cacheKey(item));
-      if (hit && (item.price_list === undefined || item.price_list === hit.price_list)) {
+      if (hit) {
         results.set(index, hit);
         this.logCalculation(hit, true);
       } else {
@@ -82,15 +82,31 @@ export class PricingService {
       const context = await this.loadContext(pending.map(({ item }) => item), now);
       const toStore = new Map<string, string>();
       for (const { index, item } of pending) {
-        const { pricing, cacheable } = this.priceItem(item, context, now);
+        const pricing = this.priceItem(item, context, now);
         results.set(index, pricing);
         this.logCalculation(pricing, false);
-        if (useCache && cacheable) toStore.set(cacheKey(item), JSON.stringify(pricing));
+        if (useCache && !pricing.error) toStore.set(cacheKey(item), JSON.stringify(pricing));
       }
       await Promise.all([...toStore].map(([key, value]) => this.cache.set(key, value)));
     }
 
-    return { items: items.flatMap((_, index) => results.get(index) ?? []) };
+    const priced = items.flatMap((_, index) => results.get(index) ?? []);
+    this.logPriceMismatches(items, priced);
+    return { items: priced };
+  }
+
+  /** El precio de lista del pedido nunca se usa para calcular: si no coincide con el catálogo queda registrado. */
+  private logPriceMismatches(items: PricingProductItem[], priced: ProductPricing[]): void {
+    const mismatched = items.filter((item, index) => {
+      const pricing = priced[index];
+      return item.price_list !== undefined && pricing && !pricing.error && item.price_list !== pricing.price_list;
+    });
+    if (mismatched.length === 0) return;
+    this.logger.warn({
+      msg: 'Precio de lista del pedido distinto al del catálogo: se ignoró',
+      items: mismatched.length,
+      product_ids: [...new Set(mismatched.map((item) => item.product_id))].slice(0, 5),
+    });
   }
 
   private async readCache(items: PricingProductItem[]): Promise<Map<string, ProductPricing>> {
@@ -120,7 +136,7 @@ export class PricingService {
   private async loadContext(items: PricingProductItem[], now: Date): Promise<PricingContext> {
     const ids = [...new Set(items.map((item) => item.product_id))];
     const found: PricedProduct[] = await this.prisma.product.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: ids }, status: 'published' },
       select: {
         id: true,
         price_list: true,
@@ -159,18 +175,15 @@ export class PricingService {
     return { products, discounts, history: [...recent, ...previous], installments };
   }
 
-  private priceItem(
-    item: PricingProductItem,
-    context: PricingContext,
-    now: Date,
-  ): { pricing: ProductPricing; cacheable: boolean } {
+  private priceItem(item: PricingProductItem, context: PricingContext, now: Date): ProductPricing {
     const variantId = item.variant_id ?? null;
     const product = context.products.get(item.product_id);
     if (!product || (variantId !== null && !product.variants.some((variant) => variant.id === variantId))) {
-      return { pricing: notFound(item), cacheable: false };
+      return notFound(item);
     }
 
-    const priceList = item.price_list ?? product.price_list;
+    // El precio de lista sale siempre del catálogo: el que manda el cliente no se usa para calcular.
+    const priceList = product.price_list;
     const target = toTarget(product, variantId);
     const ranked = rankDirectDiscounts(context.discounts, target, priceList, now);
     const best = ranked[0];
@@ -182,7 +195,7 @@ export class PricingService {
     const breakdown = ranked.map((entry, position) => breakdownEntry(entry, priceList, position === 0, best));
     if (priceFinal > uncapped) breakdown.push({ type: 'cap', label: 'tope 90 %', applied: true });
 
-    const pricing: ProductPricing = {
+    return {
       product_id: product.id,
       variant_id: variantId,
       price_list: priceList,
@@ -194,7 +207,6 @@ export class PricingService {
       flash: flash ? { units_left: flash.stock - flash.stock_sold, ends_at: flash.ends_at.toISOString() } : null,
       breakdown,
     };
-    return { pricing, cacheable: priceList === product.price_list };
   }
 
   private logCalculation(pricing: ProductPricing, cacheHit: boolean): void {
@@ -224,13 +236,12 @@ function toTarget(product: PricedProduct, variantId: string | null): PricingTarg
 }
 
 function notFound(item: PricingProductItem): ProductPricing {
-  const priceList = item.price_list ?? 0;
   return {
     error: 'NOT_FOUND',
     product_id: item.product_id,
     variant_id: item.variant_id ?? null,
-    price_list: priceList,
-    price_final: priceList,
+    price_list: 0,
+    price_final: 0,
     price_before: null,
     discount_pct: 0,
     ribbon: null,

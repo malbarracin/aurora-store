@@ -2,13 +2,15 @@ import { z } from 'zod';
 
 const id = z.string().uuid();
 const money = z.number().int().nonnegative();
+/** Dinero que llega en un pedido: acotado al `Int` de la base. */
+const requestMoney = money.max(2_147_483_647);
 const date = z.string().datetime({ offset: true });
 const discountType = z.enum(['percentage', 'fixed_amount']);
 
 export const PricingProductItemSchema = z.object({
   product_id: id,
   variant_id: id.nullable().optional(),
-  price_list: money.optional(),
+  price_list: requestMoney.optional(),
 });
 export type PricingProductItem = z.infer<typeof PricingProductItemSchema>;
 
@@ -17,10 +19,17 @@ export const PricingProductsRequestSchema = z.object({
 });
 export type PricingProductsRequest = z.infer<typeof PricingProductsRequestSchema>;
 
+export const PRICING_CART_MAX_ITEMS = 100;
+export const PRICING_CART_MAX_QUANTITY = 999;
+
 export const PricingCartRequestSchema = z.object({
-  items: z.array(PricingProductItemSchema.extend({ quantity: z.number().int().positive() })).min(1),
-  coupon_code: z.string().optional(),
-  postal_code: z.string().optional(),
+  items: z
+    .array(PricingProductItemSchema.extend({ quantity: z.number().int().positive().max(PRICING_CART_MAX_QUANTITY) }))
+    .min(1)
+    .max(PRICING_CART_MAX_ITEMS),
+  coupon_code: z.string().max(64).optional(),
+  /** Código postal argentino: 4 dígitos o CPA (letra + 4 dígitos + 3 letras). */
+  postal_code: z.string().regex(/^[A-Za-z]?\d{4}(?:[A-Za-z]{3})?$/).optional(),
 });
 export type PricingCartRequest = z.infer<typeof PricingCartRequestSchema>;
 

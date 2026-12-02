@@ -86,7 +86,7 @@ export class CartPricingService {
 
   private async loadTargets(items: CartItem[]): Promise<Map<CartItem, PricingTarget>> {
     const products = await this.prisma.product.findMany({
-      where: { id: { in: [...new Set(items.map((item) => item.product_id))] } },
+      where: { id: { in: [...new Set(items.map((item) => item.product_id))] }, status: 'published' },
       select: { id: true, category_id: true, collections: { select: { collection_id: true } } },
     });
     const byId = new Map(products.map((product) => [product.id, product]));
@@ -157,9 +157,9 @@ function priceLine(
 function evaluateCoupon(code: string, coupon: Coupon | null, lines: PricedLine[], subtotal: number, now: Date): CouponResult {
   const rejected = (reason: string, extra: Partial<CouponResult> = {}): CouponResult => ({ code, applied: false, reason, ...extra });
 
-  if (!coupon) return rejected('NOT_FOUND');
-  if (!coupon.active || coupon.starts_at > now || (coupon.expires_at !== null && coupon.expires_at <= now)) {
-    return rejected('EXPIRED');
+  // Respuesta uniforme: inexistente, inactivo, sin empezar o vencido no se distinguen (evita enumerar códigos).
+  if (!coupon || !coupon.active || coupon.starts_at > now || (coupon.expires_at !== null && coupon.expires_at <= now)) {
+    return rejected('NOT_FOUND');
   }
   if (coupon.max_uses !== null && coupon.uses_count >= coupon.max_uses) return rejected('MAX_USES_REACHED');
   if (lines.some((entry) => entry.non_combinable)) return rejected('NOT_COMBINABLE');

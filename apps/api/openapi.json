@@ -1286,8 +1286,7 @@
                   "items": [
                     {
                       "product_id": "00000000-0000-4000-8000-000000000001",
-                      "variant_id": null,
-                      "price_list": 1299900
+                      "variant_id": null
                     }
                   ]
                 }
@@ -1322,8 +1321,7 @@
                   "items": [
                     {
                       "product_id": "00000000-0000-4000-8000-000000000001",
-                      "quantity": 3,
-                      "price_list": 500000
+                      "quantity": 3
                     }
                   ],
                   "coupon_code": "BFRIDAY30",
@@ -1338,7 +1336,10 @@
             "description": "Líneas, subtotal, cupón, envío, total y cuotas"
           },
           "400": {
-            "description": "EMPTY_CART: items vacío. BAD_REQUEST: datos inválidos o producto inexistente"
+            "description": "EMPTY_CART: items vacío. BAD_REQUEST: datos inválidos, más de 100 ítems o producto inexistente"
+          },
+          "429": {
+            "description": "TOO_MANY_REQUESTS: más de 20 pedidos con coupon_code en 60 s desde la misma IP"
           }
         },
         "summary": "Precio completo de un carrito: descuentos, promociones, cupón, envío y cuotas",

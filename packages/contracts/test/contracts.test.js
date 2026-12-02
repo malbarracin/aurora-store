@@ -81,3 +81,14 @@ test('CA-TASK-29 #1 exports promotions Zod schemas via ./promotions', () => {
   });
   assert.equal(priced.discount_pct, 20);
 });
+
+test('pricing cart request caps items, quantity, money and text fields', () => {
+  const item = { product_id: '55555555-5555-4555-8555-555555555555', quantity: 1 };
+  const parse = (body) => promotions.PricingCartRequestSchema.safeParse(body).success;
+  assert.equal(parse({ items: [item], coupon_code: 'SAVE15', postal_code: 'C1001ABC' }), true);
+  assert.equal(parse({ items: Array.from({ length: 101 }, () => item) }), false);
+  assert.equal(parse({ items: [{ ...item, quantity: 1000 }] }), false);
+  assert.equal(parse({ items: [{ ...item, price_list: 2_147_483_648 }] }), false);
+  assert.equal(parse({ items: [item], coupon_code: 'X'.repeat(65) }), false);
+  assert.equal(parse({ items: [item], postal_code: '1001; DROP' }), false);
+});

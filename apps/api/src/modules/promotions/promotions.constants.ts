@@ -13,3 +13,6 @@ export type PromotionsJobName = (typeof PROMOTIONS_JOBS)[keyof typeof PROMOTIONS
 export function productPricingCacheKey(productId: string, variantId?: string | null): string {
   return `pricing:product:${productId}:${variantId ?? '_'}`;
 }
+
+/** Límite de pedidos que prueban un cupón, por IP. */
+export const COUPON_THROTTLE = { limit: 20, ttlMs: 60_000 } as const;

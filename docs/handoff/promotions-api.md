@@ -113,7 +113,7 @@ Usada por E6 API (Checkout) al confirmar un pago con oferta relámpago activa.
 
 ## Motor de precios — orden de aplicación (RN-1)
 
-1. `price_list` (de E3 API o del pedido)
+1. `price_list` del catálogo (E3); el que llegue en el pedido no se usa para calcular
 2. Mejor descuento directo vigente (gana el mayor; no se acumulan)
 3. Promoción por cantidad (3x2, 2° al 50 %)
 4. Cupón (sobre el subtotal del paso 3; no aplica si campaña es `non_combinable`)
@@ -130,7 +130,12 @@ Todo el dinero en centavos enteros ARS; redondeo `Math.floor`.
 - `Discount.value` va en **puntos básicos** si el tipo es `percentage` (`3000` = 30 %) y en centavos si es `fixed_amount`.
 - Devuelve un ítem por cada ítem pedido, en el mismo orden. Un producto o una variante que no existe vuelve con
   `error: "NOT_FOUND"` y no corta el resto.
-- `price_list` del pedido es opcional: si falta se usa el del catálogo. Si viene, el motor calcula sobre ese valor.
+- `price_list` del pedido es opcional y **nunca se usa para calcular**: el motor toma siempre el precio de lista del
+  catálogo y lo devuelve en `price_list`. Si el valor enviado no coincide se ignora (no es un error) y queda un
+  aviso en los logs. Vale igual para `POST /pricing/cart`. Quien muestre o cobre un precio tiene que usar el de la
+  respuesta, no el que mandó.
+- Solo se precian productos **publicados**: un borrador o un archivado responde `error: "NOT_FOUND"` (con
+  `price_list` y `price_final` en `0`), igual que uno que no existe.
 - `breakdown` lista todos los descuentos directos que tocan al producto (producto, variante, categoría, colección):
   el primero es el aplicado y los demás llevan `applied: false` y `reason`. Si actuó el tope se agrega
   `{ "type": "cap", "label": "tope 90 %", "applied": true }`.
@@ -151,8 +156,7 @@ Todo el dinero en centavos enteros ARS; redondeo `Math.floor`.
 
   | `reason` | Cuándo | Extra |
   |---|---|---|
-  | `NOT_FOUND` | el código no existe | — |
-  | `EXPIRED` | inactivo, todavía no empezó o ya venció | — |
+  | `NOT_FOUND` | el código no existe, está inactivo, todavía no empezó o ya venció (respuesta uniforme: no revela si el código existe) | — |
   | `MAX_USES_REACHED` | se agotaron los usos totales | — |
   | `NOT_COMBINABLE` | alguna línea tiene aplicado un descuento, una promoción o una campaña `non_combinable` | — |
   | `NO_ELIGIBLE_ITEMS` | el cupón es de otras categorías | — |
@@ -165,7 +169,12 @@ Todo el dinero en centavos enteros ARS; redondeo `Math.floor`.
 - `shipping.missing_for_free` es lo que falta para el envío gratis; con `PROMOTIONS_FREE_SHIPPING_THRESHOLD=0`
   el envío nunca es gratis por monto y `missing_for_free` es `0`. `postal_code` se acepta pero todavía no cambia el
   monto (no hay zonas de envío definidas).
-- `items` vacío → `400 EMPTY_CART`. Producto o variante inexistente → `400 BAD_REQUEST` con `details`.
+- `items` vacío → `400 EMPTY_CART`. Producto o variante inexistente (o no publicado) → `400 BAD_REQUEST` con `details`.
+- Topes del pedido (fuera de ellos → `400 BAD_REQUEST`): hasta 100 ítems, `quantity` de 1 a 999, `price_list` hasta
+  2 147 483 647, `coupon_code` hasta 64 caracteres y `postal_code` con formato argentino (`1001` o `C1001ABC`).
+- Límite de pedidos: los que traen `coupon_code` tienen un tope propio de **20 cada 60 s por IP**
+  (`429 TOO_MANY_REQUESTS` con `Retry-After`), además del límite general de la API. Sin `coupon_code` solo corre el
+  general. El frontend no debería recalcular el carrito con cupón en cada tecla.
 
 **Para los módulos que siguen en este mismo backend**
 
@@ -536,10 +545,14 @@ Necesita Docker (levanta un PostgreSQL de prueba; Redis va simulado) y Node 24.
 | Reglas de redondeo y tope (RN-9) | `services/pricing-rules.test.ts` |
 | Caché: clave, acierto, Redis caído, entrada ilegible | `services/pricing.service.test.ts` |
 | Historial de precios e invalidación de caché | `workers/price-history.processor.test.ts` |
+| Seguridad: `price_list` manipulado, productos no publicados, cupón con respuesta uniforme, topes del carrito | `services/pricing.service.test.ts`, `services/cart-pricing.service.test.ts` y `services/pricing.service.integration.spec.ts` |
+| Seguridad: límite de 20 / 60 s para pedidos con cupón (CA-3.8 en el carrito) | `guards/coupon-throttle.guard.test.ts` |
 
 ## Qué falta o queda para después
 
 - `postal_code` en `POST /pricing/cart`: se acepta pero no cambia el envío hasta que existan zonas.
+- Un cupón de monto fijo puede dejar el total de productos en `0`: el tope del 10 % protege el precio de cada
+  producto, no el cupón. Falta que negocio confirme si es lo esperado.
 - Métricas del motor (`promotions_pricing_duration_ms`, aciertos y fallos de caché): todavía no se publican.
 
 - Configuración de cuotas por rango de monto o por tarjeta/banco (hoy es global por número de cuotas).

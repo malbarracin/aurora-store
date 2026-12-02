@@ -40,9 +40,9 @@ function fakeCache(stored: Record<string, string> = {}) {
   };
 }
 
-function fakePrisma(discounts: object[] = [], histories: object[] = [], installments: object[] = []) {
+function fakePrisma(discounts: object[] = [], histories: object[] = [], installments: object[] = [], products: object[] = [product]) {
   return {
-    product: { findMany: vi.fn().mockResolvedValue([product]) },
+    product: { findMany: vi.fn().mockResolvedValue(products) },
     discount: { findMany: vi.fn().mockResolvedValue(discounts) },
     priceListHistory: { findMany: vi.fn().mockResolvedValue(histories) },
     installment: { findMany: vi.fn().mockResolvedValue(installments) },
@@ -166,7 +166,9 @@ describe('PricingService — CA-1.*', () => {
 
   it('RN-9 redondea hacia abajo el descuento porcentual', async () => {
     const item = (
-      await createService([categoryDiscount(3333)]).priceProducts([{ product_id: productId, price_list: 99999 }])
+      await build(fakePrisma([categoryDiscount(3333)], [], [], [{ ...product, price_list: 99999 }])).priceProducts([
+        { product_id: productId },
+      ])
     ).items[0];
     expect(item?.price_final).toBe(99999 - 33329);
   });
@@ -261,13 +263,24 @@ describe('PricingService — caché de precios', () => {
     expect((await service.priceProducts([{ product_id: productId }])).items[0]?.price_final).toBe(100000);
   });
 
-  it('no usa la caché si el pedido trae otro precio de lista, ni guarda ese cálculo', async () => {
+  it('un price_list manipulado en el pedido se ignora: calcula con el del catálogo y sirve desde la caché', async () => {
     const cache = fakeCache();
-    const service = build(fakePrisma([categoryDiscount(2000)]), cache);
-    await service.priceProducts([{ product_id: productId }]);
-    const item = (await service.priceProducts([{ product_id: productId, price_list: 50000 }])).items[0];
-    expect(item?.price_final).toBe(40000);
-    expect(cache.set).toHaveBeenCalledTimes(1);
+    const prisma = fakePrisma([categoryDiscount(2000)]);
+    const service = build(prisma, cache);
+    const cold = (await service.priceProducts([{ product_id: productId, price_list: 1 }])).items[0];
+    const warm = (await service.priceProducts([{ product_id: productId, price_list: 1 }])).items[0];
+    expect(cold).toMatchObject({ price_list: 100000, price_final: 80000 });
+    expect(warm).toEqual(cold);
+    expect(prisma.product.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('solo precia productos publicados: un borrador o archivado sale como NOT_FOUND sin eco del precio enviado', async () => {
+    const prisma = fakePrisma([], [], [], []);
+    const item = (await build(prisma).priceProducts([{ product_id: productId, price_list: 50000 }])).items[0];
+    expect(prisma.product.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ status: 'published' }) }),
+    );
+    expect(item).toMatchObject({ error: 'NOT_FOUND', price_list: 0, price_final: 0 });
   });
 
   it('un producto inexistente no se guarda en caché', async () => {

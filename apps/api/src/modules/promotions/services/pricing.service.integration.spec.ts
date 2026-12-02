@@ -310,6 +310,45 @@ describe('Motor de precios contra PostgreSQL (integración)', () => {
     expect(notCombinable.subtotal).toBe(490_000);
   });
 
+  it('seguridad: price_list manipulado se ignora y un producto no publicado no se precia', async () => {
+    const [published, draft] = productIds;
+    await prisma.product.update({ where: { id: draft ?? MISSING_ID }, data: { status: 'draft' } });
+    const { controller } = engine(redisMock(), 0, 0);
+
+    const cart = await controller.cartPrice({ items: [{ product_id: published, quantity: 1, price_list: 1 }] });
+    const products = await controller.products({
+      items: [
+        { product_id: published, price_list: 1 },
+        { product_id: draft, price_list: 1 },
+      ],
+    });
+
+    expect(cart.line_items[0]).toMatchObject({ price_list: 100_000, price_unit: 100_000 });
+    expect(cart.total).toBe(100_000);
+    expect(products.items[0]).toMatchObject({ price_list: 100_000, price_final: 100_000 });
+    expect(products.items[1]).toMatchObject({ error: 'NOT_FOUND', price_list: 0, price_final: 0 });
+    await expect(controller.cartPrice({ items: [{ product_id: draft, quantity: 1 }] })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('seguridad: cupón vencido responde igual que uno inexistente y el carrito tiene topes', async () => {
+    const productId = productIds[0] ?? MISSING_ID;
+    await prisma.coupon.create({
+      data: { code: 'VENCIDO', type: 'percentage', value: 1000, starts_at: new Date('2026-01-01T00:00:00Z'), expires_at: new Date('2026-01-02T00:00:00Z'), created_by: ADMIN_ID },
+    });
+    const { controller } = engine();
+    const item = { product_id: productId, quantity: 1 };
+
+    const expired = await controller.cartPrice({ items: [item], coupon_code: 'VENCIDO' });
+    const missing = await controller.cartPrice({ items: [item], coupon_code: 'NOEXISTE' });
+
+    expect(expired.coupon).toEqual({ code: 'VENCIDO', applied: false, reason: 'NOT_FOUND' });
+    expect(missing.coupon).toEqual({ code: 'NOEXISTE', applied: false, reason: 'NOT_FOUND' });
+    expect(() => controller.cartPrice({ items: Array.from({ length: 101 }, () => item) })).toThrow(BadRequestException);
+    expect(() => controller.cartPrice({ items: [{ ...item, quantity: 1000 }] })).toThrow(BadRequestException);
+    expect(() => controller.cartPrice({ items: [item], coupon_code: 'X'.repeat(65) })).toThrow(BadRequestException);
+    expect(() => controller.cartPrice({ items: [item], postal_code: '<script>' })).toThrow(BadRequestException);
+  });
+
   it('CA-2.7 POST /pricing/cart con items vacío → 400 EMPTY_CART; producto inexistente → 400', async () => {
     const { controller } = engine();
 

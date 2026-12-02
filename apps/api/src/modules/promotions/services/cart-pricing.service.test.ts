@@ -287,7 +287,9 @@ describe('CartPricingService — CA-2.*', () => {
 
   it.each([
     ['inexistente', null, 'NOT_FOUND'],
-    ['vencido', activeCoupon({ expires_at: new Date(now.getTime() - 1000) }), 'EXPIRED'],
+    ['vencido (respuesta uniforme, CA-3.7)', activeCoupon({ expires_at: new Date(now.getTime() - 1000) }), 'NOT_FOUND'],
+    ['inactivo (respuesta uniforme)', activeCoupon({ active: false }), 'NOT_FOUND'],
+    ['que todavía no empezó (respuesta uniforme)', activeCoupon({ starts_at: new Date(now.getTime() + 60_000) }), 'NOT_FOUND'],
     ['sin usos disponibles', activeCoupon({ max_uses: 10, uses_count: 10 }), 'MAX_USES_REACHED'],
   ])('cupón %s → no aplica y el total no cambia', async (_case, coupon, reason) => {
     const result = await createService({ coupon, threshold: 1, shipping: 0 }).priceCart({
