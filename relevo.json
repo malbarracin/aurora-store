@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "id": "20261201-cdbd",
+  "order": "Tarea P-2 del proyecto: E1 — Plataforma base\n\nPara clientes y equipo de Aurora Store: E1 — Plataforma base.\n\nIncluye:\n- Monorepo con pnpm workspaces y Turborepo; Node.js 24 LTS; TypeScript estricto en todo.\n- `packages/config`: ESLint, Prettier, tsconfig y configuración de Tailwind compartidos.\n- `packages/contracts`: esquemas Zod compartidos (para empezar: error estándar, paginación, dinero).\n- `apps/api` (NestJS 11): arranque, configuración por variables, salud (`/health`), OpenAPI en `/docs` y en `apps/api/openapi.json`, formato de error único, logs estructurados con `correlationId`, límite de pedidos por IP, CORS.\n- Base de datos: PostgreSQL 17 con Prisma, primera migración y script de semillas vacío listo para que cada módulo agregue las suyas.\n- Colas con BullMQ y Redis configuradas (un trabajo de ejemplo).\n- `apps/web` y `apps/admin` (Next.js 16): arrancan, usan `packages/ui` cuando E0 lo publique, tienen una página de inicio provisoria y un cliente tipado de la API.\n- `docker-compose.yml` con los servicios de apoyo: PostgreSQL, Redis, Meilisearch, MinIO y Mailpit.\n- Scripts: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm build`, `pnpm db:migrate`, `pnpm db:seed`.\n- CI en GitHub Actions: instalar, lint, tipos, pruebas y build en cada pull request.\n- `.env.example` con todas las variables y valores de ejemplo.\nNo incluye:\n- funcionalidades de negocio (las agrega cada módulo)\n- Despliegue en la nube (la versión 0.1.0 corre en local con Docker).\n- Las tablas y rutas de negocio (las agrega cada módulo).\n\nCriterios de aceptación:\n- `pnpm install` y `pnpm dev` levantan la API (4000), la tienda (3000) y el backoffice (3001).\n- `docker compose up` levanta PostgreSQL, Redis, Meilisearch, MinIO y Mailpit.\n- `GET /health` responde con el estado de la base y de Redis.\n- La OpenAPI se genera y se ve en `/docs`.\n- Una prueba de integración de ejemplo corre contra PostgreSQL en contenedor.\n- El CI corre lint, tipos, pruebas y build, y falla si algo falla.\n\nDatos de entrada: Especificación del hito en la fuente; roadmap general https://app.notion.com/p/Aurora-Store-Tienda-online-Roadmap-42775bb08ca781eebbadf4e10ddf982c.\nFuente: https://app.notion.com/p/42775bb08ca78178ab5dc11e0aead4a5\nFuente transversal: https://app.notion.com/p/42775bb08ca781eebbadf4e10ddf982c\n\nQué hay que entregar: apps/api/; apps/web/; apps/admin/; packages/config/; packages/contracts/; acuerdo y documentación: docs/handoff/plataforma.md.\n\nContratos que este trabajo tiene que dejar escritos (otros ítems van a trabajar contra ellos): docs/handoff/plataforma.md",
+  "team": "plataforma",
+  "branch": "feature/20261201-cdbd",
+  "head": "d42dbebcdad503f2317c6a00c4f4deebe060e945",
+  "createdAt": "2026-12-01T19:14:25.876Z",
+  "finishedAt": "2026-12-02T00:30:10.815Z",
+  "tasks": {
+    "done": 8,
+    "total": 8
+  },
+  "publishedAt": "2026-12-02T00:30:16.581Z",
+  "publishedBy": {
+    "account": null,
+    "floor": "Marcelo"
+  },
+  "project": "a1229c2ef609b29d",
+  "teamSnapshot": {
+    "roles": [
+      {
+        "id": "analista",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Baja el ítem a requerimientos que se comprueban con un comando, y pregunta lo que falta",
+        "mcp": [
+          "notion"
+        ]
+      },
+      {
+        "id": "arquitecto",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Deja la especificación de la plataforma — estructura, versiones, convenciones, servicios y CI",
+        "mcp": [
+          "notion",
+          "context7"
+        ]
+      },
+      {
+        "id": "lider-tecnico",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Parte la especificación en tareas para monorepo, API base, webs base y devops",
+        "mcp": [
+          "notion"
+        ]
+      },
+      {
+        "id": "ing-monorepo",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "El monorepo — workspaces, tareas, configuración compartida, contratos y scripts de la raíz",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "ing-api-base",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "La API base — salud, OpenAPI, errores, logs, límites, datos, colas y su prueba",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "ing-web-base",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Las webs base — arranque, página provisoria y cliente tipado de la API",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "devops",
+        "tool": "cursor",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Servicios de apoyo en Docker Compose, Dockerfiles, CI y .env.example",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "tester",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Comprueba cada tarea desde un clon limpio — instala, levanta, responde y falla cuando tiene que fallar",
+        "mcp": []
+      },
+      {
+        "id": "revisor-codigo",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Revisa estructura, versiones, configuración, convenciones y que ande en los tres sistemas",
+        "mcp": []
+      },
+      {
+        "id": "seguridad",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Busca problemas de seguridad en la base — secretos, dependencias, imágenes, CI, CORS y límites",
+        "mcp": []
+      },
+      {
+        "id": "calidad-sonar",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Deja el proyecto conectado a SonarQube y corrige hasta pasar el Quality Gate",
+        "mcp": [
+          "sonarqube"
+        ]
+      },
+      {
+        "id": "documentador",
+        "tool": "copilot",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Deja el README, el handoff con cómo crear un módulo nuevo y la guía de instalación",
+        "mcp": []
+      }
+    ],
+    "flow": [
+      {
+        "from": "analista",
+        "to": "arquitecto",
+        "when": null
+      },
+      {
+        "from": "arquitecto",
+        "to": "lider-tecnico",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "ing-monorepo",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "ing-api-base",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "ing-web-base",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "devops",
+        "when": null
+      },
+      {
+        "from": "ing-monorepo",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "ing-api-base",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "ing-web-base",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "devops",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "tester",
+        "to": "revisor-codigo",
+        "when": null
+      },
+      {
+        "from": "revisor-codigo",
+        "to": "seguridad",
+        "when": null
+      },
+      {
+        "from": "calidad-sonar",
+        "to": "documentador",
+        "when": null
+      }
+    ],
+    "gates": [],
+    "limits": {
+      "maxCostUsd": null,
+      "maxAttemptsPerTask": 3,
+      "maxParallel": 4,
+      "maxSteps": 200,
+      "idleMinutes": 10,
+      "stepMinutes": null,
+      "askPerson": true
+    },
+    "runLevel": [
+      "analista",
+      "arquitecto",
+      "lider-tecnico"
+    ],
+    "taskRoles": [
+      "ing-monorepo",
+      "ing-api-base",
+      "ing-web-base",
+      "devops",
+      "tester",
+      "revisor-codigo",
+      "seguridad"
+    ],
+    "pipeline": [
+      "ing-monorepo",
+      "ing-api-base",
+      "ing-web-base",
+      "devops",
+      "tester",
+      "revisor-codigo",
+      "seguridad"
+    ],
+    "close": [
+      "calidad-sonar",
+      "documentador"
+    ],
+    "publish": [],
+    "verify": "node -e \"process.exit(require('fs').existsSync('package.json')?0:3)\" && pnpm run --if-present verify || node -e \"process.exit(require('fs').existsSync('package.json')?1:0)\""
+  }
+}
