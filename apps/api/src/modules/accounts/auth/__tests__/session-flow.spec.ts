@@ -52,6 +52,7 @@ describe('CA-3 y CA-4 sesión con PostgreSQL y Redis reales', () => {
       headers: { cookie: `${oldRefresh}; guestId=${randomUUID()}`, 'x-correlation-id': 'session-test' },
     });
     expect(refreshResponse.status).toBe(200);
+    expect(await refreshResponse.json()).toEqual({ message: 'Sesión renovada' });
     const rotated = cookiePairs(refreshResponse).find((cookie) => cookie.startsWith('refresh_token='));
     expect(rotated).toBeTruthy();
 

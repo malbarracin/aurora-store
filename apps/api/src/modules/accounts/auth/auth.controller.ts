@@ -60,7 +60,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Sesión renovada', schema: messageSchema('Sesión renovada') })
   @ApiResponse({ status: 401, description: 'Refresh token vencido o reutilizado', schema: errorSchema('TOKEN_EXPIRED') })
   refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    return this.auth.refresh(request, response);
+    return this.auth.refresh(request, response, correlationId(request));
   }
 
   @Post('logout')

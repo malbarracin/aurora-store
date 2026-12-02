@@ -223,26 +223,29 @@ export class AuthService {
     };
   }
 
-  async refresh(request: Request, response: Response): Promise<{ ok: true }> {
+  async refresh(request: Request, response: Response, correlationId: string): Promise<{ message: string }> {
     const token = cookieValue(request, 'refresh_token');
     if (!token) {
       this.clearAuthCookies(response);
+      this.logger.warn({ correlationId, reason: 'missing_refresh_token' }, 'Renovación de sesión rechazada');
       throw error(401, 'TOKEN_EXPIRED', 'La sesión venció o ya fue renovada');
     }
     const tokenHash = this.tokenHash(token);
     const existing = await this.db.refreshToken.findUnique({ where: { tokenHash } });
     if (!existing) {
       this.clearAuthCookies(response);
+      this.logger.warn({ correlationId, reason: 'unknown_refresh_token' }, 'Renovación de sesión rechazada');
       throw error(401, 'TOKEN_EXPIRED', 'La sesión venció o ya fue renovada');
     }
     if (existing.revokedAt || existing.expiresAt <= new Date()) {
       if (existing.revokedAt) {
         await this.db.refreshToken.updateMany({
           where: { accountId: existing.accountId, revokedAt: null, expiresAt: { gt: new Date() } },
-        data: { revokedAt: new Date() },
+          data: { revokedAt: new Date() },
         });
       }
       this.clearAuthCookies(response);
+      this.logger.warn({ accountId: existing.accountId, correlationId, reason: existing.revokedAt ? 'reused_refresh_token' : 'expired_refresh_token' }, 'Renovación de sesión rechazada');
       throw error(401, 'TOKEN_EXPIRED', 'La sesión venció o ya fue renovada');
     }
 
@@ -269,12 +272,14 @@ export class AuthService {
         data: { revokedAt: new Date() },
       });
       this.clearAuthCookies(response);
+      this.logger.warn({ accountId: existing.accountId, correlationId, reason: 'concurrent_refresh_reuse' }, 'Renovación de sesión rechazada');
       throw error(401, 'TOKEN_EXPIRED', 'La sesión venció o ya fue renovada');
     }
     const account = await this.db.account.findUniqueOrThrow({ where: { id: existing.accountId } });
     this.ensureGuestCookie(request, response);
     this.setAuthCookies(response, account, newToken, rotated);
-    return { ok: true };
+    this.logger.info({ accountId: account.id, correlationId }, 'Sesión renovada');
+    return { message: 'Sesión renovada' };
   }
 
   async logout(request: Request, response: Response, client: ClientPayload, correlationId: string): Promise<{ message: string }> {
