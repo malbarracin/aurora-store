@@ -271,6 +271,16 @@
    "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
   },
   {
+   "id": "t8hdmxy8",
+   "texto": "packages/ui: Modal/Drawer/Toast (Radix Dialog + Toast propio) escapan title/description como texto JSX; no usan dangerouslySetInnerHTML. pnpm audit --prod y gitleaks sobre packages/ui/src sin hallazgos en esta revisión.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T14:57:23.187Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "m0x53ta7",
    "texto": "En StockService, confirm/release/expireOne bloquean primero StockReservation con SELECT FOR UPDATE y después Variant (orden fijo); evita stock_reserved negativo bajo carrera.",
    "tipo": "decision",
@@ -299,6 +309,16 @@
    "at": "2026-12-02T14:53:14.360Z",
    "veces": 1,
    "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "72r8bh7e",
+   "texto": "El Storybook estático de packages/ui se sirve bien con `npx http-server storybook-static -p 6007 -c-1`; `serve` reescribió iframe.html y perdió el id de la historia.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:53:09.367Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "qnh51iea",
@@ -411,6 +431,16 @@
    "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
   },
   {
+   "id": "oyhtrx6n",
+   "texto": "Para centrar un panel con aire en los bordes sin longitudes a mano (CA-1.5) no sirve `h-fit` sobre `inset-4`: Chromium lo resuelve al alto del contenido y el panel se sale de la pantalla. Anda un marco `fixed inset-0 grid place-items-center p-4 pointer-events-none` con el panel adentro en `max-h-full w-full max-w-* pointer-events-auto` (el marco sin puntero deja pasar el clic de afuera). Panel lateral: `left-12 right-0 ms-auto` con `w-auto max-w-md`.",
+   "tipo": "dato",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T14:40:10.984Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "gaq5bp6j",
    "texto": "Pruebas admin catálogo: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog (admin-catalog.spec + guards + DTOs; Testcontainers Postgres; MinIO y BullMQ mockeados). verify completo: 14 tareas, 61 pruebas API.",
    "tipo": "comando",
@@ -429,6 +459,26 @@
    "at": "2026-12-02T14:40:07.847Z",
    "veces": 1,
    "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "b81ks79q",
+   "texto": "En Storybook el preview usa `layout: 'centered'` por omisión: el lienzo se encoge al contenido, así que una historia que dependa del borde de la pantalla (posición del aviso, barras fijas, anclajes a los bordes) tiene que declarar `parameters: { layout: 'fullscreen' }` o medirá contra un lienzo de 32 px.",
+   "tipo": "trampa",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T14:40:01.138Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "r5xww8uc",
+   "texto": "Emergente que abre con el puntero (Tooltip y luego mini-carrito o mega-menú): el panel va dentro del contenedor que escucha mouseEnter/mouseLeave, cierra con 150 ms de gracia para cruzar el hueco (1.4.13 «Hoverable»), Escape se escucha en el documento porque con puntero nada tiene foco, y el lado se mide al abrir para no empujar scroll a 390 px. Ver packages/ui/src/components/tooltip.tsx.",
+   "tipo": "decision",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T14:38:03.230Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "ten907oq",
@@ -541,6 +591,56 @@
    "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
   },
   {
+   "id": "3fyu0tl8",
+   "texto": "En Storybook el lienzo no pinta fondo ni color de texto (ni tokens.css ni preview.ts ponen `bg`/`fg` en html/body), así que en modo oscuro todos los componentes se ven sobre blanco y el contraste medido da ~1,5:1 aunque los tokens estén bien; para medir contraste real hay que pintar el lienzo con `var(--color-bg)`/`var(--color-fg)` antes de medir, y conviene que el catálogo lo aplique de una vez.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:17:10.068Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "3rhs0vxs",
+   "texto": "El `spawn EPERM` de esbuild ya no se repite: `pnpm --dir packages/ui exec vitest run` (129 pruebas, ~85 s) y `pnpm --dir packages/ui run build-storybook` (~45 s) corren bien; para revisar el Storybook construido se sirve `packages/ui/storybook-static` con un server estático de Node y se abre `iframe.html?id=<id>&viewMode=story` (los ids llevan tilde, p. ej. `base-navegación-y-ayuda--pestanas`, y el modo se fuerza con `&globals=theme:dark`).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:17:05.698Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "cb9ta9bv",
+   "texto": "`check:tokens` (CA-1.5) rechaza cualquier utilidad con corchetes que tenga una longitud cruda (`w-[calc(100%-2rem)]`, `max-w-[420px]`): la forma permitida es la escala (`p-4`, `inset-x-4`) o la variable entre paréntesis (`z-(--z-modal)`, `min-h-(--size-touch)`); los corchetes sin longitud (`gap-[inherit]`, `has-[:focus-visible]`, `content-['✓']`) sí pasan.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:16:41.261Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "16rctoxq",
+   "texto": "En packages/ui, `vitest --reporter=basic` ya no existe en Vitest 4 y hace fallar el arranque con «Failed to load custom Reporter from basic»: correr `node_modules/.bin/vitest run --pool=threads` sin reporter.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:16:36.933Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "via5jrpa",
+   "texto": "El `spawn EPERM` de esbuild que impedía correr Vitest y Storybook en packages/ui es la caja de arena de la herramienta, no la máquina: con el sandbox desactivado arrancan los dos (`vitest run --pool=threads` y `storybook dev --host 127.0.0.1 --port 6006`); no hay que dar por no verificable una prueba de navegador por ese error.",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:16:33.584Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "za6czwir",
    "texto": "Tras el módulo base de catálogo: pnpm run verify (16 pruebas en @aurora/api) y con compose arriba curl -s http://127.0.0.1:4000/health/ready debe devolver checks db/redis/meilisearch ok.",
    "tipo": "comando",
@@ -589,6 +689,26 @@
    "at": "2026-12-02T14:06:07.447Z",
    "veces": 1,
    "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "vka42a31",
+   "texto": "Modal y drawer deben usar rounded-lg (--radius-lg) y shadow-lg; rounded-2xl y shadow-xl están reservados a hero y capas muy altas (tokens.md).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T13:59:53.035Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "8boe97i1",
+   "texto": "Tooltip debe usar z-(--z-popover): no existe utility z-tooltip; la escala es --z-popover (1400) documentada para tooltip y popover.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T13:58:25.879Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
   },
   {
    "id": "gffrb134",
@@ -1879,126 +1999,6 @@
    "at": "2026-12-01T19:16:06.823Z",
    "veces": 1,
    "de": "Marcelo"
-  },
-  {
-   "id": "nn96m8yr",
-   "texto": "E0: la paleta y la tipografía las propone el equipo y las aprueba la persona (no hay preferencia previa); hay que mostrarle la propuesta sobre el prototipo y el catálogo antes de que los hitos WEB diseñen pantallas sobre ella.",
-   "tipo": "decision",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T19:11:07.594Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "mtxz0agk",
-   "texto": "E0: la persona definió que el tema de temporada se prende y se apaga con la tienda andando (sin compilar ni reiniciar, un tema a la vez); E0 entrega el mecanismo y lo escribe en docs/handoff/ui.md, mientras las fechas de campaña quedan en E4 y la pantalla para manejarlo en E10.",
-   "tipo": "decision",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T19:11:04.504Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "tycwl6cw",
-   "texto": "E0: la persona definió que el cliente elige modo claro u oscuro con un botón en el encabezado (la elección se recuerda en su dispositivo); por eso cada hito WEB (E2–E10, E17) tiene que diseñar y probar sus pantallas en los dos modos.",
-   "tipo": "decision",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T19:11:00.973Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "20ldk7do",
-   "texto": "Aurora Store corre entero en local sin internet: el catálogo de componentes, el prototipo de E0, las tipografías y las imágenes de ejemplo tienen que estar dentro del repositorio, nada servido desde un CDN externo.",
-   "tipo": "dato",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T19:00:02.082Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "adp1wgmk",
-   "texto": "E0 entrega 37 componentes en packages/ui (23 base + 10 de comercio + 4 de layout) y packages/ui vive en el monorepo que crea E1: los dos hitos arrancan a la vez, así que hay que acordar quién crea la estructura de pnpm/Turborepo y cómo se engancha packages/ui a packages/config.",
-   "tipo": "dato",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T19:00:00.555Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "yq67euj8",
-   "texto": "Al refinar Aurora Store, varios «Incluye» llegaron cortados a media palabra (…); hay que completarlos contra la ficha de Notion del hito, no dejar elipses.",
-   "tipo": "trampa",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T18:24:46.108Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "eq21esyv",
-   "texto": "E2 WEB no puede comprobar verificación por Mailpit antes de E9: el criterio se escribe contra el link del handoff de accounts-api.md; Mailpit lo comprueban E9 API y E11.",
-   "tipo": "decision",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T18:19:35.283Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "hm8drmt2",
-   "texto": "Al refinar Aurora Store, los criterios de E9 API sobre fidelización hay que escribirlos contra eventos de ejemplo del contrato (E8 y E9 comparten sprint); la apertura del link de carrito se comprueba en E17 WEB, no en E16 API.",
-   "tipo": "trampa",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T18:15:26.921Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "aor5mno3",
-   "texto": "e10-api depende de e8-api y e9-api (guards sobre su gestión); eso mueve e10-api al sprint 8 y e10-web/e19-api al sprint 9; siguen siendo 12 sprints.",
-   "tipo": "decision",
-   "rol": "product-owner",
-   "run": null,
-   "at": "2026-12-01T15:10:17.907Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "x86ehqb3",
-   "texto": "Avisame de campaña se integra y comprueba en e9-web (e4-web solo deja el slot). Apertura del link de canal se comprueba en e17-web; e16-api solo verifica el link generado. e5-web/e8-web dependen de e3-web (y e2-web); e10-web y e19-api dependen de e3-web y e9-api para comprobar tienda y email.",
-   "tipo": "decision",
-   "rol": "product-owner",
-   "run": null,
-   "at": "2026-12-01T15:05:30.524Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "w03cob0t",
-   "texto": "El roadmap de Aurora Store en Notion tiene 29 hitos (E0–E19 con API/WEB separados); un ítem de backlog por hito. La cadena más larga da 12 sprints. E5 API usa sesión de E2 aunque el tablero liste solo E3/E4; E6 API usa reserva E3 y precio E4 además de E2/E5.",
-   "tipo": "dato",
-   "rol": "product-owner",
-   "run": null,
-   "at": "2026-12-01T14:59:43.620Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "ogriui62",
-   "texto": "El roadmap de Aurora Store en Notion tiene 29 hitos (E0–E19 con API/WEB separados); un ítem de backlog por hito. La cadena más larga da 12 sprints. E5 API usa sesión de E2 aunque el tablero liste solo E3/E4.",
-   "tipo": "dato",
-   "rol": "product-owner",
-   "run": null,
-   "at": "2026-12-01T12:14:28.587Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
   }
  ],
  "forgotten": {}
