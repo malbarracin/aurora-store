@@ -225,3 +225,36 @@ test('CA-14.3 guest identifier is a version 4 UUID', () => {
   assert.equal(accepts(GuestIdSchema, ''), false);
   assert.equal(accepts(GuestIdSchema, 42), false);
 });
+
+test('text normalization trims names and addresses but never passwords', () => {
+  const { ResetPasswordSchema, ChangePasswordSchema } = accounts;
+  assert.equal(RegisterSchema.parse({ ...registration, password: '  pass  1 ' }).password, '  pass  1 ');
+  assert.equal(LoginSchema.parse({ email: '\tANA@Example.com\n', password: ' x ' }).email, 'ana@example.com');
+  assert.equal(LoginSchema.parse({ email: 'ana@example.com', password: ' x ' }).password, ' x ');
+  assert.equal(ResetPasswordSchema.parse({ token: 't', newPassword: ' 1234567' }).newPassword, ' 1234567');
+  assert.equal(ChangePasswordSchema.parse({ currentPassword: ' old ', newPassword: '12345678' }).currentPassword, ' old ');
+  assert.equal(accepts(RegisterSchema, { ...registration, email: '   ' }), false);
+  assert.equal(accepts(RegisterSchema, { ...registration, email: 'ana @example.com' }), false);
+  // The length limit applies to the trimmed value.
+  assert.equal(RegisterSchema.parse({ ...registration, lastName: ` ${'a'.repeat(60)} ` }).lastName.length, 60);
+  assert.equal(accepts(RegisterSchema, { ...registration, lastName: '\t\n ' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { firstName: '  ' }), false);
+  assert.equal(UpdateProfileSchema.parse({ lastName: ' Pérez ' }).lastName, 'Pérez');
+  for (const field of ['street', 'number', 'city', 'province', 'label', 'floor', 'apartment']) {
+    assert.equal(accepts(CreateAddressSchema, { ...address, [field]: '  ' }), false, `${field} blank on create`);
+    assert.equal(accepts(UpdateAddressSchema, { [field]: '  ' }), false, `${field} blank on update`);
+  }
+  assert.equal(UpdateAddressSchema.parse({ city: ' Rosario ' }).city, 'Rosario');
+  assert.equal(accepts(CreateAddressSchema, { ...address, postalCode: ' 2000 ' }), false);
+});
+
+test('birth date limits hold on an ordinary day and on the birthday itself', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-02T12:00:00Z') });
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2013-12-02' }), true);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2013-12-03' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '1926-12-03' }), true);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '1926-12-02' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2026-12-03' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2013-13-01' }), false);
+  assert.equal(accepts(UpdateProfileSchema, { birthDate: '2013-12-02T00:00:00Z' }), false);
+});
