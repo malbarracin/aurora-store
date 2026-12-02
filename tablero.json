@@ -9,7 +9,6 @@
       "dependsOn": [],
       "assignedTo": null,
       "deliverables": "design/sistema/; packages/ui/; acuerdo y documentación: docs/handoff/ui.md.",
-      "craft": null,
       "status": "doing",
       "createdAt": "2026-12-01T18:36:44.347Z",
       "createdBy": {
@@ -78,7 +77,6 @@
       "dependsOn": [],
       "assignedTo": null,
       "deliverables": "apps/api/; apps/web/; apps/admin/; packages/config/; packages/contracts/; acuerdo y documentación: docs/handoff/plataforma.md.",
-      "craft": null,
       "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -265,7 +263,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/accounts/; packages/contracts/src/accounts/; acuerdo y documentación: docs/handoff/accounts-api.md.",
-      "craft": null,
       "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -486,7 +483,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/catalog/; packages/contracts/src/catalog/; apps/api/prisma/; acuerdo y documentación: docs/handoff/catalog-api.md.",
-      "craft": null,
       "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -671,14 +667,18 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/promotions/; packages/contracts/src/promotions/; acuerdo y documentación: docs/handoff/promotions-api.md.",
-      "craft": null,
-      "status": "todo",
+      "status": "doing",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
         "account": "opensoma.app@gmail.com",
         "floor": "DESKTOP-JVEJTUF"
       },
-      "claim": null,
+      "claim": {
+        "account": "opensoma.app@gmail.com",
+        "floor": "Marcelo",
+        "run": "20261202-44ae",
+        "at": "2026-12-02T17:20:22.994Z"
+      },
       "doneAt": null,
       "doneBy": null,
       "note": null,
@@ -687,11 +687,19 @@
       "spent": null,
       "stalled": null,
       "waiting": null,
-      "times": null,
+      "times": {
+        "startedAt": "2026-12-02T17:20:22.994Z",
+        "releasedAt": null,
+        "workedMs": 0,
+        "stalledMs": 0,
+        "waitingMs": 0,
+        "stalls": 0,
+        "reopened": 0
+      },
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T18:36:44.348Z"
+      "updatedAt": "2026-12-02T17:20:22.994Z"
     },
     {
       "id": "P-6",
@@ -703,7 +711,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/cuentas/; apps/web/src/features/accounts/; acuerdo y documentación: docs/handoff/accounts-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -736,7 +743,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/catalogo/; apps/web/src/features/catalog/; acuerdo y documentación: docs/handoff/catalog-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -768,7 +774,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/ofertas/; apps/web/src/features/promotions/; acuerdo y documentación: docs/handoff/promotions-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -801,7 +806,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/cart/; packages/contracts/src/cart/; acuerdo y documentación: docs/handoff/cart-api.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -836,7 +840,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/carrito/; apps/web/src/features/cart/; acuerdo y documentación: docs/handoff/cart-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -870,7 +873,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/checkout/; apps/api/src/modules/payments/; packages/contracts/src/checkout/; acuerdo y documentación: docs/handoff/checkout-api.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -905,7 +907,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/checkout/; apps/web/src/features/checkout/; acuerdo y documentación: docs/handoff/checkout-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -936,7 +937,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/orders/; packages/contracts/src/orders/; acuerdo y documentación: docs/handoff/orders-api.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -969,7 +969,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/pedidos/; apps/web/src/features/orders/; acuerdo y documentación: docs/handoff/orders-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1003,7 +1002,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/engagement/; packages/contracts/src/engagement/; acuerdo y documentación: docs/handoff/engagement-api.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1038,7 +1036,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/notifications/; packages/emails/; packages/contracts/src/notifications/; acuerdo y documentación: docs/handoff/notifications-api.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1074,7 +1071,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/admin/; packages/contracts/src/admin/; acuerdo y documentación: docs/handoff/admin-api.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1109,7 +1105,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/fidelizacion/; apps/web/src/features/engagement/; acuerdo y documentación: docs/handoff/engagement-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1144,7 +1139,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/notificaciones/; apps/web/src/features/notifications/; acuerdo y documentación: docs/handoff/notifications-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1178,7 +1172,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/backoffice/; apps/admin/; acuerdo y documentación: docs/handoff/admin-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1214,7 +1207,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/channels/; packages/contracts/src/channels/; acuerdo y documentación: docs/handoff/channels-api.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1248,7 +1240,6 @@
       ],
       "assignedTo": null,
       "deliverables": "design/cuentas/canales/; apps/web/src/features/accounts/channels/; acuerdo y documentación: docs/handoff/channels-web.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1281,7 +1272,6 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/mcp-ops/; packages/contracts/src/ops/; acuerdo y documentación: docs/handoff/mcp-ops.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1323,7 +1313,6 @@
       ],
       "assignedTo": null,
       "deliverables": "docker-compose.yml; scripts/; apps/api/prisma/seed/; acuerdo y documentación: docs/handoff/runtime.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1354,7 +1343,6 @@
       ],
       "assignedTo": null,
       "deliverables": "README.md; docs/instalacion/; docs/operacion/; acuerdo y documentación: docs/instalacion/prueba-desde-cero.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1385,7 +1373,6 @@
       ],
       "assignedTo": null,
       "deliverables": "qa/e2e/; acuerdo y documentación: qa/e2e/reporte.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1416,7 +1403,6 @@
       ],
       "assignedTo": null,
       "deliverables": "seguridad/; acuerdo y documentación: seguridad/informe.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1447,7 +1433,6 @@
       ],
       "assignedTo": null,
       "deliverables": "qa/rendimiento/; qa/accesibilidad/; acuerdo y documentación: qa/rendimiento/informe.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1481,7 +1466,6 @@
       ],
       "assignedTo": null,
       "deliverables": "docs/revision/; CHANGELOG.md; etiqueta v0.1.0; acuerdo y documentación: docs/revision/informe.md.",
-      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1646,6 +1630,14 @@
       "id": "P-4",
       "title": "E3 API — Catálogo y búsqueda",
       "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+      "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-02T17:20:22.994Z",
+      "kind": "claimed",
+      "id": "P-5",
+      "title": "E4 API — Motor de precios y campañas",
+      "floor": "Marcelo",
       "account": "opensoma.app@gmail.com"
     }
   ],
