@@ -1,0 +1,20 @@
+# Contexto de build de las imágenes: se ignora todo y se suma solo lo que el build necesita.
+*
+!apps
+!packages
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!turbo.json
+
+# Lo generado se vuelve a construir dentro de la imagen.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+
+# Nunca un `.env` dentro de una imagen: la configuración llega por variables al correr el contenedor.
+**/.env
+**/.env.*
