@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { UnprocessableEntityException } from '@nestjs/common';
+import { Logger, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, ProductStatus } from '@prisma/client';
@@ -10,6 +10,22 @@ import { AdminCatalogService } from '../services/admin-catalog.service';
 import { CatalogService } from '../services/catalog.service';
 import { MinioStorageService } from '../services/minio-storage.service';
 import { PricingClient } from '../services/pricing.client';
+
+function jpegFile(overrides: Partial<Express.Multer.File> = {}): Express.Multer.File {
+  return {
+    fieldname: 'file',
+    originalname: 'cover.jpg',
+    encoding: '7bit',
+    mimetype: 'image/jpeg',
+    size: 128,
+    buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+    destination: '',
+    filename: '',
+    path: '',
+    stream: undefined as never,
+    ...overrides,
+  };
+}
 
 describe('Admin catalog (integration)', () => {
   let container: StartedTestContainer;
@@ -124,6 +140,7 @@ describe('Admin catalog (integration)', () => {
     await prisma.variant.create({
       data: { product_id: created.id, sku: 'REM-01', stock_on_hand: 3, stock_reserved: 0 },
     });
+    const logSpy = vi.spyOn(Logger.prototype, 'log');
 
     const published = await admin.publishProduct(created.id);
 
@@ -141,6 +158,14 @@ describe('Admin catalog (integration)', () => {
         }),
       ]),
     );
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        msg: 'Product published',
+        product_id: created.id,
+        status: 'published',
+      }),
+    );
+    logSpy.mockRestore();
   });
 
   it('CA-5.3 archives a published product so it no longer appears in public /products', async () => {
@@ -155,6 +180,7 @@ describe('Admin catalog (integration)', () => {
     });
     await admin.publishProduct(created.id);
     queueAdds.length = 0;
+    const logSpy = vi.spyOn(Logger.prototype, 'log');
 
     const archived = await admin.archiveProduct(created.id);
     expect(archived.status).toBe('archived');
@@ -174,6 +200,14 @@ describe('Admin catalog (integration)', () => {
         }),
       ]),
     );
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        msg: 'Product archived',
+        product_id: created.id,
+        status: 'archived',
+      }),
+    );
+    logSpy.mockRestore();
   });
 
   it('CA-5.6 uploads a JPEG photo and returns a MinIO URL', async () => {
@@ -184,18 +218,7 @@ describe('Admin catalog (integration)', () => {
       category_id: category.id,
     });
 
-    const photo = await admin.uploadPhoto(product.id, {
-      fieldname: 'file',
-      originalname: 'cover.jpg',
-      encoding: '7bit',
-      mimetype: 'image/jpeg',
-      size: 128,
-      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-      destination: '',
-      filename: '',
-      path: '',
-      stream: undefined as never,
-    });
+    const photo = await admin.uploadPhoto(product.id, jpegFile());
 
     expect(putObjectMock).toHaveBeenCalledWith(
       expect.stringMatching(new RegExp(`^products/${product.id}/[0-9a-f-]{36}\\.jpg$`)),
@@ -216,19 +239,44 @@ describe('Admin catalog (integration)', () => {
     });
 
     await expect(
-      admin.uploadPhoto(product.id, {
-        fieldname: 'file',
-        originalname: 'notes.txt',
-        encoding: '7bit',
-        mimetype: 'text/plain',
-        size: 4,
-        buffer: Buffer.from('hola'),
-        destination: '',
-        filename: '',
-        path: '',
-        stream: undefined as never,
-      }),
+      admin.uploadPhoto(
+        product.id,
+        jpegFile({
+          originalname: 'notes.txt',
+          mimetype: 'text/plain',
+          size: 4,
+          buffer: Buffer.from('hola'),
+        }),
+      ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
+    expect(putObjectMock).not.toHaveBeenCalled();
+  });
+
+  it('CA-5.6 rejects a photo larger than 5 MB with 422 field error', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'accesorios-3' } });
+    const product = await admin.createProduct({
+      name: 'Mochila',
+      price_list: 180_000,
+      category_id: category.id,
+    });
+    const oversized = 5 * 1024 * 1024 + 1;
+
+    await expect(
+      admin.uploadPhoto(
+        product.id,
+        jpegFile({
+          originalname: 'huge.jpg',
+          size: oversized,
+          buffer: Buffer.alloc(16),
+        }),
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        details: expect.objectContaining({
+          file: expect.arrayContaining([expect.stringMatching(/5 MB/i)]),
+        }),
+      }),
+    });
     expect(putObjectMock).not.toHaveBeenCalled();
   });
 
@@ -239,30 +287,8 @@ describe('Admin catalog (integration)', () => {
       price_list: 900_000,
       category_id: category.id,
     });
-    const first = await admin.uploadPhoto(product.id, {
-      fieldname: 'file',
-      originalname: 'a.jpg',
-      encoding: '7bit',
-      mimetype: 'image/jpeg',
-      size: 10,
-      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-      destination: '',
-      filename: '',
-      path: '',
-      stream: undefined as never,
-    });
-    const second = await admin.uploadPhoto(product.id, {
-      fieldname: 'file',
-      originalname: 'b.jpg',
-      encoding: '7bit',
-      mimetype: 'image/jpeg',
-      size: 10,
-      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-      destination: '',
-      filename: '',
-      path: '',
-      stream: undefined as never,
-    });
+    const first = await admin.uploadPhoto(product.id, jpegFile({ originalname: 'a.jpg', size: 10 }));
+    const second = await admin.uploadPhoto(product.id, jpegFile({ originalname: 'b.jpg', size: 10 }));
 
     const reordered = await admin.reorderPhotos(product.id, {
       order: [
@@ -290,18 +316,7 @@ describe('Admin catalog (integration)', () => {
       price_list: 450_000,
       category_id: category.id,
     });
-    const photo = await admin.uploadPhoto(product.id, {
-      fieldname: 'file',
-      originalname: 'c.jpg',
-      encoding: '7bit',
-      mimetype: 'image/jpeg',
-      size: 10,
-      buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-      destination: '',
-      filename: '',
-      path: '',
-      stream: undefined as never,
-    });
+    const photo = await admin.uploadPhoto(product.id, jpegFile({ originalname: 'c.jpg', size: 10 }));
 
     await admin.deletePhoto(product.id, photo.id);
 
@@ -317,9 +332,9 @@ describe('Admin catalog (integration)', () => {
 
   it('CA-7.2 rejects a duplicate category slug with 422', async () => {
     await admin.createCategory({ name: 'Mujer', slug: 'mujer' });
-    await expect(admin.createCategory({ name: 'Otra', slug: 'mujer' })).rejects.toBeInstanceOf(
-      UnprocessableEntityException,
-    );
+    await expect(admin.createCategory({ name: 'Otra', slug: 'mujer' })).rejects.toMatchObject({
+      response: expect.objectContaining({ message: 'slug duplicado' }),
+    });
   });
 
   it('CA-7.3 creates a collection', async () => {
