@@ -8,7 +8,7 @@ describe('límite de recuperación', () => {
   beforeAll(async () => { h = await startHarness(); }, 120_000);
   afterAll(async () => { await h?.close(); }, 120_000);
 
-  it('CA-6.1: acepta cinco pedidos por IP en 60 segundos y rechaza el sexto', async () => {
+  it('forgot-password: cinco pedidos por IP en 60 s pasan y el sexto responde 429 RATE_LIMIT_EXCEEDED', async () => {
     const email = uniqueEmail('forgot-rate');
     const statuses: number[] = [];
     for (let i = 0; i < 6; i++) {
@@ -19,3 +19,4 @@ describe('límite de recuperación', () => {
     expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
   });
 });
+
