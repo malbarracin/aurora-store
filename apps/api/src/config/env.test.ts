@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parse } from 'dotenv';
 import { describe, expect, it } from 'vitest';
 import { validateEnvironment } from './env';
 
@@ -29,5 +32,46 @@ describe('configuration', () => {
     for (const [key, value] of Object.entries({ JWT_SECRET: 'short', JWT_REFRESH_TTL_DAYS: '0', OTP_RESET_TTL_HOURS: '1.5', GOOGLE_CLIENT_ID: '', GOOGLE_CALLBACK_URL: 'ftp://localhost', FRONTEND_URL: 'invalid' })) {
       expect(() => validateEnvironment({ ...valid, [key]: value })).toThrow(key);
     }
+  });
+  it('accepts the values of .env.example and documents every account setting there', () => {
+    const example = parse(readFileSync(resolve(__dirname, '../../../../.env.example')));
+    for (const key of Object.keys(valid).slice(3)) expect(example, key).toHaveProperty(key);
+    expect(validateEnvironment(example)).toMatchObject({ JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, LOGIN_FAIL_WINDOW_SECONDS: 900, LOGIN_FAIL_MAX: 5, COOKIE_DOMAIN: '' });
+  });
+
+  it('parses every numeric account setting as a number', () => {
+    expect(validateEnvironment(valid)).toMatchObject({
+      JWT_ACCESS_TTL_SECONDS: 900, JWT_REFRESH_TTL_DAYS: 30, OTP_VERIFY_TTL_HOURS: 24, OTP_RESET_TTL_HOURS: 1,
+      LOGIN_FAIL_WINDOW_SECONDS: 900, LOGIN_FAIL_MAX: 5, THROTTLE_REGISTER_LIMIT: 10,
+    });
+  });
+
+  it('rejects empty, zero, negative, decimal and non numeric values in every numeric account setting', () => {
+    const numeric = ['JWT_ACCESS_TTL_SECONDS', 'JWT_REFRESH_TTL_DAYS', 'OTP_VERIFY_TTL_HOURS', 'OTP_RESET_TTL_HOURS', 'LOGIN_FAIL_WINDOW_SECONDS', 'LOGIN_FAIL_MAX', 'THROTTLE_REGISTER_LIMIT'];
+    for (const key of numeric) {
+      for (const value of ['', '0', '-1', '1.5', 'abc']) {
+        expect(() => validateEnvironment({ ...valid, [key]: value }), `${key}=${value}`).toThrow(key);
+      }
+    }
+  });
+
+  it('accepts a JWT_SECRET of exactly 32 characters and rejects one of 31', () => {
+    expect(validateEnvironment({ ...valid, JWT_SECRET: 'a'.repeat(32) }).JWT_SECRET).toHaveLength(32);
+    expect(() => validateEnvironment({ ...valid, JWT_SECRET: 'a'.repeat(31) })).toThrow('JWT_SECRET');
+  });
+
+  it('rejects empty Google credentials and URLs that are not HTTP', () => {
+    for (const [key, value] of Object.entries({ GOOGLE_CLIENT_SECRET: '', GOOGLE_CALLBACK_URL: 'no-es-una-url', FRONTEND_URL: 'ftp://localhost' })) {
+      expect(() => validateEnvironment({ ...valid, [key]: value })).toThrow(key);
+    }
+    expect(validateEnvironment({ ...valid, FRONTEND_URL: 'https://tienda.example.com', COOKIE_DOMAIN: '.example.com' })).toMatchObject({ COOKIE_DOMAIN: '.example.com' });
+  });
+
+  it('reports every missing account setting in a single message', () => {
+    const base = Object.fromEntries(Object.entries(valid).slice(0, 3));
+    let message = '';
+    try { validateEnvironment(base); } catch (error) { message = (error as Error).message; }
+    expect(message).toMatch(/^Invalid environment: /);
+    for (const key of Object.keys(valid).slice(3)) expect(message).toContain(key);
   });
 });
