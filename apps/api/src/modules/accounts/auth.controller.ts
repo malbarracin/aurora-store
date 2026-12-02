@@ -29,6 +29,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Email verificado', schema: messageSchema('Email verificado') })
   @ApiResponse({ status: 400, description: 'TOKEN_INVALID o TOKEN_EXPIRED', content: errorContent({ TOKEN_INVALID: 'El token no es válido', TOKEN_EXPIRED: 'El token venció o ya fue usado' }) })
   @ApiResponse({ status: 422, description: 'VALIDATION_ERROR', schema: errorSchema('VALIDATION_ERROR') })
+  @ApiResponse({ status: 429, description: 'Límite de solicitudes', schema: errorSchema('TOO_MANY_REQUESTS') })
   verify(@Body() body: unknown, @Req() request: Request) { return this.accounts.verify(body, correlationId(request)); }
 
   @Post('verify-email/resend')

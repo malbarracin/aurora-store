@@ -6,6 +6,7 @@ packages:
 # son telemetría o binarios nativos opcionales que el proyecto no necesita.
 allowBuilds:
   '@prisma/engines': true
+  argon2: true
   esbuild: true
   prisma: true
   '@scarf/scarf': false

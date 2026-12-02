@@ -2,6 +2,20 @@
 
 Este documento fija los contratos que el módulo de cuentas deja para el resto de la API y para el frontend. Cualquier módulo que necesite autenticar rutas o leer el cliente actual trabaja contra lo que aquí se describe.
 
+## Estado de la implementación de registro y verificación
+
+Están implementados `POST /auth/register`, `POST /auth/verify-email` y `POST /auth/verify-email/resend`. Las demás rutas y las exportaciones de sesión descritas más abajo corresponden al contrato previsto y se completan por separado. La documentación OpenAPI se genera en `/docs` al iniciar la API.
+
+El registro normaliza el email, guarda la contraseña con argon2id y rechaza contraseñas comunes mediante zxcvbn. El token de verificación es un UUID v4: PostgreSQL conserva únicamente su SHA-256 y el trabajo BullMQ contiene el token en claro para el servicio de notificaciones. El consumo del token y la verificación de la cuenta se confirman juntos en una transacción. Su vigencia se configura con `OTP_VERIFY_TTL_HOURS` (24 horas en el ejemplo). Reenvío permite cinco solicitudes por IP en 60 segundos; registro usa `THROTTLE_REGISTER_LIMIT` y `THROTTLE_TTL`.
+
+Los trabajos `account.registered` y `account.email_verification_requested` se publican en `accounts`, con `correlationId`; el segundo incluye `accountId`, `email` y `token`. Redis contiene temporalmente ese token, por lo que sus permisos y retención deben limitarse. La escritura en PostgreSQL y la publicación en Redis no forman una transacción distribuida: si Redis falla tras crear la cuenta, el registro responde con error y se puede solicitar un nuevo enlace con el reenvío. El evento de registro puede requerir reconciliación operativa en ese caso.
+
+Los logs de registro, verificación y reenvío incluyen `accountId` y `correlationId`, sin el token ni el email. Si falla la publicación en Redis, se registra el identificador, la correlación, los eventos afectados y el tipo de error, y se devuelve un error al cliente. El mensaje original de la excepción se omite porque podría contener datos sensibles. La plataforma aún no expone `/metrics`; queda pendiente instrumentar `accounts_registered_total` cuando se incorpore ese endpoint.
+
+Las pruebas de registro y verificación usan contenedores PostgreSQL y Redis reales: `pnpm --filter @aurora/api exec vitest run src/modules/accounts/auth/__tests__ --pool=threads`. La utilidad `isWeakPassword` queda disponible en `auth/password.ts` para recuperación y cambio de contraseña. Se agregaron los esquemas compartidos `VerifyEmailSchema`, `ResendVerificationSchema` y `AccountMessageSchema`, y la dependencia de contratos al paquete de API.
+
+Para pedir otro enlace: `curl -X POST http://localhost:4000/auth/verify-email/resend -H "Content-Type: application/json" -d '{"email":"ana@ejemplo.com"}'`. Mientras no exista el consumidor de notificaciones, el token se consulta en el trabajo BullMQ y Mailpit no envía el correo.
+
 ## Rutas disponibles
 
 Implementadas actualmente: registro, verificación y reenvío. Las demás rutas y exportaciones descritas en este documento corresponden al contrato previsto y se completarán en las siguientes entregas.
@@ -146,7 +160,8 @@ import {
 | `TERMS_REQUIRED` | 422 | Registro sin `acceptTerms: true` |
 | `VALIDATION_ERROR` | 422 | Campo con formato inválido; `details` incluye la lista de campos |
 | `UNAUTHORIZED` | 401 | Ruta protegida sin sesión válida |
-| `RATE_LIMIT_EXCEEDED` | 429 | Demasiadas peticiones desde la misma IP |
+| `TOO_MANY_REQUESTS` | 429 | Demasiadas peticiones desde la misma IP en las rutas implementadas |
+| `RATE_LIMIT_EXCEEDED` | 429 | Código previsto en los contratos compartidos para otras rutas de cuentas |
 
 Todos los errores usan el formato estándar de la plataforma:
 ```json
@@ -179,8 +194,8 @@ curl -X POST http://localhost:4000/auth/register \
   -H "Content-Type: application/json" \
   -d '{"firstName":"Ana","lastName":"López","email":"ana@ejemplo.com","password":"Aurora2024!","acceptTerms":true}'
 
-# 2. Leer el token del email en Mailpit
-# GET http://localhost:8025/api/v1/messages → buscar el link con el token
+# 2. Obtener el token del trabajo account.email_verification_requested en BullMQ.
+# Mailpit recibirá el mensaje cuando exista el consumidor de notificaciones.
 
 # 3. Verificar email (reemplazar TOKEN)
 curl -X POST http://localhost:4000/auth/verify-email \

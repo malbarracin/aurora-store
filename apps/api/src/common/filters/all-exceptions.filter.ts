@@ -14,10 +14,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const domain = typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string' ? body : undefined;
     response.setHeader('x-correlation-id', id);
     response.status(status).json({
-      code: domain?.code ?? HttpStatus[status] ?? 'INTERNAL_SERVER_ERROR',
+      code: status >= 500 ? 'INTERNAL_SERVER_ERROR' : domain?.code ?? HttpStatus[status] ?? 'INTERNAL_SERVER_ERROR',
       message: status >= 500 ? 'Internal server error' : domain && 'message' in domain ? domain.message : exception instanceof HttpException ? exception.message : 'Request failed',
+      ...(status < 500 && domain && 'details' in domain ? { details: domain.details } : {}),
       correlationId: id,
-      ...(domain && 'details' in domain ? { details: domain.details } : {}),
     });
   }
 }
