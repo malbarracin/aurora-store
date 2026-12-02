@@ -1,6 +1,596 @@
 {
  "items": [
   {
+   "id": "tcioa2o1",
+   "texto": "No dejar pnpm --filter @aurora/api dev corriendo antes de verify: al arrancar puede reescribir apps/api/openapi.json y vaciar parameters de /search. Cerrar el proceso antes.",
+   "tipo": "trampa",
+   "rol": "documentador",
+   "run": null,
+   "at": "2026-12-02T16:22:45.056Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "wjwhq905",
+   "texto": "Docs E3: pnpm seed:catalog; curl search zapatila negra; Meili stats con Authorization Bearer masterKey en :7700/indexes/products/stats; cola BullMQ bull:catalog:* vía docker compose exec redis redis-cli; operación en docs/operacion/catalogo.md; handoff docs/handoff/catalog-api.md.",
+   "tipo": "comando",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T16:22:40.122Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "5j63f0or",
+   "texto": "SonarQube en :9100; scanner Docker con --add-host=host.docker.internal:host-gateway y TMPDIR del repo en .tmp (evitar /tmp lleno, error -122). Cobertura: pnpm --filter @aurora/api exec vitest run --pool=threads --coverage src/modules/catalog → apps/api/coverage/lcov.info; luego sonarsource/sonar-scanner-cli:11 -Dsonar.qualitygate.wait=true.",
+   "tipo": "comando",
+   "rol": "calidad-sonar",
+   "run": null,
+   "at": "2026-12-02T16:20:34.360Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "iukx6un8",
+   "texto": "Semilla catálogo: pnpm audit --prod reporta 3 moderate en stream-json vía dependencia minio (GHSA-528h-pc64-c93x, GHSA-hqr4-qq8f-hg3x, GHSA-mjw6-4jj6-33hc). gitleaks en el árbol de trabajo: sin leaks.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T15:59:24.226Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "1upxhvj1",
+   "texto": "Tras semilla catálogo: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/seed → 8 verdes (Testcontainers PG+Meili); pnpm seed:catalog con Compose; GET /search?q=zapatila%20negra con API en :4000. No dejar pnpm --filter @aurora/api dev corriendo antes de verify: al arrancar reescribe apps/api/openapi.json y puede vaciar parameters de /search.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T15:56:50.866Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "8vksk8az",
+   "texto": "Semilla catálogo: pnpm seed:catalog (o db:seed) requiere Postgres+Redis+Meilisearch+MinIO; indexa síncrono en Meilisearch además de encolar catalog.index para no depender del worker al terminar. Fotos: PNG sintético local en placeholder-image.ts (no picsum). Pruebas: vitest src/modules/catalog/seed (Testcontainers PG+Meili, MinIO mock).",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T15:45:53.031Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "jzwc5zzd",
+   "texto": "Workers catalog: pnpm audit --prod sigue en 0 high y 3 moderate (stream-json vía minio); gitleaks --no-git limpio; semgrep owasp-top-ten sobre apps/api/src/modules/catalog/workers → 0 findings. Redis en Compose solo en 127.0.0.1:6379.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T15:38:40.384Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "sy7asaxd",
+   "texto": "Cola catalog: un solo @Processor IndexingProcessor despacha por job.name a EventsProcessor y ExpirationProcessor; expire usa upsertJobScheduler cada 60_000 (no Queue.add repeat); defaultJobOptions attempts:3 backoff exponential 1000.",
+   "tipo": "decision",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T15:36:41.524Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "vknejnrh",
+   "texto": "Workers del catálogo: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/workers (unit + Testcontainers Meilisearch/Postgres); suite completa pnpm run verify → 14 tareas / 161 pruebas API.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T15:34:20.437Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "m9mr5wyo",
+   "texto": "Cola catalog: un solo @Processor(IndexingProcessor) despacha por job.name a EventsProcessor y ExpirationProcessor (BullMQ no filtra por nombre; varios @Processor en la misma cola compiten y se pierden jobs). Expiration usa queue.upsertJobScheduler('catalog-expire-reservations', { every: 60_000 }) — no Queue.add con repeat.",
+   "tipo": "decision",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T15:32:06.956Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "xh0prbi6",
+   "texto": "Tras revisar admin variantes/stock: gitleaks limpio; pnpm audit --prod deja 3 moderate en stream-json (dependencia de minio). DELETE de variante borra StockAdjustment (auditoría) a propósito por FK RESTRICT.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T15:27:33.878Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "y58qf09i",
+   "texto": "Tras fix deleteVariant + borde confirmed/released: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/__tests__/admin-catalog.spec.ts src/modules/catalog/dto/stock-adjustment.dto.test.ts src/modules/catalog/controllers/admin-variants.controller.test.ts src/modules/catalog/controllers/admin-catalog.controller.test.ts → 42; pnpm run verify → 14 tareas, 144 pruebas API.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T15:25:06.093Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "9zj6w3aj",
+   "texto": "Tras fix deleteVariant + P2002 + trim reason: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/__tests__/admin-catalog.spec.ts src/modules/catalog/dto/stock-adjustment.dto.test.ts src/modules/catalog/controllers/admin-variants.controller.test.ts src/modules/catalog/controllers/admin-catalog.controller.test.ts → 41; pnpm run verify → 14 tareas, 143 pruebas API.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T15:22:54.045Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "kerxkcp6",
+   "texto": "deleteVariant (AdminCatalogService): si hay StockReservation pending → 422; si no, en transacción borrar StockAdjustment + reservas no pending y luego la Variant (FK RESTRICT). Después encolar catalog.index + product.updated.",
+   "tipo": "decision",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T15:22:51.234Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "2kxtszdu",
+   "texto": "Tras admin variantes/stock-adjustments: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/__tests__/admin-catalog.spec.ts src/modules/catalog/dto/stock-adjustment.dto.test.ts src/modules/catalog/controllers/admin-variants.controller.test.ts src/modules/catalog/controllers/admin-catalog.controller.test.ts → 37 pruebas (Testcontainers Postgres); pnpm run verify → 14 tareas, 139 pruebas API.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T15:18:32.174Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ptudm8hi",
+   "texto": "Tras admin variantes/stock-adjustments: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/__tests__/admin-catalog.spec.ts src/modules/catalog/dto/stock-adjustment.dto.test.ts src/modules/catalog/controllers/admin-variants.controller.test.ts → CA-6.x/CA-8.x; regenerar OpenAPI con pnpm --filter @aurora/api build && node scripts/generate-openapi.cjs (Postgres+Redis); pnpm run verify → 14 tareas, 137 pruebas.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T15:16:39.833Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ibswdo14",
+   "texto": "Tras merge de admin catálogo: pnpm audit --prod → 0 high; residual 3 moderate stream-json vía minio@8.0.6 (no overridear: ≥3.6 rompe Parser.js en Linux).",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T15:12:28.074Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "iha2aogh",
+   "texto": "Tras merge de admin catálogo con público/búsqueda/stock: verificar OpenAPI de las 13 rutas /admin/* (regresión) y ProductDetail.status en contracts + ficha; catálogo completo ~122 pruebas API.",
+   "tipo": "comando",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T15:11:08.439Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "09gnpb5k",
+   "texto": "Tras merge de admin catálogo con público/búsqueda/stock: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 21 archivos / 112 verdes; suite API completa 25/122; pnpm audit --prod → 0 high (3 moderate stream-json vía minio).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T15:09:12.972Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "nsd0bvbf",
+   "texto": "Tras integrar admin catálogo con ficha/búsqueda/stock interno: CatalogModule debe registrar SearchController, SearchService y StockService junto a Admin*; ProductDetail exige status en la ficha.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T15:06:51.085Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "0he20yfm",
+   "texto": "No forzar override de stream-json >=3.6 con minio@8.0.6: en Linux rompe el import Parser.js (el paquete expone parser.js). Quedan 3 moderate vía minio hasta que lo corrija.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T15:04:05.476Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "dilzkncc",
+   "texto": "Tras mitigaciones admin catálogo (overrides + magic/EXIF/alt): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 67 verdes; pnpm audit --prod → 0 high (quedan 3 moderate stream-json vía minio).",
+   "tipo": "comando",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T15:03:01.314Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ii0njy8c",
+   "texto": "Tras mitigar auditoría minio (overrides + magic/EXIF/alt): pnpm audit --prod → 0 high (quedan 3 moderate stream-json); pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 67 verdes; pnpm run verify → 14 tareas / 77 pruebas API.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T15:01:33.760Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "rsgle5fc",
+   "texto": "Revisión seguridad stock interno: pnpm audit --prod limpio; gitleaks --no-git sin leaks; semgrep en apps/api/src/modules/catalog limpio. Hallazgos solo bajos (quantity/@Max y order_id/@MaxLength en ReserveStockDto), no bloquean.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T15:01:05.189Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "tvfgi9e6",
+   "texto": "Tras mitigar auditoría minio (overrides + magic bytes/EXIF/alt en upload): pnpm audit --prod sin high; pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 64 verdes; pnpm run verify → 14 tareas / 74 pruebas API.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:59:43.715Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "umvqc6kx",
+   "texto": "pnpm 12: los overrides van en pnpm-workspace.yaml (package.json → pnpm.overrides se ignora). Override stream-json>=3.6 rompe minio@8.0.6 en Linux (import Parser.js vs parser.js); solo forzar decode-uri-component@0.5.1 y fast-xml-parser@5.12.1.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:59:43.243Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "k5hzv89r",
+   "texto": "Tras fix carrera stock + ParseUUIDPipe: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/services/stock.service.integration.spec.ts src/modules/catalog/controllers/internal-stock.controller.test.ts → 21 pruebas (Testcontainers Postgres; CA-9.1 y carreras confirm∥release / release∥expire); pnpm run verify → 14 tareas, 86 pruebas.",
+   "tipo": "comando",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T14:58:40.127Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "m0x53ta7",
+   "texto": "En StockService, confirm/release/expireOne bloquean primero StockReservation con SELECT FOR UPDATE y después Variant (orden fijo); evita stock_reserved negativo bajo carrera.",
+   "tipo": "decision",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:56:43.912Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ffdrof5o",
+   "texto": "Admin catálogo (TASK-7): pnpm audit --prod marca alta GHSA-qr28-fpjm-wq7f en decode-uri-component@0.2.2 vía minio@8.0.6→query-string; mitigar con pnpm.overrides decode-uri-component@>=0.5.1. Gitleaks --no-git limpio. Semgrep auto en modules/catalog sin hallazgos.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T14:54:15.531Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "4n03xo75",
+   "texto": "Tras stock interno (/internal/stock): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/services/stock.service.integration.spec.ts src/modules/catalog/controllers/internal-stock.controller.test.ts → 16 pruebas (Testcontainers Postgres; CA-9.1 concurrente); pnpm run verify → 14 tareas, 81 pruebas.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:53:14.360Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "qnh51iea",
+   "texto": "Admin catálogo (/admin): cookie auth OpenAPI ya alineada (scheme access_token); FileInterceptor 5MB; logs publish/archive con product_id+status; validationExceptionFactory en apps/api/src/common/.",
+   "tipo": "dato",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T14:52:15.028Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "lovrpkgx",
+   "texto": "Stock interno: StockService.expirePendingReservations() ya existe para el worker catalog.expire-reservations; pruebas con Testcontainers Postgres en stock.service.integration.spec.ts (CA-9.1 concurrente). Comando: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog/services/stock.service.integration.spec.ts",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:51:32.989Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "5yitirog",
+   "texto": "Tras correcciones de admin catálogo (OpenAPI access_token, FileInterceptor 5MB, logs publish/archive): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 11 archivos / 58 pruebas; pnpm run verify → 14 tareas, 68 pruebas API.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:50:59.752Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "9lgt6khm",
+   "texto": "OpenAPI cookie auth: DocumentBuilder.addCookieAuth(cookieName) registra el scheme como «cookie» por defecto; para alinear con @ApiCookieAuth('access_token') hay que pasar el 3er arg: addCookieAuth('access_token', { type: 'apiKey' }, 'access_token') y regenerar openapi.json.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:47:38.229Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "bxhqufhg",
+   "texto": "Tras integrar ficha/búsqueda con listados: SearchService usa PricingClient.getFinalPrices (batch E4, timeout 500 ms); el hallazgo media de N llamadas paralelas a E4 por hit en /search quedó cerrado. Pendientes bajas: MaxLength en SearchQueryDto/AutocompleteQueryDto y filtrar colecciones active en getProductBySlug.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T14:45:42.010Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "tzg2fd2a",
+   "texto": "DocumentBuilder.addCookieAuth(cookieName, options, securityName): el 3er arg es el nombre del securityScheme (default «cookie»). Debe coincidir con @ApiCookieAuth('…'); para E3 admin usá addCookieAuth('access_token', {}, 'access_token').",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T14:45:30.050Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "5eujnh0v",
+   "texto": "Tras integrar ficha+búsqueda con listados: PricingClient.getFinalPrices hace batch E4 (timeout 500 ms ADR-004) y SearchService lo usa una vez por página; ya no hay N+1 a E4 en /search.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T14:44:20.627Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "p9lphp3r",
+   "texto": "Tras integrar ficha+búsqueda con listados: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 13 archivos / 56 pruebas; pnpm run verify → 14 tareas, 17 archivos API, 65 pruebas. PricingClient batch getFinalPrices cubierto en search.service.test.ts.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:43:02.101Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "oey66vxs",
+   "texto": "Tras admin catálogo (productos/fotos/categorías/colecciones): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → incluye admin-catalog.spec + guards JWT/Roles + CreateProductDto; pnpm run verify → 14 tareas, 65 pruebas API (Testcontainers Postgres; MinIO y BullMQ mockeados en admin).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:42:43.281Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "jljccld9",
+   "texto": "Tras integrar ficha+búsqueda con listados públicos del catálogo: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 12 archivos / 53 pruebas; pnpm run verify → 14 tareas, 16 archivos API, 62 pruebas.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:40:40.197Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "rvsxhrye",
+   "texto": "PrismaModule global del API queda en apps/api/src/prisma/ (no en database/); PricingClient expone getFinalPrices (batch E4) y getPriceFinal, timeout 500 ms ADR-004.",
+   "tipo": "dato",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:40:39.595Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "gaq5bp6j",
+   "texto": "Pruebas admin catálogo: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog (admin-catalog.spec + guards + DTOs; Testcontainers Postgres; MinIO y BullMQ mockeados). verify completo: 14 tareas, 61 pruebas API.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:40:08.511Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "k0lp0arq",
+   "texto": "Admin catálogo: JWT_ACCESS_SECRET obligatorio en env; cookie access_token + JwtAuthGuard/RolesGuard(admin) en apps/api/src/modules/catalog/guards/; fotos con minio@8.0.6 y MinioStorageService; ValidationPipe usa validationExceptionFactory → 422 con details por campo.",
+   "tipo": "dato",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:40:07.847Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ten907oq",
+   "texto": "Revisión seguridad ficha/búsqueda catálogo: sin críticas/altas; medias: N llamadas E4 por hit de búsqueda y falta MaxLength en query strings de /search. Informe detallado en nota de TASK-6 (docs/seguridad/catalog.md pendiente de materializar).",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T14:37:25.309Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "43qv5ltf",
+   "texto": "Re-revisión ficha/búsqueda catálogo: PricingClient AbortSignal.timeout(500) alineado a ADR-004; GET /search sin filtro collection hasta índice filtrable; labels de facetas category se resuelven con lookup Meilisearch si faltan en la página.",
+   "tipo": "dato",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T14:35:42.338Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "sa05xv3j",
+   "texto": "Tras correcciones de ficha/búsqueda (timeout E4 500 ms + facetas): pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 11 archivos / 40 pruebas; pnpm run verify → 14 tareas, 15 archivos API, 48 pruebas.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:34:59.742Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ukw0e47o",
+   "texto": "PricingClient (E4) usa AbortSignal.timeout(500) según ADR-004; el filtro collection de GET /search no se expone hasta que el índice Meilisearch tenga collection_slugs filtrable.",
+   "tipo": "dato",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:33:19.568Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "evooqv0h",
+   "texto": "PricingClient (E4 price_final) debe usar timeout de 500 ms según ADR-004; no 2 s.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T14:31:04.726Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "iiwbck0c",
+   "texto": "Endpoints públicos del catálogo (listados/home/pricing): pruebas enfocadas pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 32 pruebas; pnpm run verify → 41 pruebas API. Requieren Docker (Testcontainers Postgres).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:29:54.900Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "xusvg3xs",
+   "texto": "Tras ficha/búsqueda del catálogo: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog → 11 archivos / 38 pruebas (Testcontainers Meilisearch v1.14 + Postgres); pnpm run verify → 14 tareas, 15 archivos API, 46 pruebas.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:29:05.875Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ciiwnfnh",
+   "texto": "Endpoints públicos del catálogo: CatalogController + CatalogService + PricingClient + ProductQueryDto; PrismaModule global en apps/api/src/prisma/; E4_API_URL vacío o fallo → price_final null; best_sellers cuentan StockReservation confirmed; pruebas: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog",
+   "tipo": "dato",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:26:45.620Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "0z6xtdk2",
+   "texto": "E3 ficha/búsqueda: PrismaModule global en apps/api/src/database/; PricingClient usa E4_API_URL (vacío → price_final null); fotos con catalogObjectUrl(MINIO_*); pruebas enfocadas pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/catalog (Testcontainers Meilisearch v1.14 + Postgres).",
+   "tipo": "dato",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:26:45.606Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "w82mh6b0",
+   "texto": "Revisión de seguridad del andamiaje CatalogModule (cola catalog, InternalTokenGuard timing-safe, Meilisearch products, /health/ready): pnpm audit --prod limpio y gitleaks sin leaks; sin críticas/altas. Media pendiente: INTERNAL_API_SECRET y MEILISEARCH_API_KEY con z.string().min(1) en env.ts — conviene min ~32 en producción.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T14:22:20.169Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "sp09zn80",
+   "texto": "Andamiaje catálogo: con docker compose (postgres/redis/meilisearch) arriba, pnpm --filter @aurora/api exec tsx src/main.ts y curl -s http://127.0.0.1:4000/health/ready debe devolver 200 con checks db/redis/meilisearch ok; pnpm run verify corre 25 pruebas en @aurora/api.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:18:13.284Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "za6czwir",
+   "texto": "Tras el módulo base de catálogo: pnpm run verify (16 pruebas en @aurora/api) y con compose arriba curl -s http://127.0.0.1:4000/health/ready debe devolver checks db/redis/meilisearch ok.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:14:43.446Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "ou8lddum",
+   "texto": "CatalogModule (apps/api/src/modules/catalog/) registra la cola BullMQ catalog, configura el índice Meilisearch products al arrancar (sinónimos remera↔camiseta) y expone GET /health/ready; requiere MEILISEARCH_HOST, MEILISEARCH_API_KEY e INTERNAL_API_SECRET en env.ts; dependencia meilisearch@0.63.0.",
+   "tipo": "dato",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:14:42.830Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "9gqcxpif",
+   "texto": "Revisión de seguridad de la migración e3_catalog + contratos catalog: pnpm audit --prod limpio y gitleaks sin leaks; no hay rutas en ese entregable. La app (ajustes/reservas) debe validar stock/precios porque el DDL no trae CHECK constraints.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T14:10:55.119Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "cbgbg8kt",
+   "texto": "Para probar la migración e3_catalog en limpio: docker exec aurora-store-postgres-1 psql -U aurora -d postgres -c \"CREATE DATABASE aurora_task3_test\"; luego DATABASE_URL=postgresql://aurora:aurora@127.0.0.1:5432/aurora_task3_test pnpm --filter @aurora/api exec prisma migrate deploy (desde la raíz) y migrate diff --from-config-datasource --to-schema prisma/schema.prisma desde apps/api.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T14:08:44.763Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
+   "id": "z8mpkwnf",
+   "texto": "Migración E3 catálogo: generar SQL con `pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` desde apps/api; comprobar en DB limpia con `DATABASE_URL=postgresql://aurora:aurora@127.0.0.1:5432/<db_nueva> pnpm exec prisma migrate deploy` (crear la DB con `docker exec aurora-store-postgres-1 psql -U aurora -d postgres -c 'CREATE DATABASE …'`).",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T14:06:07.447Z",
+   "veces": 1,
+   "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
+  },
+  {
    "id": "gffrb134",
    "texto": "Corepack de Node 24.0.0 no puede iniciar pnpm 12.25.1 (Cannot find module .../pnpm.cjs): instalar pnpm con `npm install --global pnpm@12.25.1`. Para probar la API en esta PC sin tocarla: `git archive HEAD | docker exec -i <contenedor node:24.0.0-bookworm> tar -x -C /app` en la red del Compose, y leer los tokens de la cola con `docker compose exec redis sh -c 'for k in $(redis-cli --scan --pattern bull:accounts:[0-9]*); do redis-cli --raw hget $k data; done'`.",
    "tipo": "comando",
