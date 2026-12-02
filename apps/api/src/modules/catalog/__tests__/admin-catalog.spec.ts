@@ -535,10 +535,13 @@ describe('Admin catalog (integration)', () => {
     });
     await admin.createVariant(product.id, { sku: 'REM-SKU-01', color: 'blanco', size: 'M' });
 
-    await expect(
-      admin.createVariant(product.id, { sku: 'REM-SKU-01', color: 'negro', size: 'L' }),
-    ).rejects.toMatchObject({
-      response: expect.objectContaining({ message: 'SKU duplicado' }),
+    const err = await admin
+      .createVariant(product.id, { sku: 'REM-SKU-01', color: 'negro', size: 'L' })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(UnprocessableEntityException);
+    expect((err as UnprocessableEntityException).getStatus()).toBe(422);
+    expect((err as UnprocessableEntityException).getResponse()).toMatchObject({
+      message: 'SKU duplicado',
     });
   });
 
@@ -696,16 +699,65 @@ describe('Admin catalog (integration)', () => {
       data: { stock_on_hand: 2 },
     });
 
-    await expect(
-      admin.adjustStock(variant.id, { delta: -3, reason: 'merma' }, 'admin-uuid-3'),
-    ).rejects.toMatchObject({
-      response: expect.objectContaining({
-        message: 'El stock resultante no puede ser negativo',
-      }),
+    const err = await admin
+      .adjustStock(variant.id, { delta: -3, reason: 'merma' }, 'admin-uuid-3')
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(UnprocessableEntityException);
+    expect((err as UnprocessableEntityException).getStatus()).toBe(422);
+    expect((err as UnprocessableEntityException).getResponse()).toMatchObject({
+      message: 'El stock resultante no puede ser negativo',
     });
 
     const unchanged = await prisma.variant.findUniqueOrThrow({ where: { id: variant.id } });
     expect(unchanged.stock_on_hand).toBe(2);
+    expect(await prisma.stockAdjustment.count()).toBe(0);
+  });
+
+  it('CA-8.2 rejects an adjustment that would leave stock_on_hand below stock_reserved', async () => {
+    const category = await prisma.category.create({ data: { name: 'Accesorios', slug: 'acc-res' } });
+    const product = await admin.createProduct({
+      name: 'Cinto',
+      price_list: 150_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'CIN-RES-01' });
+    await prisma.variant.update({
+      where: { id: variant.id },
+      data: { stock_on_hand: 5, stock_reserved: 3 },
+    });
+
+    const err = await admin
+      .adjustStock(variant.id, { delta: -3, reason: 'corrección inventario' }, 'admin-uuid-4')
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(UnprocessableEntityException);
+    expect((err as UnprocessableEntityException).getStatus()).toBe(422);
+    expect((err as UnprocessableEntityException).getResponse()).toMatchObject({
+      message: 'El stock resultante no puede ser negativo',
+    });
+
+    const unchanged = await prisma.variant.findUniqueOrThrow({ where: { id: variant.id } });
+    expect(unchanged.stock_on_hand).toBe(5);
+    expect(unchanged.stock_reserved).toBe(3);
+    expect(await prisma.stockAdjustment.count()).toBe(0);
+  });
+
+  it('CA-8.3 rejects whitespace-only reason with 422 El motivo es obligatorio', async () => {
+    const category = await prisma.category.create({ data: { name: 'Mujer', slug: 'mujer-motivo' } });
+    const product = await admin.createProduct({
+      name: 'Blusa Motivo',
+      price_list: 350_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'BLU-MOT-01' });
+
+    const err = await admin
+      .adjustStock(variant.id, { delta: 1, reason: '   ' }, 'admin-uuid-5')
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(UnprocessableEntityException);
+    expect((err as UnprocessableEntityException).getStatus()).toBe(422);
+    expect((err as UnprocessableEntityException).getResponse()).toMatchObject({
+      message: 'El motivo es obligatorio',
+    });
     expect(await prisma.stockAdjustment.count()).toBe(0);
   });
 });

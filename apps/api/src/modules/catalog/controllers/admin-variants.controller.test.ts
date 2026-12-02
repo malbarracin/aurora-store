@@ -73,6 +73,7 @@ describe('AdminVariantsController auth', () => {
     expect(source).toContain("@Roles('admin')");
     expect(source).toContain('CurrentUser');
     expect(source).toContain("Controller('admin')");
+    expect(source).toMatch(/@Delete\('variants\/:id'\)[\s\S]*?@HttpCode\(204\)/);
     expect(ROLES_KEY).toBe('roles');
   });
 
