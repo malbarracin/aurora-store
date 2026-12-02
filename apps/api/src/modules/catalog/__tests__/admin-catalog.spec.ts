@@ -679,6 +679,51 @@ describe('Admin catalog (integration)', () => {
     expect(await prisma.variant.findUnique({ where: { id: variant.id } })).not.toBeNull();
   });
 
+  it('deletes a variant that only has confirmed/released reservations (no pending)', async () => {
+    const category = await prisma.category.create({
+      data: { name: 'Accesorios', slug: 'acc-del-conf' },
+    });
+    const product = await admin.createProduct({
+      name: 'Bufanda Conf',
+      price_list: 180_000,
+      category_id: category.id,
+    });
+    const variant = await admin.createVariant(product.id, { sku: 'BUF-CONF-01' });
+    await prisma.stockReservation.createMany({
+      data: [
+        {
+          variant_id: variant.id,
+          quantity: 1,
+          order_id: 'order-confirmed-1',
+          status: ReservationStatus.confirmed,
+          expires_at: new Date(Date.now() - 60_000),
+        },
+        {
+          variant_id: variant.id,
+          quantity: 1,
+          order_id: 'order-released-1',
+          status: ReservationStatus.released,
+          expires_at: new Date(Date.now() - 60_000),
+        },
+      ],
+    });
+    queueAdds.length = 0;
+
+    await admin.deleteVariant(variant.id);
+
+    expect(await prisma.variant.findUnique({ where: { id: variant.id } })).toBeNull();
+    expect(await prisma.stockReservation.count({ where: { variant_id: variant.id } })).toBe(0);
+    expect(queueAdds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'catalog.index', data: { product_id: product.id } }),
+        expect.objectContaining({
+          name: 'catalog.event',
+          data: expect.objectContaining({ event: 'product.updated', product_id: product.id }),
+        }),
+      ]),
+    );
+  });
+
   it('CA-8.1 adjusts stock with delta and reason, enqueues stock.changed and index', async () => {
     const category = await prisma.category.create({ data: { name: 'Hombre', slug: 'hombre-stock' } });
     const product = await admin.createProduct({
