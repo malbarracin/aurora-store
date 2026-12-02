@@ -5,3 +5,87 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Account {
+  id              String    @id @default(cuid())
+  firstName       String    @db.VarChar(60)
+  lastName        String    @db.VarChar(60)
+  email           String    @unique
+  passwordHash    String?
+  isEmailVerified Boolean   @default(false)
+  googleId        String?   @unique
+  acceptedTermsAt DateTime
+  dni             String?   @db.VarChar(8)
+  phone           String?   @db.VarChar(20)
+  birthDate       DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  refreshTokens RefreshToken[]
+  oneTimeTokens OneTimeToken[]
+  addresses     Address[]
+  preference    Preference?
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  accountId String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  createdAt DateTime  @default(now())
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([tokenHash])
+}
+
+model OneTimeToken {
+  id        String           @id @default(cuid())
+  accountId String
+  tokenHash String           @unique
+  type      OneTimeTokenType
+  newEmail  String?
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime         @default(now())
+  account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([tokenHash])
+}
+
+enum OneTimeTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  EMAIL_CHANGE
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  accountId  String
+  label      String?  @db.VarChar(60)
+  street     String   @db.VarChar(120)
+  number     String   @db.VarChar(10)
+  floor      String?  @db.VarChar(10)
+  apartment  String?  @db.VarChar(10)
+  city       String   @db.VarChar(60)
+  province   String   @db.VarChar(60)
+  postalCode String   @db.VarChar(4)
+  country    String   @default("AR") @db.VarChar(2)
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+}
+
+model Preference {
+  accountId   String  @id
+  newsletter  Boolean @default(false)
+  defaultSize String? @db.VarChar(10)
+  account     Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+}
