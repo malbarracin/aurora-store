@@ -2,6 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
 import { ErrorSchema, MoneySchema, PaginatedSchema, PaginationSchema } from '../dist/index.js';
+import { AddressSchema, LoginSchema, PreferencesSchema, ProfileSchema, RegisterSchema } from '../dist/accounts/index.js';
+
+test('CA-1 account contracts validate fields and registration defaults', () => {
+  const registration = { firstName: 'Ana', lastName: 'Paz', email: 'ANA@example.com', password: '12345678', acceptTerms: true };
+  assert.equal(RegisterSchema.parse(registration).email, 'ana@example.com');
+  assert.equal(RegisterSchema.parse(registration).newsletter, false);
+  assert.equal(RegisterSchema.safeParse({ ...registration, acceptTerms: false }).success, false);
+  assert.equal(RegisterSchema.safeParse({ ...registration, password: 'short' }).success, false);
+  assert.equal(LoginSchema.safeParse({ email: 'bad', password: 'x' }).success, false);
+  assert.equal(ProfileSchema.safeParse({}).success, false);
+  assert.equal(AddressSchema.safeParse({}).success, false);
+  assert.equal(PreferencesSchema.safeParse({ newsletter: false, defaultSize: null }).success, true);
+});
 
 test('standard errors require a correlation ID', () => {
   const value = { code: 'NOT_FOUND', message: 'x', correlationId: 'y' };
