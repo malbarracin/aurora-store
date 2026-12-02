@@ -34,6 +34,35 @@ describe('GET/PATCH /me', () => {
     expect(await invalid.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
   });
 
+  it('CA-7.1: no devuelve datos de otra cuenta', async () => {
+    const first = await verifiedAccount(h, 'me-other-a');
+    const second = await verifiedAccount(h, 'me-other-b');
+    const cookie = await login(first.registration.email, first.registration.password);
+    const response = await fetch(`${h.base}/me`, { headers: { cookie, 'x-correlation-id': 'test' } });
+    expect(response.status).toBe(200);
+    const raw = JSON.stringify(await response.json());
+    expect(raw).toContain(first.registration.email);
+    expect(raw).toContain(first.account.id);
+    expect(raw).not.toContain(second.registration.email);
+    expect(raw).not.toContain(second.account.id);
+  });
+
+  it('CA-7.3: rechaza un birthDate de menor de 13 años', async () => {
+    const { registration } = await verifiedAccount(h, 'me-minor');
+    const cookie = await login(registration.email, registration.password);
+    const response = await fetch(`${h.base}/me`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify({ birthDate: '2020-01-01' }) });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
+  });
+
+  it('CA-7.2: PATCH con payload vacío responde 200 sin cambios', async () => {
+    const { registration } = await verifiedAccount(h, 'me-empty-patch');
+    const cookie = await login(registration.email, registration.password);
+    const response = await fetch(`${h.base}/me`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: '{}' });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ email: registration.email, firstName: 'Ana' });
+  });
+
   it('CA-7.4: sin cookie responde 401', async () => {
     for (const path of ['/me', '/me/password', '/me/email']) {
       const response = await fetch(`${h.base}${path}`, { method: path === '/me' ? 'GET' : 'POST', headers: { 'content-type': 'application/json' } });
@@ -49,6 +78,9 @@ describe('GET/PATCH /me', () => {
     const stale = await fetch(`${h.base}/me`, { method: 'PATCH', headers: { cookie, 'content-type': 'application/json', 'x-correlation-id': 'test' }, body: JSON.stringify({ firstName: 'Cambio' }) });
     expect(stale.status).toBe(401);
     expect(await stale.json()).toMatchObject({ code: 'UNAUTHORIZED', correlationId: 'test' });
+    const staleGet = await fetch(`${h.base}/me`, { headers: { cookie, 'x-correlation-id': 'test' } });
+    expect(staleGet.status).toBe(401);
+    expect(await staleGet.json()).toMatchObject({ code: 'UNAUTHORIZED' });
   });
 
   it('CA-14: las rutas /me están incluidas en OpenAPI', () => {
