@@ -462,9 +462,99 @@
       "note": null,
       "budgetUsd": null,
       "budgetTokens": null,
-      "spent": null,
+      "spent": {
+        "usd": 0,
+        "tokens": 5534455,
+        "runs": {
+          "20261202-2a93": {
+            "usd": 0,
+            "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+            "tools": {
+              "kiro": 0,
+              "cursor": 0,
+              "codex": 0
+            },
+            "tokens": 5534455,
+            "toolTokens": {
+              "cursor": 2010812,
+              "codex": 3523643
+            },
+            "loops": 6,
+            "redoTokens": 2614382,
+            "roles": {
+              "analista": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "arquitecto": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "lider-tecnico": {
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 4,
+                  "redo": 1
+                }
+              },
+              "disenador-ux": {
+                "cursor": {
+                  "tokens": 1282159,
+                  "steps": 2,
+                  "redo": 1
+                }
+              },
+              "revisor-ux": {
+                "cursor": {
+                  "tokens": 728653,
+                  "steps": 2,
+                  "redo": 1
+                }
+              },
+              "dev-backend": {
+                "codex": {
+                  "tokens": 357545,
+                  "steps": 4,
+                  "redo": 3
+                }
+              },
+              "tester": {
+                "codex": {
+                  "tokens": 469212,
+                  "steps": 5,
+                  "redo": 3
+                }
+              },
+              "revisor-codigo": {
+                "codex": {
+                  "tokens": 1171037,
+                  "steps": 5,
+                  "redo": 3
+                }
+              },
+              "plataforma": {
+                "codex": {
+                  "tokens": 1525849,
+                  "steps": 2,
+                  "redo": 1
+                }
+              }
+            }
+          }
+        }
+      },
       "stalled": null,
-      "waiting": null,
+      "waiting": {
+        "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+        "text": "espera una respuesta",
+        "at": "2026-12-02T12:13:45.576Z"
+      },
       "times": {
         "startedAt": "2026-12-02T11:47:23.753Z",
         "releasedAt": null,
@@ -477,7 +567,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T11:47:23.753Z"
+      "updatedAt": "2026-12-02T12:13:45.576Z"
     },
     {
       "id": "P-5",
@@ -1380,6 +1470,15 @@
       "title": "E3 API — Catálogo y búsqueda",
       "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
       "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-02T12:13:45.576Z",
+      "kind": "waiting",
+      "id": "P-4",
+      "title": "E3 API — Catálogo y búsqueda",
+      "floor": "marcelo-a-abarracin-ThinkPad-L15-Gen-2",
+      "account": "opensoma.app@gmail.com",
+      "text": "espera una respuesta"
     }
   ],
   "deadline": null,
