@@ -42,48 +42,57 @@ HOME_BEST_SELLERS_MAX=8
 ```
 apps/api/src/modules/catalog/
 ├── catalog.module.ts
+├── catalog.constants.ts               # cola, jobs, índice Meilisearch, sinónimos
 ├── controllers/
-│   ├── catalog.controller.ts          # endpoints públicos /categories, /collections, /products, /home
+│   ├── catalog.controller.ts          # /categories, /collections, /products, /home
 │   ├── search.controller.ts           # /search, /search/autocomplete
+│   ├── ready.controller.ts            # GET /health/ready (DB + Redis + Meilisearch)
 │   ├── admin-catalog.controller.ts    # /admin/products, /admin/categories, /admin/collections
 │   ├── admin-variants.controller.ts   # /admin/variants, /admin/products/:id/variants
-│   └── internal-stock.controller.ts   # /internal/stock/*
+│   └── internal-stock.controller.ts   # /internal/stock/* (@ApiExcludeController)
 ├── services/
-│   ├── catalog.service.ts             # listados, ficha de producto, home
-│   ├── search.service.ts              # búsqueda y autocompletado en Meilisearch
-│   ├── admin-catalog.service.ts       # gestión de productos, variantes, fotos, categorías
-│   ├── stock.service.ts               # reservar/confirmar/liberar stock (SELECT FOR UPDATE)
-│   └── pricing.client.ts              # llama a E4 API con degradación elegante
+│   ├── catalog.service.ts             # listados, ficha, home
+│   ├── search.service.ts              # búsqueda y autocompletado (ProductSearchDocument)
+│   ├── meilisearch-index.service.ts   # crea índice `products` y settings al arrancar
+│   ├── admin-catalog.service.ts       # productos, variantes, fotos, categorías, colecciones
+│   ├── stock.service.ts               # reservar/confirmar/liberar (SELECT FOR UPDATE)
+│   ├── pricing.client.ts              # E4 con degradación elegante
+│   ├── minio-storage.service.ts       # fotos en bucket catalog
+│   ├── minio-url.ts                   # URL pública de objetos
+│   └── variant-stock.ts               # stock_available / in_stock / low_stock
 ├── workers/
-│   ├── indexing.processor.ts          # job catalog.index → Meilisearch
-│   ├── events.processor.ts            # job catalog.event → otros módulos
-│   └── expiration.processor.ts        # job catalog.expire-reservations (cada 60 s)
+│   ├── indexing.processor.ts          # @Processor('catalog'); despacha por job.name
+│   ├── events.processor.ts            # catalog.event
+│   └── expiration.processor.ts        # catalog.expire-reservations (scheduler 60 s)
 ├── guards/
-│   ├── internal-token.guard.ts        # valida X-Internal-Token
-│   ├── jwt-auth.guard.ts              # cookie access_token (JWT)
+│   ├── internal-token.guard.ts        # X-Internal-Token
+│   ├── jwt-auth.guard.ts              # cookie access_token
 │   └── roles.guard.ts                 # Roles('admin')
 ├── auth/
 │   ├── access-token.cookie.ts
+│   ├── current-user.decorator.ts
 │   └── roles.decorator.ts
 ├── dto/
-│   ├── create-product.dto.ts
-│   ├── update-product.dto.ts
-│   ├── create-variant.dto.ts
-│   ├── update-variant.dto.ts
-│   ├── create-category.dto.ts
-│   ├── update-category.dto.ts
-│   ├── create-collection.dto.ts
-│   ├── update-collection.dto.ts
+│   ├── product-query.dto.ts           # filtros listados públicos
+│   ├── search-query.dto.ts            # q + filtros de /search y autocomplete
+│   ├── create-product.dto.ts / update-product.dto.ts
+│   ├── create-variant.dto.ts / update-variant.dto.ts
+│   ├── create-category.dto.ts / update-category.dto.ts
+│   ├── create-collection.dto.ts / update-collection.dto.ts
+│   ├── associate-collection-product.dto.ts
 │   ├── photos-order.dto.ts
 │   ├── admin-product-query.dto.ts
 │   ├── stock-adjustment.dto.ts
-│   ├── reserve-stock.dto.ts
-│   └── product-query.dto.ts           # filtros, orden, paginación
+│   └── reserve-stock.dto.ts
+├── utils/
+│   └── image-upload.ts               # magic bytes, máx. 5 MB, strip EXIF
 └── seed/
     ├── catalog.seed.ts                # 60 productos con variantes, stock y fotos
     ├── catalog-data.ts                # definiciones determinísticas (15×4)
     └── placeholder-image.ts           # PNG sintético local (libre de derechos)
 ```
+
+Tipos compartidos: `packages/contracts/src/catalog/index.ts` (`Category`, `Collection`, `ProductCard`, `ProductDetail`, `ProductVariant`, `ProductPhoto`, `Facets`, `StockReserveRequest` / `StockReserveResponse`, `StockOkResponse`, `StockAdjustmentResult`).
 
 **Listo en `CatalogModule`:**
 - Cola BullMQ `catalog` (jobs `catalog.index`, `catalog.event`, `catalog.expire-reservations`).
@@ -148,6 +157,7 @@ GET  /products/:slug                    → ProductDetail                  ✅
 GET  /search?q=...                      → { items, total, page, limit, facets } ✅
 GET  /search/autocomplete?q=...         → { suggestions: string[] }      ✅
 GET  /home                              → { featured, collections, best_sellers } ✅
+GET  /health/ready                      → { status, checks: { db, redis, meilisearch } } ✅
 ```
 
 ### Administración (cookie `access_token`, rol `admin`)
@@ -273,6 +283,7 @@ POST  /internal/stock/release/:reservationId
   "id": "a1b2c3d4-...",
   "name": "Zapatilla Running Negra",
   "slug": "zapatilla-running-negra",
+  "status": "published",
   "price_list": 1299900,
   "price_final": 1169910,
   "featured": false,
@@ -541,19 +552,45 @@ Los workers de E9 API y E8 API se suscriben a la cola `catalog` procesando jobs 
 
 ## Meilisearch
 
-- Índice: `products`
-- Documento: ver `specs/e3-api/especificacion.md` → sección Datos → Índice Meilisearch.
-- Sinónimos configurados al iniciar: `remera ↔ camiseta`.
-- Latencia objetivo de búsqueda: p95 < 300 ms; autocompletado p95 < 200 ms.
+- Índice: `products` (primaryKey `id`)
+- Sinónimos al arrancar (`MeilisearchIndexService`): `remera ↔ camiseta`
+- Searchable: `name`, `description`, `category_name`, `colors`, `sizes`
+- Filterable: `status`, `category_id`, `category_slug`, `colors`, `sizes`, `in_stock`, `price_list`, `featured`
+- Sortable: `price_list`, `updated_at`
+- Latencia objetivo: búsqueda p95 < 300 ms; autocompletado p95 < 200 ms
+
+Documento indexado (`ProductSearchDocument`):
+
+```json
+{
+  "id": "uuid",
+  "name": "Zapatilla Running Negra",
+  "slug": "zapatilla-running-negra",
+  "description": "...",
+  "price_list": 1299900,
+  "status": "published",
+  "category_id": "uuid",
+  "category_slug": "mujer",
+  "category_name": "Mujer",
+  "featured": false,
+  "in_stock": true,
+  "colors": ["negro"],
+  "sizes": ["38", "39"],
+  "cover_url": "http://localhost:9000/catalog/products/.../....png",
+  "updated_at": "2026-01-01T00:00:00.000Z"
+}
+```
+
+Operación local (reindexar, cola BullMQ, diagnóstico de reservas): [`docs/operacion/catalogo.md`](../operacion/catalogo.md).
 
 ---
 
 ## Observabilidad
 
 - Logs: JSON estructurado; `correlationId` en cada log de request y de job.
-- Salud: `GET /health` y `GET /health/ready` (chequea DB, Redis, Meilisearch).
+- Salud: `GET /health` (DB + Redis) y `GET /health/ready` (DB + Redis + Meilisearch → `{ status, checks }`).
 - Métricas: `GET /metrics` (Prometheus).
-- Dónde ver los logs en local: `docker compose logs api -f | grep '"module":"catalog"'`
+- Logs en local: la API corre con `pnpm dev` (no hay servicio `api` en Compose). Filtrá la salida del proceso o `pnpm --filter @aurora/api dev` buscando `catalog`.
 
 ---
 

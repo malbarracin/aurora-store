@@ -1,8 +1,8 @@
 # Aurora Store
 
-Aurora Store es un monorepo de plataforma local para una tienda en línea y su backoffice. Incluye una API NestJS, dos aplicaciones Next.js, contratos Zod compartidos, Prisma con PostgreSQL y Redis con BullMQ.
+Aurora Store es un monorepo de plataforma local para una tienda en línea y su backoffice. Incluye una API NestJS, dos aplicaciones Next.js, contratos compartidos, Prisma con PostgreSQL, Redis con BullMQ, Meilisearch y MinIO.
 
-La plataforma no contiene funcionalidades de negocio. Los módulos de negocio se agregan siguiendo [`docs/handoff/plataforma.md`](docs/handoff/plataforma.md).
+La plataforma base se documenta en [`docs/handoff/plataforma.md`](docs/handoff/plataforma.md). El catálogo y la búsqueda (E3 API) están en [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md).
 
 ## Requisitos
 
@@ -79,7 +79,31 @@ curl --fail http://localhost:9000/minio/health/live
 curl --fail http://localhost:8025/api/v1/info
 ```
 
-`/health` responde `200` con `{"status":"ok","db":"ok","redis":"ok"}` cuando PostgreSQL y Redis están disponibles. Si falta una dependencia, responde `503`.
+`/health` responde `200` cuando PostgreSQL y Redis están disponibles. `/health/ready` agrega Meilisearch (`checks.db`, `checks.redis`, `checks.meilisearch`). Si falta una dependencia, responde `503`.
+
+## Catálogo (E3 API)
+
+Tras migrar, cargá los 60 productos de demo e indexá Meilisearch:
+
+```sh
+pnpm seed:catalog
+```
+
+También sirve `pnpm db:seed`. Requisitos: Postgres, Redis, Meilisearch y MinIO arriba (`docker compose up -d --wait`).
+
+Probar búsqueda (con tipografía tolerante) y readiness:
+
+```sh
+curl -s http://localhost:4000/health/ready | jq .
+curl -s 'http://localhost:4000/search?q=zapatila%20negra' | jq '{ total, names: [.items[].name] }'
+curl -s -H "Authorization: Bearer masterKey" \
+  'http://localhost:7700/indexes/products/stats' | jq '{ numberOfDocuments, isIndexing }'
+```
+
+Esperado: `ready` con los tres checks en `ok`; la búsqueda devuelve zapatillas negras pese a `zapatila`; el índice `products` tiene 60 documentos tras la semilla.
+
+Operación diaria (reindexar, cola BullMQ, reservas de stock): [`docs/operacion/catalogo.md`](docs/operacion/catalogo.md).  
+Contrato y rutas: [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md).
 
 ## Comandos útiles
 
@@ -93,7 +117,8 @@ curl --fail http://localhost:8025/api/v1/info
 | Compilar | `pnpm build` |
 | Verificar lint, tipos y pruebas | `pnpm verify` |
 | Aplicar migraciones | `pnpm db:migrate` |
-| Ejecutar semillas | `pnpm db:seed` |
+| Semilla de catálogo | `pnpm seed:catalog` |
+| Semillas (Prisma) | `pnpm db:seed` |
 | Levantar servicios de apoyo | `docker compose up -d --wait` |
 | Detener servicios | `docker compose down` |
 | Borrar servicios y datos locales | `docker compose down -v` |
@@ -102,18 +127,23 @@ curl --fail http://localhost:8025/api/v1/info
 
 ```text
 apps/
-  api/       API NestJS, Prisma y OpenAPI
+  api/       API NestJS, Prisma, OpenAPI y módulo catalog
   web/       tienda Next.js
   admin/     backoffice Next.js
 packages/
   config/    ESLint, Prettier, TypeScript y Tailwind compartidos
-  contracts/ contratos Zod compartidos
+  contracts/ contratos compartidos (incl. catalog)
 docs/
-  handoff/   acuerdo para sumar módulos
-  instalacion/ instalación y problemas comunes
+  handoff/      acuerdos de plataforma y catálogo
+  instalacion/  instalación y problemas comunes
+  operacion/    operación local (catálogo, colas, Meilisearch)
 scripts/     verificaciones y generación de OpenAPI
 ```
 
 ## Instalación y operación
 
-La guía completa de Windows, macOS y Linux está en [`docs/instalacion.md`](docs/instalacion.md). Para sumar funcionalidad, usar el handoff de [`docs/handoff/plataforma.md`](docs/handoff/plataforma.md).
+- Instalación (Windows, macOS, Linux): [`docs/instalacion/`](docs/instalacion/README.md)
+- Problemas comunes: [`docs/instalacion/problemas-comunes.md`](docs/instalacion/problemas-comunes.md)
+- Operación del catálogo: [`docs/operacion/catalogo.md`](docs/operacion/catalogo.md)
+- Handoff plataforma: [`docs/handoff/plataforma.md`](docs/handoff/plataforma.md)
+- Handoff catálogo: [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md)
