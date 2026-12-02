@@ -1,0 +1,1 @@
+-- Initial empty schema; modules add their own migrations.
