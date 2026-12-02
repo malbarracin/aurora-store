@@ -30,6 +30,7 @@ model Account {
 
 model RefreshToken {
   id        String    @id @default(cuid())
+  sessionId String    @unique @default(uuid())
   accountId String
   tokenHash String    @unique
   expiresAt DateTime

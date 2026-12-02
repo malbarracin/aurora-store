@@ -81,6 +81,7 @@ describe('accounts migration on a clean PostgreSQL', () => {
         'Preference_pkey',
         'RefreshToken_accountId_idx',
         'RefreshToken_pkey',
+        'RefreshToken_sessionId_key',
         'RefreshToken_tokenHash_idx',
         'RefreshToken_tokenHash_key',
       ].sort(),

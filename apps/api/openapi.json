@@ -1,6 +1,34 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "summary": "Registrar una cuenta",
+        "tags": ["accounts"],
+        "parameters": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["firstName", "lastName", "email", "password", "acceptTerms"], "properties": { "firstName": { "type": "string", "minLength": 1, "maxLength": 60, "example": "Ana" }, "lastName": { "type": "string", "minLength": 1, "maxLength": 60, "example": "Pérez" }, "email": { "type": "string", "format": "email", "example": "cliente@example.com" }, "password": { "type": "string", "minLength": 8, "format": "password" }, "acceptTerms": { "type": "boolean", "enum": [true] }, "newsletter": { "type": "boolean", "default": false } } } } } },
+        "responses": { "201": { "description": "Cuenta creada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountMessage" } } } }, "409": { "description": "EMAIL_TAKEN", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "422": { "description": "WEAK_PASSWORD, TERMS_REQUIRED o VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "429": { "description": "TOO_MANY_REQUESTS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "operationId": "AuthController_verifyEmail", "summary": "Verificar email", "tags": ["accounts"], "parameters": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["token"], "properties": { "token": { "type": "string", "example": "cd4749f6-8518-4e59-bd6e-27c2ab5132a1" } } } } } },
+        "responses": { "200": { "description": "Email verificado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountMessage" } } } }, "400": { "description": "TOKEN_INVALID o TOKEN_EXPIRED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "429": { "description": "TOO_MANY_REQUESTS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } }
+      }
+    },
+    "/auth/verify-email/resend": {
+      "post": {
+        "operationId": "AuthController_resend", "summary": "Reenviar verificación", "tags": ["accounts"], "parameters": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email"], "properties": { "email": { "type": "string", "format": "email", "example": "cliente@example.com" } } } } } },
+        "responses": { "200": { "description": "Solicitud recibida", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountMessage" } } } }, "400": { "description": "EMAIL_ALREADY_VERIFIED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "429": { "description": "TOO_MANY_REQUESTS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } }
+      }
+    },
+    "/auth/login": { "post": { "operationId": "AuthController_login", "summary": "Iniciar sesión", "tags": ["accounts"], "parameters": [], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string", "format": "password" } } } } } }, "responses": { "200": { "description": "Perfil y cookies", "content": { "application/json": { "schema": { "type": "object", "required": ["id", "firstName", "lastName", "email", "isEmailVerified", "createdAt"], "properties": { "id": { "type": "string" }, "firstName": { "type": "string" }, "lastName": { "type": "string" }, "email": { "type": "string", "format": "email" }, "isEmailVerified": { "type": "boolean" }, "createdAt": { "type": "string", "format": "date-time" }, "dni": { "type": "string" }, "phone": { "type": "string" }, "birthDate": { "type": "string", "format": "date" } } } } } }, "401": { "description": "INVALID_CREDENTIALS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "403": { "description": "EMAIL_NOT_VERIFIED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "422": { "description": "VALIDATION_ERROR", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } }, "429": { "description": "ACCOUNT_LOCKED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } } } },
+    "/auth/refresh": { "post": { "operationId": "AuthController_refresh", "summary": "Renovar sesión", "tags": ["accounts"], "parameters": [{ "name": "refresh_token", "in": "cookie", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Cookies rotadas", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean", "example": true } } } } } }, "401": { "description": "TOKEN_EXPIRED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } } } },
+    "/auth/logout": { "post": { "operationId": "AuthController_logout", "summary": "Cerrar sesión actual", "tags": ["accounts"], "parameters": [], "responses": { "200": { "description": "Sesión cerrada", "content": { "application/json": { "schema": { "type": "object", "required": ["ok"], "properties": { "ok": { "type": "boolean", "example": true } } } } } }, "401": { "description": "UNAUTHORIZED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } } } },
+    "/auth/logout-all": { "post": { "operationId": "AuthController_logoutAll", "summary": "Cerrar todas las sesiones", "tags": ["accounts"], "parameters": [], "responses": { "200": { "description": "Sesiones cerradas", "content": { "application/json": { "schema": { "type": "object", "required": ["ok"], "properties": { "ok": { "type": "boolean", "example": true } } } } } }, "401": { "description": "UNAUTHORIZED", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountError" } } } } } } },
     "/health": {
       "get": {
         "operationId": "HealthController_check",
