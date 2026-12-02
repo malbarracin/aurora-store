@@ -88,6 +88,27 @@ describe('GET/PATCH /me/preferences', () => {
     const badNewsletter = await request(h, 'PATCH', '/me/preferences', { cookie: a.cookie, body: { newsletter: 'si' } });
     expect(badNewsletter.status).toBe(422);
     expect(((await badNewsletter.json()) as { details: Json[] }).details.some((detail) => detail.field === 'newsletter')).toBe(true);
+
+    for (const size of ['35', '47', 'XXXL', '']) {
+      const edge = await request(h, 'PATCH', '/me/preferences', { cookie: a.cookie, body: { defaultSize: size } });
+      expect(edge.status).toBe(422);
+      expect(((await edge.json()) as { details: Json[] }).details.some((detail) => detail.field === 'defaultSize')).toBe(true);
+    }
+  });
+
+  it('CA-12.2: defaultSize acepta XS–XXL y calzado 36–46', async () => {
+    const a = await signIn(h, 'pref-sizes');
+    for (const size of ['XS', 'XXL', '36', '46']) {
+      const response = await request(h, 'PATCH', '/me/preferences', { cookie: a.cookie, body: { defaultSize: size } });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ defaultSize: size });
+    }
+  });
+
+  it('CA-7.4: PATCH /me/preferences sin sesión responde 401 UNAUTHORIZED', async () => {
+    const response = await request(h, 'PATCH', '/me/preferences', { body: { newsletter: true } });
+    expect(response.status).toBe(401);
+    expect((await response.json() as Json).code).toBe('UNAUTHORIZED');
   });
 
   it('las preferencias del cliente autenticado son las únicas que se tocan', async () => {

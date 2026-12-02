@@ -211,6 +211,34 @@ describe('GET/POST/PATCH/DELETE /me/addresses', () => {
     expect(((await badPatch.json()) as { details: Json[] }).details.some((detail) => detail.field === 'number')).toBe(true);
   });
 
+  it('CA-7.4: POST/PATCH/DELETE /me/addresses sin sesión responden 401 UNAUTHORIZED', async () => {
+    const post = await request(h, 'POST', '/me/addresses', { body: payload() });
+    expect(post.status).toBe(401);
+    expect((await post.json() as Json).code).toBe('UNAUTHORIZED');
+
+    const patch = await request(h, 'PATCH', '/me/addresses/cualquier-id', { body: { street: 'x' } });
+    expect(patch.status).toBe(401);
+    expect((await patch.json() as Json).code).toBe('UNAUTHORIZED');
+
+    const remove = await request(h, 'DELETE', '/me/addresses/cualquier-id');
+    expect(remove.status).toBe(401);
+    expect((await remove.json() as Json).code).toBe('UNAUTHORIZED');
+  });
+
+  it('borrar la dirección principal no elige otra automáticamente', async () => {
+    const a = await signIn(h, 'addr-delete-default');
+    const main = await createdAddress(h, a.cookie, { isDefault: true });
+    const secondary = await createdAddress(h, a.cookie, { street: 'Pellegrini' });
+
+    const response = await request(h, 'DELETE', `/me/addresses/${main.id}`, { cookie: a.cookie });
+    expect(response.status).toBe(200);
+
+    const remaining = await h.db.address.findMany({ where: { accountId: a.account.id } });
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]!.id).toBe(secondary.id);
+    expect(remaining[0]!.isDefault).toBe(false);
+  });
+
   it('#10: AccountsModule registra los controladores y exporta SessionGuard, CurrentClient y GuestIdParam', () => {
     const controllers = Reflect.getMetadata('controllers', AccountsModule) as unknown[];
     expect(controllers).toEqual(expect.arrayContaining([AuthController, AddressesController, PreferencesController]));
