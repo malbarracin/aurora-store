@@ -1,10 +1,14 @@
+import { createHash } from 'node:crypto';
 import { Injectable, type ExecutionContext } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { COUPON_THROTTLE } from '../promotions.constants';
 
+/** Campos del cuerpo en los que llega un código de cupón: `coupon_code` en el carrito, `code` al validarlo. */
+const COUPON_FIELDS = ['coupon_code', 'code'] as const;
+
 /**
  * Límite propio para los pedidos que prueban un cupón (20 cada 60 s por IP): evita enumerar códigos.
- * Los pedidos sin `coupon_code` no cuentan acá; siguen bajo el límite general de la API.
+ * Los pedidos sin código de cupón no cuentan acá; siguen bajo el límite general de la API.
  */
 @Injectable()
 export class CouponThrottleGuard extends ThrottlerGuard {
@@ -18,13 +22,17 @@ export class CouponThrottleGuard extends ThrottlerGuard {
     return !hasCouponCode(body);
   }
 
-  /** Contador aparte del límite general, que usa la misma ruta y la misma IP. */
-  protected override generateKey(context: ExecutionContext, suffix: string, name: string): string {
-    return super.generateKey(context, suffix, `coupon-${name}`);
+  /**
+   * Un solo contador por IP para todas las rutas que prueban cupones (no entra la ruta en la clave),
+   * aparte del límite general: repartir los intentos entre el carrito y la validación no da más intentos.
+   */
+  protected override generateKey(_context: ExecutionContext, suffix: string, name: string): string {
+    return createHash('sha256').update(`coupon-${name}-${suffix}`).digest('hex');
   }
 }
 
 function hasCouponCode(body: unknown): boolean {
-  if (typeof body !== 'object' || body === null || !('coupon_code' in body)) return false;
-  return body.coupon_code !== undefined && body.coupon_code !== null && body.coupon_code !== '';
+  if (typeof body !== 'object' || body === null) return false;
+  const fields: Record<string, unknown> = { ...body };
+  return COUPON_FIELDS.some((field) => fields[field] !== undefined && fields[field] !== null && fields[field] !== '');
 }
