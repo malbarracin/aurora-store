@@ -4,6 +4,39 @@ Módulo NestJS en `apps/api/src/modules/promotions/`.
 Tipos compartidos en `packages/contracts/src/promotions/`.  
 Migraciones en `apps/api/prisma/migrations/`.
 
+Qué hace: calcula el precio final de un producto o de un carrito (descuentos, promociones por cantidad, cupón,
+envío y cuotas), publica las campañas y las ofertas del día, y le da a marketing las rutas para cargar todo eso.
+No tiene pantallas: lo consumen la tienda, el carrito, el checkout y el backoffice.
+
+Tareas de todos los días (activar el Black Friday de demo, mirar la cola, diagnosticar un precio):
+[`docs/operacion/promociones.md`](../operacion/promociones.md).
+
+---
+
+## Cómo se levanta
+
+El módulo forma parte de la API: no tiene un proceso ni un contenedor propio. Desde la raíz del repositorio, con
+el `.env` copiado de `.env.example` (instalación completa en [`docs/instalacion/`](../instalacion/README.md)):
+
+```sh
+docker compose up -d --wait
+pnpm install --frozen-lockfile
+pnpm db:migrate
+pnpm seed:catalog
+pnpm seed:promotions
+pnpm dev
+```
+
+- `pnpm db:migrate` crea las tablas del módulo (`Discount`, `Campaign`, `Coupon`, `CouponUsage`, `FlashOffer`,
+  `Installment`, `PriceListHistory`, `PromotionAuditLog`).
+- `pnpm seed:promotions` necesita el catálogo cargado: si falta, corta con
+  `falta la categoría "mujer". Corré primero la semilla del catálogo.` `pnpm db:seed` corre las dos semillas en orden.
+- Comprobación: `curl http://localhost:4000/offers?limit=1` responde `200` con `"total":15` (los 15 productos de
+  la categoría Mujer, que tienen 20 % de descuento siempre).
+
+La campaña de la semilla ocurre en una fecha fija (29/11/2026). Para verla activa en cualquier otro momento hay que
+levantar la API con el reloj simulado: ver [Semilla de promociones](#semilla-de-promociones).
+
 ---
 
 ## Variables de entorno nuevas (`.env.example`)
@@ -17,7 +50,21 @@ PROMOTIONS_SHIPPING_AMOUNT=150000
 PROMOTIONS_CACHE_TTL_PRODUCT=60
 PROMOTIONS_CACHE_TTL_CAMPAIGN=30
 PROMOTIONS_CACHE_TTL_FLASH=10
+# Reloj simulado (solo pruebas y demo); comentada por defecto
+# PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z
 ```
+
+| Variable | Para qué sirve | Valor por defecto |
+|---|---|---|
+| `PROMOTIONS_FREE_SHIPPING_THRESHOLD` | Subtotal (centavos) desde el que el envío es gratis. `0` = nunca gratis por monto | `5000000` ($50 000) |
+| `PROMOTIONS_SHIPPING_AMOUNT` | Costo del envío estándar (centavos) cuando no es gratis | `150000` ($1 500) |
+| `PROMOTIONS_CACHE_TTL_PRODUCT` | Segundos que vive en Redis el precio calculado de un producto | `60` |
+| `PROMOTIONS_CACHE_TTL_CAMPAIGN` | Segundos que viven en Redis los listados de `/offers` y los productos de una campaña | `30` |
+| `PROMOTIONS_CACHE_TTL_FLASH` | Reservada para una caché propia de ofertas relámpago. Se valida al arrancar, pero hoy ninguna clave la usa | `10` |
+| `PROMOTIONS_CLOCK_NOW` | Fecha ISO-8601 en UTC que congela el reloj de campañas y cupones. Vacía o inválida = reloj del sistema | sin definir |
+
+Las cinco primeras tienen valor por defecto en `apps/api/src/config/env.ts`: si faltan en el `.env`, la API arranca
+igual. `PROMOTIONS_CLOCK_NOW` no se usa en producción.
 
 Variables ya existentes que usa el módulo: `REDIS_URL`, `DATABASE_URL`, `JWT_ACCESS_SECRET`, `INTERNAL_API_SECRET`, `THROTTLE_TTL`, `THROTTLE_LIMIT`.
 
@@ -92,6 +139,9 @@ GET  /offers?category=<slug>            → filtrado por categoría
 GET  /metrics                           → texto Prometheus (pricing, caché, cupones, flash)
 ```
 
+`GET /offers` acepta `category` (slug), `page` y `limit`. `GET /metrics` no pide autenticación: en un entorno
+expuesto hay que dejarlo detrás de la red interna.
+
 ### Administración (cookie `access_token`, roles `admin` o `marketing`)
 
 ```
@@ -114,6 +164,32 @@ PATCH  /admin/flash-offers/:id                       → FlashOffer (200)
 
 GET    /admin/pricing/preview?product_id=...&at=...  → ProductPricing
 ```
+
+Sin cookie responden `401 UNAUTHORIZED`; con un rol que no es `admin` ni `marketing`, `403 FORBIDDEN`. No hay
+rutas para listar (`GET`) descuentos, campañas, cupones ni ofertas relámpago: el backoffice tiene que guardar el
+`id` que devuelve cada alta. Los cupones y las ofertas relámpago no se borran: un cupón se da de baja con
+`PATCH` y `{ "active": false }`.
+
+Errores propios de gestión (todos con el formato estándar `{ code, message, correlationId }`):
+
+| Código | Estado | Cuándo |
+|---|---|---|
+| `SCOPE_NOT_FOUND` | 422 | `scope_id` (o alguna categoría de `category_ids`) no existe |
+| `CAMPAIGN_NOT_FOUND` | 422 | `campaign_id` no existe |
+| `CAMPAIGN_ACTIVE` | 422 | se quiere borrar una campaña que está corriendo o un descuento de una campaña activa |
+| `DISCOUNT_IN_USE` | 422 | se quiere borrar un descuento que tiene ofertas relámpago asociadas |
+| `SLUG_DUPLICATE` | 422 | ya hay una campaña con ese `slug` |
+| `CODE_DUPLICATE` | 422 | ya hay un cupón con ese `code` |
+| `INVALID_HREF` | 422 | `banner.href` no es una ruta interna del sitio |
+| `INVALID_THEME` | 422 | `theme` no es `default`, `black_friday`, `cyber_monday` ni `hot_sale` |
+| `PRODUCT_NOT_FOUND` | 422 | el producto o la variante de la oferta relámpago no existe |
+| `DISCOUNT_INACTIVE` | 422 | el descuento de la oferta relámpago no existe o no está vigente durante la oferta |
+| `CANNOT_EDIT_ACTIVE` | 422 | se quiere editar una oferta relámpago que ya empezó |
+| `NO_VALID_ROWS` | 422 | ninguna fila del CSV tiene formato válido (`details` trae el motivo de cada una) |
+| `INVALID_DATE` | 400 | `at` de la vista previa no es una fecha ISO-8601 |
+
+Las reglas de gestión (qué campaña está «corriendo» o «terminada») miran el reloj del sistema, no
+`PROMOTIONS_CLOCK_NOW`.
 
 ### Interna (header `X-Internal-Token`)
 
@@ -218,60 +294,86 @@ E8 API y E9 API se suscriben a la cola `promotions` procesando jobs de tipo `pro
 
 Scheduler interno: `promotions.campaign-transitions` cada 60 s (evalúa `starts_at`/`ends_at` próximas).
 
+Otros trabajos de la misma cola (no son eventos para otros módulos): `promotions.csv-import` (carga masiva) y
+`promotions.catalog-event` (cambio de precio de lista que llega del catálogo).
+
+Cada evento emitido deja una línea en el log de la API:
+
+```json
+{"level":30,"context":"EventsProcessor","msg":"domain event emitted","event":"campaign.started","campaign_id":"c8a8be49-060f-4e50-a53b-21619d78eaf3","slug":"black-friday","started_at":"2026-11-29T03:00:00.000Z","jobId":"3"}
+```
+
 ---
 
 ## Caché Redis
 
 | Clave | TTL | Cuándo se invalida |
 |-------|-----|--------------------|
-| `pricing:product:<product_id>:_` | 60 s | Al editar/crear descuento o campaña que afecta ese producto |
-| `pricing:product:<product_id>:<variant_id>` | 60 s | Ídem |
-| `pricing:campaigns:active` | 30 s | Al cambiar estado de campaña |
-| `pricing:flash:<flash_offer_id>` | 10 s | Al decrementar stock o cambiar estado |
+| `pricing:product:<product_id>:_` | `PROMOTIONS_CACHE_TTL_PRODUCT` (60 s) | Al editar/crear descuento, campaña u oferta relámpago que afecta ese producto, y al cambiar su precio de lista |
+| `pricing:product:<product_id>:<variant_id>` | `PROMOTIONS_CACHE_TTL_PRODUCT` (60 s) | Ídem |
+| `pricing:offers:<slug de categoría>` (`pricing:offers:_` sin filtro) | `PROMOTIONS_CACHE_TTL_CAMPAIGN` (30 s) | Vence sola; quien edite descuentos o campañas tiene que borrarla además de `pricing:product:*` |
+| `pricing:campaign:<slug>:<status>:products` | `PROMOTIONS_CACHE_TTL_CAMPAIGN` (30 s) | Vence sola; el estado va en la clave, así que se recalcula cuando la campaña arranca o termina |
+
+Las funciones que arman las claves están en `promotions.constants.ts` (`productPricingCacheKey`, `offersCacheKey`,
+`campaignProductsCacheKey`). Los listados de campañas activas y próximas no se guardan en caché.
 
 Redis caído: el motor calcula en frío y responde normalmente; loguea `warn`.
+
+Las claves `bull:promotions:*` del mismo Redis son de la cola, no de la caché.
 
 ---
 
 ## Ejemplos de llamadas
+
+Todos los ejemplos se corren con la API levantada (`pnpm dev`) y las dos semillas cargadas. Las respuestas son las
+que devuelve la semilla; los `id` cambian en cada base, así que primero hay que buscar uno real:
+
+```sh
+curl -s 'http://localhost:4000/products?category=mujer&limit=1'
+# → {"items":[{"id":"<uuid del producto>","name":"Sandalia Cuero", ...
+```
+
+En los ejemplos, `<uuid-producto>` es ese `id` y `$TOKEN` es un token de gestión (ver
+[Token de gestión para probar en local](#token-de-gestión-para-probar-en-local)).
 
 ### POST /pricing/products
 
 ```bash
 curl -X POST http://localhost:4000/pricing/products \
   -H 'Content-Type: application/json' \
-  -d '{
-    "items": [
-      { "product_id": "uuid-zapatilla", "variant_id": null, "price_list": 1299900 }
-    ]
-  }'
+  -d '{ "items": [ { "product_id": "<uuid-producto>", "variant_id": null } ] }'
 ```
 
-**Response 200:**
+**Response 200** (un producto de la categoría Mujer durante el Black Friday de la semilla: hay 20 % por categoría y
+30 % por campaña, gana el mayor):
 ```json
 {
   "items": [
     {
-      "product_id": "uuid-zapatilla",
+      "product_id": "8a3e252b-8585-478d-b0aa-094b74b21953",
       "variant_id": null,
-      "price_list": 1299900,
-      "price_final": 909930,
-      "price_before": 1299900,
-      "discount_pct": 30.00,
+      "price_list": 1899900,
+      "price_final": 1329930,
+      "price_before": null,
+      "discount_pct": 30,
       "ribbon": "30 % OFF",
       "installments": [
-        { "count": 3, "amount": 303310 },
-        { "count": 6, "amount": 151655 }
+        { "count": 3, "amount": 443310 },
+        { "count": 6, "amount": 221655 },
+        { "count": 12, "amount": 110827 }
       ],
       "flash": null,
       "breakdown": [
         { "type": "campaign_discount", "label": "Black Friday", "discount_pct": 30, "applied": true },
-        { "type": "category_discount", "label": "Mujer 20 %", "discount_pct": 20, "applied": false, "reason": "superado por campaña" }
+        { "type": "category_discount", "label": "Descuento de la categoría", "discount_pct": 20, "applied": false, "reason": "superado por campaña" }
       ]
     }
   ]
 }
 ```
+
+Fuera de las fechas de la campaña, el mismo pedido devuelve `price_final: 1519920`, `discount_pct: 20`,
+`ribbon: "20 % OFF"` y un solo elemento en `breakdown` (el de categoría).
 
 ### POST /pricing/cart
 
@@ -279,43 +381,50 @@ curl -X POST http://localhost:4000/pricing/products \
 curl -X POST http://localhost:4000/pricing/cart \
   -H 'Content-Type: application/json' \
   -d '{
-    "items": [
-      { "product_id": "uuid", "variant_id": "uuid-v1", "quantity": 3, "price_list": 500000 }
-    ],
+    "items": [ { "product_id": "<uuid-producto>", "quantity": 3 } ],
     "coupon_code": "BFRIDAY30",
     "postal_code": "1001"
   }'
 ```
 
-**Response 200:**
+**Response 200** (fuera de las fechas del Black Friday: aplica el 20 % de la categoría y el cupón de la semilla
+todavía no está vigente, por eso responde `NOT_FOUND`):
 ```json
 {
   "line_items": [
     {
-      "product_id": "uuid",
-      "variant_id": "uuid-v1",
+      "product_id": "8a3e252b-8585-478d-b0aa-094b74b21953",
+      "variant_id": null,
       "quantity": 3,
-      "qty_charged": 2,
-      "price_list": 500000,
-      "price_unit": 500000,
-      "price_line": 1000000,
-      "discounts": [],
-      "promotions": [{ "type": "3x2", "label": "3x2", "saved": 500000 }],
+      "qty_charged": 3,
+      "price_list": 1899900,
+      "price_unit": 1519920,
+      "price_line": 4559760,
+      "discounts": [
+        { "type": "category_discount", "label": "Descuento de la categoría", "discount_pct": 20, "applied": true }
+      ],
+      "promotions": [],
       "flash": null
     }
   ],
-  "subtotal": 1000000,
-  "discounts": [],
-  "promotions": [{ "type": "3x2", "label": "3x2", "saved": 500000 }],
-  "coupon": { "code": "BFRIDAY30", "applied": false, "reason": "NOT_COMBINABLE" },
-  "shipping": { "free": false, "amount": 150000, "missing_for_free": 0 },
-  "total": 1150000,
+  "subtotal": 4559760,
+  "discounts": [
+    { "type": "category_discount", "label": "Descuento de la categoría", "discount_pct": 20, "applied": true }
+  ],
+  "promotions": [],
+  "coupon": { "code": "BFRIDAY30", "applied": false, "reason": "NOT_FOUND" },
+  "shipping": { "free": false, "amount": 150000, "missing_for_free": 440240 },
+  "total": 4709760,
   "installments": [
-    { "count": 3, "amount": 383333 },
-    { "count": 6, "amount": 191666 }
+    { "count": 3, "amount": 1569920 },
+    { "count": 6, "amount": 784960 },
+    { "count": 12, "amount": 392480 }
   ]
 }
 ```
+
+Cuando la línea tiene un 3x2, `qty_charged` pasa a `2` y `promotions` trae
+`{ "type": "3x2", "label": "3x2", "saved": <centavos> }`.
 
 **Response 400 (carrito vacío):**
 ```json
@@ -327,8 +436,11 @@ curl -X POST http://localhost:4000/pricing/cart \
 ```bash
 curl -X POST http://localhost:4000/coupons/validate \
   -H 'Content-Type: application/json' \
-  -d '{ "code": "BFRIDAY30", "subtotal": 700000, "customer_id": "uuid-cliente" }'
+  -d '{ "code": "BFRIDAY30", "subtotal": 700000 }'
 ```
+
+Campos opcionales: `customer_id` (para los límites por cliente y de primera compra) e `items` (para saber si el
+cupón combina y si hay productos de sus categorías).
 
 **Response 200 (válido):** `discount_value` usa la misma escala que `Discount.value` (porcentaje: 3000 = 30 %).
 ```json
@@ -340,7 +452,7 @@ curl -X POST http://localhost:4000/coupons/validate \
 }
 ```
 
-**Response 200 (inválido):**
+**Response 200 (no llega al mínimo; con `"subtotal": 200000`):**
 ```json
 {
   "valid": false,
@@ -349,9 +461,11 @@ curl -X POST http://localhost:4000/coupons/validate \
 }
 ```
 
+**Response 200 (el código no existe o no está vigente):** `{ "valid": false, "reason": "NOT_FOUND" }`
+
 Razones públicas: `NOT_FOUND` (código inexistente, inactivo, sin empezar o vencido — no se distingue), `MAX_USES_REACHED`, `CUSTOMER_MAX_USES_REACHED`, `FIRST_PURCHASE_ONLY`, `BELOW_MINIMUM` (con `missing_amount`), `NOT_COMBINABLE`, `NO_ELIGIBLE_ITEMS` (estas dos últimas requieren `items` en el pedido). `EXPIRED` solo se revela con `revealExpired` en contextos de gestión/checkout, no en esta ruta.
 
-**Response 429** (cabecera `Retry-After: 60`):
+**Response 429** (a partir del pedido 21 en 60 s desde la misma IP; cabecera `Retry-After: 60`):
 ```json
 { "code": "TOO_MANY_REQUESTS", "message": "Too Many Requests", "correlationId": "uuid" }
 ```
@@ -362,16 +476,16 @@ Razones públicas: `NOT_FOUND` (código inexistente, inactivo, sin empezar o ven
 curl http://localhost:4000/campaigns/active
 ```
 
-**Response 200:**
+**Response 200** (con el Black Friday de la semilla corriendo; si no hay ninguna campaña activa, `{"items":[]}`):
 ```json
 {
   "items": [
     {
-      "id": "uuid-bf",
+      "id": "c8a8be49-060f-4e50-a53b-21619d78eaf3",
       "name": "Black Friday",
       "slug": "black-friday",
-      "starts_at": "2026-11-29T03:00:00Z",
-      "ends_at": "2026-11-30T03:00:00Z",
+      "starts_at": "2026-11-29T03:00:00.000Z",
+      "ends_at": "2026-11-30T03:00:00.000Z",
       "banner": {
         "image_url": "/images/black-friday.jpg",
         "text": "Hasta 50 % OFF en toda la tienda",
@@ -384,28 +498,39 @@ curl http://localhost:4000/campaigns/active
 }
 ```
 
+`GET /campaigns/upcoming` responde con el mismo formato y `status: "upcoming"`.
+
 ### GET /campaigns/black-friday
 
 ```bash
 curl http://localhost:4000/campaigns/black-friday
 ```
 
-**Response 200:** igual que arriba más `non_combinable`, hasta 100 productos (del mayor descuento al menor) y `products_total`:
+**Response 200:** los mismos campos que arriba más `non_combinable`, hasta 100 productos (del mayor descuento al menor) y `products_total`:
 ```json
 {
-  "non_combinable": false,
+  "non_combinable": true,
   "products": [
     {
-      "product_id": "uuid-zapatilla",
+      "product_id": "c2be1e14-2008-40de-98be-a19f3f1b7405",
       "variant_id": null,
       "price_list": 1299900,
-      "price_final": 909930,
-      "discount_pct": 30.00,
+      "price_final": 779940,
+      "discount_pct": 40,
+      "ribbon": "40 % OFF",
+      "flash": { "units_left": 50, "ends_at": "2026-11-29T06:00:00.000Z" }
+    },
+    {
+      "product_id": "8a3e252b-8585-478d-b0aa-094b74b21953",
+      "variant_id": null,
+      "price_list": 1899900,
+      "price_final": 1329930,
+      "discount_pct": 30,
       "ribbon": "30 % OFF",
-      "flash": { "units_left": 5, "ends_at": "2026-11-30T03:00:00Z" }
+      "flash": null
     }
   ],
-  "products_total": 1
+  "products_total": 15
 }
 ```
 
@@ -416,52 +541,318 @@ El estado (`active` / `upcoming` / `ended`) sale de comparar el reloj inyectado 
 { "code": "NOT_FOUND", "message": "Campaña no encontrada", "correlationId": "uuid" }
 ```
 
+### GET /offers
+
+```bash
+curl 'http://localhost:4000/offers?category=mujer&page=1&limit=2'
+```
+
+**Response 200** (todo lo que tiene descuento en este momento, del mayor descuento al menor):
+```json
+{
+  "items": [
+    {
+      "product_id": "c2be1e14-2008-40de-98be-a19f3f1b7405",
+      "variant_id": null,
+      "name": "Zapatilla Running Negra",
+      "slug": "zapatilla-running-negra",
+      "price_list": 1299900,
+      "price_final": 779940,
+      "discount_pct": 40,
+      "ribbon": "40 % OFF",
+      "flash": { "units_left": 50, "ends_at": "2026-11-29T06:00:00.000Z" }
+    },
+    {
+      "product_id": "8a3e252b-8585-478d-b0aa-094b74b21953",
+      "variant_id": null,
+      "name": "Blazer Oficina",
+      "slug": "blazer-oficina",
+      "price_list": 1899900,
+      "price_final": 1329930,
+      "discount_pct": 30,
+      "ribbon": "30 % OFF",
+      "flash": null
+    }
+  ],
+  "total": 15,
+  "page": 1,
+  "limit": 2
+}
+```
+
+`flash` es el estado en vivo de la oferta relámpago: unidades que quedan y hora de fin. Cuando se agota o vence,
+el producto vuelve a su precio normal y `flash` pasa a `null`.
+
+### Token de gestión para probar en local
+
+Las rutas `/admin/*` leen la cookie `access_token`: un JWT firmado con `JWT_ACCESS_SECRET` que trae `sub` y `role`.
+Mientras no exista el módulo de cuentas, en local se puede firmar uno con el secreto de ejemplo del `.env`. Desde
+la raíz del repositorio:
+
+Linux, macOS o Git Bash:
+
+```sh
+TOKEN=$(node -e 'const { JwtService } = require(require.resolve(`@nestjs/jwt`, { paths: [`apps/api`] })); console.log(new JwtService({ secret: `changeme-jwt-access-secret` }).sign({ sub: `00000000-0000-4000-8000-0000000000ad`, role: `admin` }, { expiresIn: `1h` }))')
+```
+
+Windows PowerShell:
+
+```powershell
+$TOKEN = node -e 'const { JwtService } = require(require.resolve(`@nestjs/jwt`, { paths: [`apps/api`] })); console.log(new JwtService({ secret: `changeme-jwt-access-secret` }).sign({ sub: `00000000-0000-4000-8000-0000000000ad`, role: `admin` }, { expiresIn: `1h` }))'
+```
+
+El texto `changeme-jwt-access-secret` tiene que ser el mismo valor que `JWT_ACCESS_SECRET` en el `.env`. Sirve solo
+para desarrollo local: vale una hora y nunca se usa con un secreto real.
+
+> **Importante:** hoy las rutas `/admin/*` responden `500 INTERNAL_SERVER_ERROR` cuando la API corre con
+> `pnpm dev`. Para probarlas hay que levantar la API compilada: ver
+> [Qué falta o queda para después](#qué-falta-o-queda-para-después).
+
 ### POST /admin/discounts
 
 ```bash
 curl -X POST http://localhost:4000/admin/discounts \
   -H 'Content-Type: application/json' \
-  -b 'access_token=<jwt-admin>' \
+  -b "access_token=$TOKEN" \
   -d '{
     "type": "percentage",
-    "value": 3000,
-    "scope": "category",
-    "scope_id": "uuid-mujer",
+    "value": 1500,
+    "scope": "product",
+    "scope_id": "<uuid-producto>",
     "starts_at": "2026-11-29T03:00:00Z",
     "ends_at": "2026-11-30T03:00:00Z",
     "non_combinable": false
   }'
 ```
 
-**Response 201:** objeto `Discount` completo.
+- `type`: `percentage` (valor en puntos básicos: `1500` = 15 %), `fixed_amount` (centavos), `quantity_3x2` o
+  `quantity_2nd_half` (en estos dos `value` no se usa).
+- `scope`: `product`, `variant`, `category` o `collection`; `scope_id` es el `id` de ese producto, variante,
+  categoría o colección.
+- `ends_at` y `campaign_id` son opcionales (`null` = sin fin / sin campaña).
 
-**Response 403:** `{ "code": "FORBIDDEN", "message": "No tenés permisos para esta acción", "correlationId": "uuid" }`
+**Response 201:**
+```json
+{
+  "id": "9b297e8e-cf53-4a05-b55d-1b7fa2d56f47",
+  "type": "percentage",
+  "value": 1500,
+  "scope": "product",
+  "scope_id": "23049b04-6fcd-4094-bffd-2bb531eee92d",
+  "starts_at": "2026-11-29T03:00:00.000Z",
+  "ends_at": "2026-11-30T03:00:00.000Z",
+  "campaign_id": null,
+  "non_combinable": false
+}
+```
+
+`PATCH /admin/discounts/:id` recibe solo los campos que cambian (por ejemplo `{ "value": 2500 }`) y devuelve el
+descuento completo. `DELETE /admin/discounts/:id` responde `204` sin cuerpo.
+
+**Response 401** (sin cookie): `{ "code": "UNAUTHORIZED", "message": "No autenticado", "correlationId": "uuid" }`
+
+**Response 403** (rol sin permiso): `{ "code": "FORBIDDEN", "message": "No autorizado", "correlationId": "uuid" }`
+
+### POST /admin/campaigns
+
+```bash
+curl -X POST http://localhost:4000/admin/campaigns \
+  -H 'Content-Type: application/json' \
+  -b "access_token=$TOKEN" \
+  -d '{
+    "name": "Cyber Monday",
+    "slug": "cyber-monday",
+    "starts_at": "2026-12-07T03:00:00Z",
+    "ends_at": "2026-12-08T03:00:00Z",
+    "banner": {
+      "image_url": "/images/cyber-monday.jpg",
+      "text": "Cyber Monday: 25 % en Hombre",
+      "href": "/campanas/cyber-monday"
+    },
+    "theme": "cyber_monday",
+    "non_combinable": false
+  }'
+```
+
+`banner`, `theme` y `non_combinable` son opcionales. Las fechas van en UTC: las 00:00 de Argentina son las
+`03:00:00Z`.
+
+**Response 201:**
+```json
+{
+  "id": "56940881-f656-45e3-ac94-48425bee3a26",
+  "name": "Cyber Monday",
+  "slug": "cyber-monday",
+  "starts_at": "2026-12-07T03:00:00.000Z",
+  "ends_at": "2026-12-08T03:00:00.000Z",
+  "banner": {
+    "image_url": "/images/cyber-monday.jpg",
+    "text": "Cyber Monday: 25 % en Hombre",
+    "href": "/campanas/cyber-monday"
+  },
+  "theme": "cyber_monday",
+  "status": "upcoming",
+  "non_combinable": false
+}
+```
+
+**Response 422** (el `href` del banner apunta a otro sitio):
+```json
+{ "code": "INVALID_HREF", "message": "banner.href tiene que ser una ruta interna del sitio", "correlationId": "uuid" }
+```
+
+Para sumar un descuento ya creado a la campaña:
+
+```bash
+curl -X POST http://localhost:4000/admin/campaigns/<uuid-campaña>/discounts \
+  -H 'Content-Type: application/json' \
+  -b "access_token=$TOKEN" \
+  -d '{ "discount_id": "<uuid-descuento>" }'
+```
+
+**Response 201:** `{ "campaign_id": "<uuid-campaña>", "discount_id": "<uuid-descuento>" }`
+
+`DELETE /admin/campaigns/:id` borra la campaña **junto con sus descuentos y sus ofertas relámpago** y responde
+`204`. Una campaña que está corriendo responde `422 CAMPAIGN_ACTIVE`; una terminada solo la borra el rol `admin`.
+
+### POST /admin/coupons
+
+```bash
+curl -X POST http://localhost:4000/admin/coupons \
+  -H 'Content-Type: application/json' \
+  -b "access_token=$TOKEN" \
+  -d '{
+    "code": "HOLA10",
+    "type": "percentage",
+    "value": 1000,
+    "min_amount": 300000,
+    "max_uses": 500,
+    "max_uses_per_customer": 1,
+    "starts_at": "2026-11-01T03:00:00Z",
+    "expires_at": "2026-12-31T03:00:00Z"
+  }'
+```
+
+`code` va en mayúsculas, de 3 a 32 caracteres (letras, números, `_` y `-`). Opcionales: `min_amount`, `max_uses`,
+`max_uses_per_customer`, `first_purchase_only`, `category_ids` (hasta 50 categorías) y `expires_at`.
+
+**Response 201:**
+```json
+{
+  "id": "f2e7cf2e-5aa9-4a8c-a481-ff1c184d3f7b",
+  "code": "HOLA10",
+  "type": "percentage",
+  "value": 1000,
+  "min_amount": 300000,
+  "max_uses": 500,
+  "max_uses_per_customer": 1,
+  "first_purchase_only": false,
+  "category_ids": [],
+  "starts_at": "2026-11-01T03:00:00.000Z",
+  "expires_at": "2026-12-31T03:00:00.000Z",
+  "active": true,
+  "uses_count": 0
+}
+```
+
+Para darlo de baja: `PATCH /admin/coupons/:id` con `{ "active": false }`.
+
+### POST /admin/flash-offers
+
+```bash
+curl -X POST http://localhost:4000/admin/flash-offers \
+  -H 'Content-Type: application/json' \
+  -b "access_token=$TOKEN" \
+  -d '{
+    "product_id": "<uuid-producto>",
+    "discount_id": "<uuid-descuento>",
+    "stock": 2,
+    "starts_at": "2026-11-29T03:00:00Z",
+    "ends_at": "2026-11-29T09:00:00Z"
+  }'
+```
+
+La oferta usa un descuento que ya existe y que tiene que estar vigente durante toda la oferta
+(`422 DISCOUNT_INACTIVE` si no). `variant_id` es opcional.
+
+**Response 201:**
+```json
+{
+  "id": "47596217-3950-4cc7-91fc-a9fc3c738ccf",
+  "product_id": "23049b04-6fcd-4094-bffd-2bb531eee92d",
+  "variant_id": null,
+  "discount_id": "9b297e8e-cf53-4a05-b55d-1b7fa2d56f47",
+  "campaign_id": "56940881-f656-45e3-ac94-48425bee3a26",
+  "stock": 2,
+  "stock_sold": 0,
+  "starts_at": "2026-11-29T03:00:00.000Z",
+  "ends_at": "2026-11-29T09:00:00.000Z",
+  "status": "upcoming"
+}
+```
+
+`PATCH /admin/flash-offers/:id` acepta `discount_id`, `stock`, `starts_at` y `ends_at`, y solo mientras la oferta
+no empezó (`422 CANNOT_EDIT_ACTIVE` después).
 
 ### POST /admin/discounts/import
 
+El archivo es un CSV de texto (UTF-8, hasta 1 MB y 1000 filas) con este encabezado exacto y un descuento por fila:
+
+```csv
+type,value,scope,scope_id,starts_at,ends_at,campaign_id,non_combinable
+percentage,1000,category,<uuid-categoría>,2026-12-07T03:00:00Z,2026-12-08T03:00:00Z,,false
+quantity_3x2,1,category,<uuid-categoría>,2026-12-07T03:00:00Z,,,false
+```
+
+`ends_at` y `campaign_id` pueden ir vacíos. Una celda que empieza con `=`, `+`, `-` o `@` se rechaza (evita
+fórmulas al abrir el archivo en una planilla).
+
 ```bash
 curl -X POST http://localhost:4000/admin/discounts/import \
-  -b 'access_token=<jwt-admin>' \
+  -b "access_token=$TOKEN" \
   -F 'file=@descuentos.csv'
 ```
 
 **Response 202:**
 ```json
 {
-  "job_id": "import-uuid",
+  "job_id": "81d94671-ac39-41c7-b44c-1d20f9b2eade",
   "status": "accepted",
-  "message": "Importación en proceso. Consultá el estado con GET /admin/discounts/import/import-uuid"
+  "message": "Importación en proceso. Consultá el estado con GET /admin/discounts/import/81d94671-ac39-41c7-b44c-1d20f9b2eade"
 }
 ```
+
+Los descuentos se crean en segundo plano. El resultado se consulta con el `job_id` (se guarda 24 horas):
+
+```bash
+curl http://localhost:4000/admin/discounts/import/<job_id> -b "access_token=$TOKEN"
+```
+
+**Response 200** (dos filas importadas y una rechazada; `row` es la línea del archivo, el encabezado es la 1):
+```json
+{
+  "job_id": "81d94671-ac39-41c7-b44c-1d20f9b2eade",
+  "status": "completed",
+  "total_rows": 3,
+  "imported": 2,
+  "errors": [
+    { "row": 4, "field": "value", "reason": "la celda no puede empezar con =, +, - o @" }
+  ]
+}
+```
+
+`status` es `processing`, `completed` o `failed`. Sin archivo, con otro encabezado o con más de 1000 filas:
+`400 BAD_REQUEST`. Si ninguna fila es válida: `422 NO_VALID_ROWS`.
 
 ### GET /admin/pricing/preview
 
 ```bash
-curl 'http://localhost:4000/admin/pricing/preview?product_id=uuid&at=2026-11-29T03:00:00Z' \
-  -b 'access_token=<jwt-admin>'
+curl 'http://localhost:4000/admin/pricing/preview?product_id=<uuid-producto>&at=2026-11-29T03:00:00Z' \
+  -b "access_token=$TOKEN"
 ```
 
-**Response 200:** igual estructura que un ítem de `POST /pricing/products`, con los descuentos que estarían vigentes en esa fecha.
+**Response 200:** igual estructura que un ítem de `POST /pricing/products` (el primer ejemplo de esta sección es
+esta misma respuesta), con los descuentos que estarían vigentes en esa fecha. `variant_id` es opcional.
 
 **Response 400:** `{ "code": "INVALID_DATE", "message": "El parámetro 'at' debe ser una fecha ISO-8601 válida", "correlationId": "uuid" }`
 
@@ -470,36 +861,91 @@ curl 'http://localhost:4000/admin/pricing/preview?product_id=uuid&at=2026-11-29T
 ```bash
 curl -X POST http://localhost:4000/internal/promotions/flash-stock/decrement \
   -H 'Content-Type: application/json' \
-  -H 'X-Internal-Token: ${INTERNAL_API_SECRET}' \
-  -d '{ "flash_offer_id": "uuid-fo", "quantity": 1, "order_id": "uuid-orden" }'
+  -H 'X-Internal-Token: changeme-internal-secret' \
+  -d '{ "flash_offer_id": "<uuid-oferta>", "quantity": 1, "order_id": "11111111-1111-4111-8111-111111111111" }'
 ```
 
-**Response 200:** `{ "stock_remaining": 4 }`
+El valor de `X-Internal-Token` es el de `INTERNAL_API_SECRET` en el `.env` (`changeme-internal-secret` es el de
+ejemplo). `order_id` tiene que ser un UUID.
 
-**Response 409:** `{ "code": "FLASH_OFFER_SOLD_OUT", "message": "El stock de la oferta relámpago se agotó", "correlationId": "uuid" }`
+**Response 200:** `{ "stock_remaining": 1 }`
+
+Cuando se vende la última unidad la respuesta es `{ "stock_remaining": 0 }`, la oferta pasa a `sold_out`, se emite
+`flash_offer.sold_out` y el producto vuelve a su precio normal.
+
+**Response 409** (ya no queda stock): `{ "code": "FLASH_OFFER_SOLD_OUT", "message": "El stock de la oferta relámpago se agotó", "correlationId": "uuid" }`
+
+**Response 401** (sin el header o con otro valor): `{ "code": "UNAUTHORIZED", "message": "Invalid internal token", "correlationId": "uuid" }`
 
 ---
 
 ## Semilla de promociones
 
 ```bash
-pnpm --filter @aurora/api seed:promotions
-# o como parte de la semilla completa:
+pnpm seed:promotions
+# o como parte de la semilla completa (catálogo + promociones):
 pnpm db:seed
 ```
 
-La semilla crea (idempotente con upsert; requiere `pnpm seed:catalog` antes):
+Termina con una línea `{"msg":"promotions.seed done", ...}` que trae los `id` creados (`campaignId`,
+`flashOfferId`, `couponId`, `flashProductId`, `mujerCategoryId`).
+
+La semilla crea (idempotente con upsert: se puede correr las veces que haga falta y deja siempre lo mismo;
+requiere `pnpm seed:catalog` antes):
 - Descuento de categoría "Mujer 20 %" (scope: `category`, vigente siempre).
 - Campaña "Black Friday" con `starts_at = 2026-11-29T03:00:00Z` / `ends_at = 2026-11-30T03:00:00Z` (00:00 Argentina), descuento directo 30 % en categoría Mujer, `theme: black_friday`, `non_combinable: true`.
-- Oferta relámpago en `zapatilla-running-negra` durante el Black Friday (**50** unidades; descuento propio 40 % mientras el stock viva).
-- Cupón `BFRIDAY30`: 30 % OFF, mínimo $5 000 (500000 centavos), 1000 usos totales, 1 por cliente.
+- Oferta relámpago en `zapatilla-running-negra` durante las primeras tres horas del Black Friday (hasta `2026-11-29T06:00:00Z`; **50** unidades; descuento propio 40 % mientras el stock viva).
+- Cupón `BFRIDAY30`: 30 % OFF, mínimo $5 000 (500000 centavos), 1000 usos totales, 1 por cliente, vigente solo durante el Black Friday.
 - Cuotas: 3, 6 y 12 cuotas sin interés.
 
-Para probar el Black Friday con reloj simulado (variable de entorno; la lee `dateProviderFromEnv` / `DATE_PROVIDER`):
+Volver a correrla también **reinicia** la demo: la campaña vuelve a `upcoming` y la oferta relámpago a 50 unidades
+sin vender.
 
-```bash
-PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions
+### Ver el Black Friday activo (reloj simulado)
+
+La campaña tiene fecha fija, así que con el reloj real se ve como `upcoming` antes del 29/11/2026 y como
+terminada después. `PROMOTIONS_CLOCK_NOW` congela el reloj del módulo en el instante que se le indique. Con la API
+detenida:
+
+Linux, macOS o Git Bash:
+
+```sh
+PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm dev
 ```
+
+Windows PowerShell:
+
+```powershell
+$env:PROMOTIONS_CLOCK_NOW = '2026-11-29T03:00:00Z'; pnpm dev
+```
+
+(También se puede descomentar la línea de `PROMOTIONS_CLOCK_NOW` en el `.env`.)
+
+En el primer minuto, el trabajo `promotions.campaign-transitions` pasa la campaña a `active` y emite
+`campaign.started`. A partir de ahí:
+
+```sh
+curl http://localhost:4000/campaigns/active
+# → la campaña "black-friday" con "status":"active"
+curl 'http://localhost:4000/offers?limit=2'
+# → "total":15; primero la zapatilla con 40 % y "flash":{"units_left":50,...}, después productos con 30 %
+curl -X POST http://localhost:4000/coupons/validate -H 'Content-Type: application/json' -d '{ "code": "BFRIDAY30", "subtotal": 700000 }'
+# → {"valid":true,"discount_type":"percentage","discount_value":3000,"discount_amount":210000}
+```
+
+Qué respeta el reloj simulado y qué no:
+
+| Usa `PROMOTIONS_CLOCK_NOW` | Usa siempre el reloj del sistema |
+|---|---|
+| `GET /campaigns/*`, `GET /offers` | `POST /pricing/products`, `POST /pricing/cart` |
+| `POST /coupons/validate` | Reglas de gestión (`/admin/*`): qué campaña está corriendo o terminada |
+| Trabajo de transiciones de campaña y sus eventos | |
+
+Para ver el precio de un producto en otra fecha sin tocar el reloj está `GET /admin/pricing/preview?at=...`.
+Al terminar la demo, quitá la variable (en PowerShell: `Remove-Item Env:PROMOTIONS_CLOCK_NOW`) y volvé a correr
+`pnpm seed:promotions` para dejar la campaña como estaba.
+
+Las pruebas automáticas no necesitan la variable: inyectan su propio reloj.
 
 ---
 
@@ -517,7 +963,7 @@ PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z pnpm --filter @aurora/api exec vitest 
 
 ## Contratos que respeta
 
-- `docs/handoff/catalog-api.md` (E3): usa `price_list`, `category_id`, `collection_id` de los productos; recibe eventos `product.updated` de la cola `catalog` para invalidar caché.
+- `docs/handoff/catalog-api.md` (E3): usa `price_list`, `category_id`, `collection_id` de los productos; recibe eventos `product.updated` de la cola `catalog` para invalidar caché. Ese contrato no se modificó; queda una diferencia sin resolver con su cliente de precios (ver [Qué falta o queda para después](#qué-falta-o-queda-para-después)).
 - `docs/handoff/plataforma.md` (E1): estructura del monorepo, puertos, BullMQ, Redis.
 
 ## Contratos que deja para otros módulos
@@ -574,6 +1020,18 @@ pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions/
 
 Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz corre lint, tipos y el conjunto de pruebas del monorepo.
 
+Los cinco criterios de aceptación del pedido y dónde se comprueban:
+
+| Criterio del pedido | Prueba |
+|---|---|
+| 20 % por categoría y 30 % por campaña → 30 % (gana el mayor) | `services/pricing.service.test.ts`, `seed/promotions.seed.integration.spec.ts` |
+| 3x2 cobra 2 de 3 unidades iguales | `services/cart-pricing.service.test.ts`, `services/pricing-rules.test.ts` |
+| Un cupón con mínimo devuelve cuánto falta si no se llega | `services/coupon.service.test.ts`, `services/cart-pricing.service.test.ts` |
+| El Black Friday de ejemplo se activa solo a las 00:00 hora argentina (reloj simulado) | `workers/campaign-transition.processor.integration.spec.ts`, `seed/promotions.seed.integration.spec.ts` |
+| La oferta relámpago se agota y vuelve al precio normal | `services/flash-offer.service.integration.spec.ts`, `services/pricing.service.integration.spec.ts` |
+
+El resto de los criterios de la especificación (los `CA-n.m`) y otras comprobaciones:
+
 | Criterio | Prueba |
 |---|---|
 | CA-1.1 a CA-1.4, CA-1.6, CA-1.7 | `services/pricing.service.test.ts` |
@@ -612,3 +1070,32 @@ Necesita Docker (PostgreSQL de prueba) y Node 24. `pnpm run verify` en la raíz 
 - Filtro por colección en `/offers` (igual que el pendiente de `/search` en E3).
 - Circuit breaker en `PromotionsCacheService` si Redis se degrada de forma sostenida.
 - `date-fns-tz` figura en ADR-008 para parsear fechas de gestión con zona; hoy las rutas públicas comparan instantes UTC con `DATE_PROVIDER` (suficiente mientras las fechas se guarden ya convertidas).
+- **Las rutas `/admin/*` responden `500` con `pnpm dev`.** Con una cookie válida, todas las rutas de gestión (las
+  de promociones y las de catálogo) devuelven `500 INTERNAL_SERVER_ERROR` cuando la API corre en modo desarrollo.
+  `RolesGuard` (`apps/api/src/modules/catalog/guards/roles.guard.ts`) recibe `Reflector` por el constructor sin
+  `@Inject(Reflector)`, y el modo desarrollo (`tsx`) no genera los metadatos de tipos que Nest necesita para
+  inyectarlo. Con la API compilada funcionan bien. Mientras no se corrija el guard, para probar gestión en local:
+
+  ```sh
+  pnpm --filter @aurora/api build
+  cd apps/api
+  node dist/main.js
+  ```
+
+  (`Ctrl+C` para detenerla y `cd ../..` para volver a la raíz.) Las pruebas automáticas no lo detectan porque no
+  pasan por `tsx`.
+- **El reloj simulado no llega al motor de precios.** `POST /pricing/products` y `POST /pricing/cart` calculan
+  siempre con el reloj del sistema: con `PROMOTIONS_CLOCK_NOW` en el Black Friday, `/offers` y `/campaigns/*`
+  muestran el 30 %, pero `/pricing/*` sigue devolviendo el precio de hoy. La demo completa de la campaña fuera de
+  su fecha se ve en los listados y en `GET /admin/pricing/preview`.
+- **El catálogo todavía no muestra el precio final.** El cliente de precios del catálogo
+  (`apps/api/src/modules/catalog/services/pricing.client.ts`) espera `GET {E4_API_URL}/prices?product_ids=...`,
+  una ruta que este módulo no expone (el precio se pide con `POST /pricing/products`). Aunque se complete
+  `E4_API_URL`, `price_final` de `/products` y `/search` sigue en `null`. Hay que acordar entre catálogo y
+  promociones cuál de los dos se adapta; mientras tanto las webs pueden pedir el precio directo a
+  `POST /pricing/products`.
+- No hay rutas para listar descuentos, campañas, cupones ni ofertas relámpago, ni para cargar los planes de cuotas
+  (hoy salen solo de la semilla). El backoffice las va a necesitar.
+- `GET /metrics` está sin autenticación y solo junta las métricas de este módulo; al sumar las de otros hay que
+  compartir el registro o mover la ruta a un módulo común.
+- `PROMOTIONS_CACHE_TTL_FLASH` está definida pero ninguna clave la usa todavía.

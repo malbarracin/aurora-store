@@ -4,6 +4,7 @@ Esta guía levanta el proyecto localmente desde un clon limpio. Los valores del 
 
 Problemas frecuentes: [`problemas-comunes.md`](problemas-comunes.md).  
 Operación del catálogo (semilla, Meilisearch, BullMQ, stock): [`../operacion/catalogo.md`](../operacion/catalogo.md).
+Operación de precios y campañas (semilla, reloj simulado, cola, caché): [`../operacion/promociones.md`](../operacion/promociones.md).
 
 ## 1. Requisitos
 
@@ -84,9 +85,19 @@ Para desarrollo local no hace falta cambiar el `.env`. Variables importantes:
 | `INTERNAL_API_SECRET` | Header `X-Internal-Token` (stock interno) | Solo local de ejemplo |
 | `JWT_ACCESS_SECRET` | Cookie `access_token` (admin catálogo) | Misma clave que cuentas |
 | `HOME_FEATURED_MAX`, `HOME_BEST_SELLERS_MAX` | Límites del home | 12 y 8 por defecto |
+| `PROMOTIONS_FREE_SHIPPING_THRESHOLD` | Subtotal en centavos desde el que el envío es gratis | `5000000` ($50 000); `0` = nunca gratis por monto |
+| `PROMOTIONS_SHIPPING_AMOUNT` | Costo del envío estándar en centavos | `150000` ($1 500) |
+| `PROMOTIONS_CACHE_TTL_PRODUCT` | Segundos que se guarda en Redis el precio de un producto | `60` |
+| `PROMOTIONS_CACHE_TTL_CAMPAIGN` | Segundos que se guardan los listados de ofertas y de productos de campaña | `30` |
+| `PROMOTIONS_CACHE_TTL_FLASH` | Reservada para ofertas relámpago (hoy sin uso) | `10` |
+| `PROMOTIONS_CLOCK_NOW` | Reloj simulado para demo y pruebas (fecha ISO-8601 en UTC) | Dejarla comentada; ver la guía de operación |
 | `NEXT_PUBLIC_API_URL` | API para las webs | `http://localhost:4000` |
 
+Las variables `PROMOTIONS_*` tienen valor por defecto: si tu `.env` es anterior y no las tiene, la API arranca
+igual. Los montos van siempre en centavos de peso (`150000` = $1 500).
+
 Detalle del catálogo: [`../handoff/catalog-api.md`](../handoff/catalog-api.md).
+Detalle de precios y campañas: [`../handoff/promotions-api.md`](../handoff/promotions-api.md).
 
 ## 3. Levantar
 
@@ -95,10 +106,18 @@ docker compose up -d --wait
 pnpm install --frozen-lockfile
 pnpm db:migrate
 pnpm seed:catalog
+pnpm seed:promotions
 pnpm dev
 ```
 
-`pnpm seed:catalog` carga 60 productos con variantes, stock y fotos e indexa Meilisearch. También sirve `pnpm db:seed`.
+`pnpm seed:catalog` carga 60 productos con variantes, stock y fotos e indexa Meilisearch. Termina con una línea
+`{"msg":"catalog.seed done", ... "products":60, ...}`.
+
+`pnpm seed:promotions` carga los datos de demo de precios: un 20 % en la categoría Mujer, la campaña Black Friday
+(29/11/2026), el cupón `BFRIDAY30`, una oferta relámpago y las cuotas. Necesita el catálogo ya cargado y termina
+con `{"msg":"promotions.seed done", ...}`.
+
+`pnpm db:seed` corre las dos semillas en ese orden. Todas se pueden repetir: dejan siempre los mismos datos.
 
 `pnpm dev` inicia:
 
@@ -121,6 +140,7 @@ cp .env.example .env
 docker compose up -d --wait
 pnpm db:migrate
 pnpm seed:catalog
+pnpm seed:promotions
 pnpm dev
 ```
 
@@ -136,6 +156,9 @@ curl --fail http://localhost:7700/health
 curl --fail http://localhost:9000/minio/health/live
 curl --fail http://localhost:8025/api/v1/info
 curl -s 'http://localhost:4000/search?q=zapatila%20negra' | jq '.total'
+curl -s 'http://localhost:4000/offers?limit=1' | jq '.total'
+curl --fail http://localhost:4000/campaigns/upcoming
+curl --fail http://localhost:4000/metrics
 pnpm test
 pnpm build
 ```
@@ -147,9 +170,17 @@ Resultados esperados:
 - Meilisearch: `{"status":"available"}`.
 - MinIO y Mailpit: `200` / JSON de info.
 - `/search?q=zapatila%20negra`: `total` > 0 tras la semilla.
+- `/offers?limit=1`: `15` tras la semilla de promociones (los productos de Mujer, con 20 %).
+- `/campaigns/upcoming`: `200` con `{"items":[...]}`. La lista está vacía si la fecha de hoy es posterior al
+  29/11/2026: la campaña de demo ya pasó (para verla activa, ver
+  [`../operacion/promociones.md`](../operacion/promociones.md)).
+- `/metrics`: texto con líneas que empiezan con `promotions_`.
 - Pruebas verdes y build sin errores.
 
-Usuarios de demo: los de la semilla de catálogo son datos de productos (no cuentas de backoffice). Para admin JWT usá el flujo de cuentas cuando esté disponible, o el secret local solo en pruebas controladas.
+Los comandos con `| jq` necesitan [jq](https://jqlang.github.io/jq/) instalado (`jq --version`); sin jq, corré
+el `curl` solo y mirá el campo en el JSON.
+
+Usuarios de demo: los de la semilla de catálogo son datos de productos (no cuentas de backoffice). Para admin JWT usá el flujo de cuentas cuando esté disponible, o el secret local solo en pruebas controladas (cómo firmar un token local: [`../handoff/promotions-api.md`](../handoff/promotions-api.md#token-de-gestión-para-probar-en-local)).
 
 ## 5. Apagar, resetear y desinstalar
 

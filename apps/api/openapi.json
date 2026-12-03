@@ -42,99 +42,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "example": "mujer",
-              "type": "string"
-            }
-          },
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "description": "Slug de categoría",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "collection",
-            "required": false,
-            "in": "query",
-            "description": "Slug de colección",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "color",
-            "required": false,
-            "in": "query",
-            "description": "Color de variante",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "size",
-            "required": false,
-            "in": "query",
-            "description": "Talle de variante",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "min_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio mínimo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "max_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio máximo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "order",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "newest",
-              "type": "string",
-              "enum": [
-                "price_asc",
-                "price_desc",
-                "newest",
-                "best_seller",
-                "relevance"
-              ]
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
+              "example": "mujer"
             }
           }
         ],
@@ -173,8 +81,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "example": "nueva-temporada",
-              "type": "string"
+              "example": "nueva-temporada"
             }
           }
         ],
@@ -198,99 +105,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "example": "nueva-temporada",
-              "type": "string"
-            }
-          },
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "description": "Slug de categoría",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "collection",
-            "required": false,
-            "in": "query",
-            "description": "Slug de colección",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "color",
-            "required": false,
-            "in": "query",
-            "description": "Color de variante",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "size",
-            "required": false,
-            "in": "query",
-            "description": "Talle de variante",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "min_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio mínimo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "max_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio máximo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "order",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "newest",
-              "type": "string",
-              "enum": [
-                "price_asc",
-                "price_desc",
-                "newest",
-                "best_seller",
-                "relevance"
-              ]
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
+              "example": "nueva-temporada"
             }
           }
         ],
@@ -308,99 +123,7 @@
     "/products": {
       "get": {
         "operationId": "CatalogController_listProducts",
-        "parameters": [
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "description": "Slug de categoría",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "collection",
-            "required": false,
-            "in": "query",
-            "description": "Slug de colección",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "color",
-            "required": false,
-            "in": "query",
-            "description": "Color de variante",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "size",
-            "required": false,
-            "in": "query",
-            "description": "Talle de variante",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "min_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio mínimo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "max_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio máximo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "order",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "newest",
-              "type": "string",
-              "enum": [
-                "price_asc",
-                "price_desc",
-                "newest",
-                "best_seller",
-                "relevance"
-              ]
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Listado paginado con facetas"
@@ -421,8 +144,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "example": "zapatilla-running-negra",
-              "type": "string"
+              "example": "zapatilla-running-negra"
             }
           }
         ],
@@ -458,91 +180,7 @@
     "/search": {
       "get": {
         "operationId": "SearchController_search",
-        "parameters": [
-          {
-            "name": "q",
-            "required": true,
-            "in": "query",
-            "description": "Texto de búsqueda (obligatorio)",
-            "schema": {
-              "example": "zapatila negra",
-              "type": "string"
-            }
-          },
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "description": "Slug de categoría",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "color",
-            "required": false,
-            "in": "query",
-            "description": "Color",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "size",
-            "required": false,
-            "in": "query",
-            "description": "Talle",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "min_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio mínimo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "max_price",
-            "required": false,
-            "in": "query",
-            "description": "Precio máximo en centavos ARS",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "in_stock",
-            "required": false,
-            "in": "query",
-            "description": "Solo con stock",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Resultados paginados con facetas"
@@ -560,18 +198,7 @@
     "/search/autocomplete": {
       "get": {
         "operationId": "SearchController_autocomplete",
-        "parameters": [
-          {
-            "name": "q",
-            "required": true,
-            "in": "query",
-            "description": "Prefijo de búsqueda (mín. 2 caracteres)",
-            "schema": {
-              "example": "zap",
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Lista de sugerencias"
@@ -606,42 +233,7 @@
     "/admin/products": {
       "get": {
         "operationId": "AdminCatalogController_listProducts",
-        "parameters": [
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "draft",
-                "published",
-                "archived"
-              ]
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Listado paginado de productos"
@@ -660,16 +252,6 @@
       "post": {
         "operationId": "AdminCatalogController_createProduct",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductDto"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
             "description": "Producto creado (status=draft)"
@@ -689,16 +271,7 @@
     "/admin/products/{id}": {
       "get": {
         "operationId": "AdminCatalogController_getProduct",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Producto completo"
@@ -716,26 +289,7 @@
       },
       "patch": {
         "operationId": "AdminCatalogController_updateProduct",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProductDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Producto actualizado"
@@ -755,16 +309,7 @@
     "/admin/products/{id}/publish": {
       "patch": {
         "operationId": "AdminCatalogController_publishProduct",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Producto publicado"
@@ -784,16 +329,7 @@
     "/admin/products/{id}/archive": {
       "patch": {
         "operationId": "AdminCatalogController_archiveProduct",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Producto archivado"
@@ -813,16 +349,7 @@
     "/admin/products/{id}/photos": {
       "post": {
         "operationId": "AdminCatalogController_uploadPhoto",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "201": {
             "description": "Foto creada"
@@ -842,26 +369,7 @@
     "/admin/products/{id}/photos/order": {
       "patch": {
         "operationId": "AdminCatalogController_reorderPhotos",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhotosOrderDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Fotos en el nuevo orden"
@@ -881,24 +389,7 @@
     "/admin/products/{id}/photos/{photoId}": {
       "delete": {
         "operationId": "AdminCatalogController_deletePhoto",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "photoId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "204": {
             "description": "Foto eliminada"
@@ -919,16 +410,6 @@
       "post": {
         "operationId": "AdminCatalogController_createCategory",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCategoryDto"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
             "description": "Categoría creada"
@@ -948,26 +429,7 @@
     "/admin/categories/{id}": {
       "patch": {
         "operationId": "AdminCatalogController_updateCategory",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCategoryDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Categoría actualizada"
@@ -988,16 +450,6 @@
       "post": {
         "operationId": "AdminCatalogController_createCollection",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCollectionDto"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
             "description": "Colección creada"
@@ -1017,26 +469,7 @@
     "/admin/collections/{id}": {
       "patch": {
         "operationId": "AdminCatalogController_updateCollection",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCollectionDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Colección actualizada"
@@ -1056,26 +489,7 @@
     "/admin/collections/{id}/products": {
       "post": {
         "operationId": "AdminCatalogController_associateProduct",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssociateCollectionProductDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Colección con producto asociado"
@@ -1095,24 +509,7 @@
     "/admin/collections/{id}/products/{productId}": {
       "delete": {
         "operationId": "AdminCatalogController_dissociateProduct",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "productId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "204": {
             "description": "Asociación eliminada"
@@ -1132,26 +529,7 @@
     "/admin/products/{id}/variants": {
       "post": {
         "operationId": "AdminVariantsController_createVariant",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateVariantDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "201": {
             "description": "Variante creada"
@@ -1171,26 +549,7 @@
     "/admin/variants/{id}": {
       "patch": {
         "operationId": "AdminVariantsController_updateVariant",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateVariantDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Variante actualizada"
@@ -1208,16 +567,7 @@
       },
       "delete": {
         "operationId": "AdminVariantsController_deleteVariant",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "204": {
             "description": "Variante eliminada"
@@ -1237,26 +587,7 @@
     "/admin/variants/{id}/stock-adjustments": {
       "post": {
         "operationId": "AdminVariantsController_adjustStock",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockAdjustmentDto"
-              }
-            }
-          }
-        },
+        "parameters": [],
         "responses": {
           "201": {
             "description": "Ajuste registrado y stock actualizado"
@@ -1365,11 +696,46 @@
                 "properties": {
                   "code": {
                     "type": "string",
+                    "maxLength": 64,
                     "example": "BFRIDAY30"
                   },
                   "subtotal": {
                     "type": "integer",
+                    "minimum": 0,
+                    "description": "Centavos, ya con descuentos y promociones",
                     "example": 700000
+                  },
+                  "customer_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Para comprobar usos por cliente y primera compra"
+                  },
+                  "items": {
+                    "type": "array",
+                    "description": "Ítems del carrito: con ellos se comprueba si el cupón es combinable y si alguno es de sus categorías",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "product_id",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "product_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "variant_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 999
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -1378,16 +744,16 @@
         },
         "responses": {
           "200": {
-            "description": "valid true/false con motivo"
+            "description": "valid: true con discount_type, discount_value y discount_amount; o valid: false con reason (NOT_FOUND, MAX_USES_REACHED, CUSTOMER_MAX_USES_REACHED, FIRST_PURCHASE_ONLY, BELOW_MINIMUM con missing_amount, NOT_COMBINABLE, NO_ELIGIBLE_ITEMS). Un cupón vencido responde NOT_FOUND."
           },
           "400": {
-            "description": "BAD_REQUEST"
+            "description": "BAD_REQUEST: datos inválidos o producto inexistente en items"
           },
           "429": {
-            "description": "TOO_MANY_REQUESTS"
+            "description": "TOO_MANY_REQUESTS: más de 20 pedidos con cupón en 60 s desde la misma IP (Retry-After)"
           }
         },
-        "summary": "Dice si un cupon aplica a un subtotal o a un carrito y, si no, por que",
+        "summary": "Dice si un cupón aplica a un subtotal o a un carrito y, si no, por qué",
         "tags": [
           "coupons"
         ]
@@ -1402,7 +768,7 @@
             "description": "{ items: Campaign[] } con fechas, banner, tema y status active"
           }
         },
-        "summary": "Campanas que estan corriendo ahora",
+        "summary": "Campañas que están corriendo ahora",
         "tags": [
           "campaigns"
         ]
@@ -1414,10 +780,10 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "{ items: Campaign[] } con status upcoming"
+            "description": "{ items: Campaign[] } con status upcoming, de la más cercana a la más lejana"
           }
         },
-        "summary": "Campanas que empiezan en los proximos 7 dias",
+        "summary": "Campañas que empiezan en los próximos 7 días",
         "tags": [
           "campaigns"
         ]
@@ -1432,20 +798,19 @@
             "required": true,
             "in": "path",
             "schema": {
-              "example": "black-friday",
-              "type": "string"
+              "example": "black-friday"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Campaign con products"
+            "description": "Campaign más non_combinable, products (hasta 100, del mayor descuento al menor) y products_total"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: no hay una campaña con ese slug"
           }
         },
-        "summary": "Detalle de una campana: fechas, banner, tema, estado y productos con su precio",
+        "summary": "Detalle de una campaña: fechas, banner, tema, estado y productos con su precio",
         "tags": [
           "campaigns"
         ]
@@ -1456,13 +821,12 @@
         "operationId": "CampaignsController_offers",
         "parameters": [
           {
-            "name": "page",
+            "name": "category",
             "required": false,
             "in": "query",
+            "description": "Slug de la categoría",
             "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
+              "type": "string"
             }
           },
           {
@@ -1477,20 +841,22 @@
             }
           },
           {
-            "name": "category",
+            "name": "page",
             "required": false,
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "{ items, total, page, limit }"
+            "description": "{ items, total, page, limit }; cada ítem trae precio de lista, precio final, discount_pct, ribbon y flash"
           },
           "400": {
-            "description": "BAD_REQUEST"
+            "description": "BAD_REQUEST: page, limit o category inválidos"
           }
         },
         "summary": "Productos con descuento vigente, del mayor porcentaje al menor",
@@ -1508,120 +874,9 @@
             "description": "Texto en formato exposition de Prometheus"
           }
         },
-        "summary": "Metricas Prometheus (promotions y defaults del proceso)",
+        "summary": "Métricas Prometheus (promotions y defaults del proceso)",
         "tags": [
           "metrics"
-        ]
-      }
-    },
-    "/admin/discounts": {
-      "post": {
-        "operationId": "AdminDiscountsController_create",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": "Descuento creado"
-          },
-          "400": {
-            "description": "BAD_REQUEST"
-          },
-          "401": {
-            "description": "UNAUTHORIZED: sin sesion"
-          },
-          "403": {
-            "description": "FORBIDDEN: el rol no es admin ni marketing"
-          },
-          "422": {
-            "description": "SCOPE_NOT_FOUND / CAMPAIGN_NOT_FOUND"
-          }
-        },
-        "summary": "Crear un descuento (directo o promocion por cantidad)",
-        "tags": [
-          "admin-promotions"
-        ],
-        "security": [
-          {
-            "access_token": []
-          }
-        ]
-      }
-    },
-    "/admin/discounts/{id}": {
-      "patch": {
-        "operationId": "AdminDiscountsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Descuento actualizado"
-          },
-          "401": {
-            "description": "UNAUTHORIZED: sin sesion"
-          },
-          "403": {
-            "description": "FORBIDDEN: el rol no es admin ni marketing"
-          },
-          "404": {
-            "description": "NOT_FOUND"
-          }
-        },
-        "summary": "Editar un descuento; invalida la cache de precios",
-        "tags": [
-          "admin-promotions"
-        ],
-        "security": [
-          {
-            "access_token": []
-          }
-        ]
-      },
-      "delete": {
-        "operationId": "AdminDiscountsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Descuento eliminado"
-          },
-          "401": {
-            "description": "UNAUTHORIZED: sin sesion"
-          },
-          "403": {
-            "description": "FORBIDDEN: el rol no es admin ni marketing"
-          },
-          "404": {
-            "description": "NOT_FOUND"
-          },
-          "422": {
-            "description": "CAMPAIGN_ACTIVE / DISCOUNT_IN_USE"
-          }
-        },
-        "summary": "Eliminar un descuento",
-        "tags": [
-          "admin-promotions"
-        ],
-        "security": [
-          {
-            "access_token": []
-          }
         ]
       }
     },
@@ -1629,70 +884,272 @@
       "post": {
         "operationId": "AdminImportController_upload",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "CSV con encabezado type,value,scope,scope_id,starts_at,ends_at,campaign_id,non_combinable"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
-            "description": "Importacion aceptada"
+            "description": "Importación aceptada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "job_id": "00000000-0000-4000-8000-000000000060",
+                    "status": "accepted",
+                    "message": "Importación en proceso. Consultá el estado con GET /admin/discounts/import/00000000-0000-4000-8000-000000000060"
+                  }
+                }
+              }
+            }
           },
           "400": {
-            "description": "BAD_REQUEST"
+            "description": "BAD_REQUEST: falta el archivo, está vacío, el encabezado no coincide o supera las 1000 filas"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
             "description": "FORBIDDEN: el rol no es admin ni marketing"
           },
           "422": {
-            "description": "NO_VALID_ROWS"
+            "description": "NO_VALID_ROWS: ninguna fila tiene formato válido (details trae el motivo de cada una)"
           }
         },
-        "summary": "Carga masiva de descuentos por CSV",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Carga masiva de descuentos por CSV (hasta 1000 filas, 1 MB); se procesa en segundo plano",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
     "/admin/discounts/import/{job_id}": {
       "get": {
         "operationId": "AdminImportController_status",
-        "parameters": [
-          {
-            "name": "job_id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
-            "description": "Estado del trabajo"
+            "description": "Estado del trabajo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "job_id": "00000000-0000-4000-8000-000000000060",
+                    "status": "completed",
+                    "total_rows": 500,
+                    "imported": 498,
+                    "errors": [
+                      {
+                        "row": 12,
+                        "field": "value",
+                        "reason": "debe ser mayor a 0"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
             "description": "FORBIDDEN: el rol no es admin ni marketing"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: no hay una importación con ese job_id (se guardan 24 horas)"
           }
         },
-        "summary": "Estado de una carga masiva",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Estado de una carga masiva: filas importadas y filas con error",
+        "tags": [
+          "admin-promotions"
+        ]
+      }
+    },
+    "/admin/discounts": {
+      "post": {
+        "operationId": "AdminDiscountsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "type": "percentage",
+                  "value": 3000,
+                  "scope": "category",
+                  "scope_id": "00000000-0000-4000-8000-000000000010",
+                  "starts_at": "2026-11-29T03:00:00Z",
+                  "ends_at": "2026-11-30T03:00:00Z",
+                  "campaign_id": null,
+                  "non_combinable": false
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Descuento creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000020",
+                    "type": "percentage",
+                    "value": 3000,
+                    "scope": "category",
+                    "scope_id": "00000000-0000-4000-8000-000000000010",
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "ends_at": "2026-11-30T03:00:00Z",
+                    "campaign_id": null,
+                    "non_combinable": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: datos inválidos"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesión"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "422": {
+            "description": "SCOPE_NOT_FOUND: scope_id no existe. CAMPAIGN_NOT_FOUND: campaign_id no existe"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Crear un descuento (directo o promoción por cantidad)",
+        "tags": [
+          "admin-promotions"
+        ]
+      }
+    },
+    "/admin/discounts/{id}": {
+      "patch": {
+        "operationId": "AdminDiscountsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "value": 4000
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Descuento actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000020",
+                    "type": "percentage",
+                    "value": 4000,
+                    "scope": "category",
+                    "scope_id": "00000000-0000-4000-8000-000000000010",
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "ends_at": "2026-11-30T03:00:00Z",
+                    "campaign_id": null,
+                    "non_combinable": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: datos inválidos"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesión"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND: el descuento no existe"
+          },
+          "422": {
+            "description": "SCOPE_NOT_FOUND o CAMPAIGN_NOT_FOUND"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Editar un descuento; invalida la caché de precios de los productos afectados",
+        "tags": [
+          "admin-promotions"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminDiscountsController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Descuento eliminado"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesión"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no es admin ni marketing"
+          },
+          "404": {
+            "description": "NOT_FOUND: el descuento no existe"
+          },
+          "422": {
+            "description": "CAMPAIGN_ACTIVE: es de una campaña activa. DISCOUNT_IN_USE: tiene ofertas relámpago"
+          }
+        },
+        "security": [
+          {
+            "access_token": []
+          }
+        ],
+        "summary": "Eliminar un descuento",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
@@ -1700,149 +1157,228 @@
       "post": {
         "operationId": "AdminCampaignsController_create",
         "parameters": [],
-        "responses": {
-          "201": {
-            "description": "Campana creada"
-          },
-          "400": {
-            "description": "BAD_REQUEST"
-          },
-          "401": {
-            "description": "UNAUTHORIZED: sin sesion"
-          },
-          "403": {
-            "description": "FORBIDDEN: el rol no es admin ni marketing"
-          },
-          "422": {
-            "description": "SLUG_DUPLICATE / INVALID_HREF / INVALID_THEME"
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "name": "Black Friday",
+                  "slug": "black-friday",
+                  "starts_at": "2026-11-29T03:00:00Z",
+                  "ends_at": "2026-11-30T03:00:00Z",
+                  "banner": {
+                    "image_url": "/images/bf.jpg",
+                    "text": "Hasta 50 % OFF",
+                    "href": "/campanas/black-friday"
+                  },
+                  "theme": "black_friday",
+                  "non_combinable": false
+                }
+              }
+            }
           }
         },
-        "summary": "Crear una campana",
-        "tags": [
-          "admin-promotions"
-        ],
+        "responses": {
+          "201": {
+            "description": "Campaña creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000030",
+                    "name": "Black Friday",
+                    "slug": "black-friday",
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "ends_at": "2026-11-30T03:00:00Z",
+                    "banner": {
+                      "image_url": "/images/bf.jpg",
+                      "text": "Hasta 50 % OFF",
+                      "href": "/campanas/black-friday"
+                    },
+                    "theme": "black_friday",
+                    "non_combinable": false,
+                    "status": "upcoming"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: datos inválidos"
+          },
+          "401": {
+            "description": "UNAUTHORIZED: sin sesión"
+          },
+          "403": {
+            "description": "FORBIDDEN: el rol no alcanza"
+          },
+          "422": {
+            "description": "SLUG_DUPLICATE: slug repetido. INVALID_HREF: banner.href no es una ruta interna. INVALID_THEME: tema desconocido"
+          }
+        },
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Crear una campaña; se activa sola al llegar starts_at",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
     "/admin/campaigns/{id}": {
       "patch": {
         "operationId": "AdminCampaignsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "banner": {
+                    "text": "Hasta 60 % OFF"
+                  }
+                }
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
-            "description": "Campana actualizada"
+            "description": "Campaña actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000030",
+                    "name": "Black Friday",
+                    "slug": "black-friday",
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "ends_at": "2026-11-30T03:00:00Z",
+                    "banner": {
+                      "image_url": "/images/bf.jpg",
+                      "text": "Hasta 50 % OFF",
+                      "href": "/campanas/black-friday"
+                    },
+                    "theme": "black_friday",
+                    "non_combinable": false,
+                    "status": "upcoming"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: datos inválidos"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
-            "description": "FORBIDDEN: el rol no es admin ni marketing"
+            "description": "FORBIDDEN: el rol no alcanza"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: la campaña no existe"
+          },
+          "422": {
+            "description": "SLUG_DUPLICATE: slug repetido. INVALID_HREF: banner.href no es una ruta interna. INVALID_THEME: tema desconocido"
           }
         },
-        "summary": "Editar una campana",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Editar una campaña; invalida la caché de precios de sus productos",
+        "tags": [
+          "admin-promotions"
         ]
       },
       "delete": {
         "operationId": "AdminCampaignsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "204": {
-            "description": "Campana eliminada"
+            "description": "Campaña eliminada"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
-            "description": "FORBIDDEN: el rol no es admin ni marketing"
+            "description": "FORBIDDEN: el rol no alcanza"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: la campaña no existe"
           },
           "422": {
-            "description": "CAMPAIGN_ACTIVE"
+            "description": "CAMPAIGN_ACTIVE: la campaña está activa"
           }
         },
-        "summary": "Eliminar una campana",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Eliminar una campaña que no está activa, con sus descuentos y ofertas relámpago; las terminadas, solo admin",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
     "/admin/campaigns/{id}/discounts": {
       "post": {
-        "operationId": "AdminCampaignsController_attachDiscount",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
+        "operationId": "AdminCampaignsController_associateDiscount",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "discount_id": "00000000-0000-4000-8000-000000000020"
+                }
+              }
             }
           }
-        ],
+        },
         "responses": {
           "201": {
-            "description": "{ campaign_id, discount_id }"
+            "description": "Descuento asociado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "campaign_id": "00000000-0000-4000-8000-000000000030",
+                    "discount_id": "00000000-0000-4000-8000-000000000020"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: datos inválidos"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
-            "description": "FORBIDDEN: el rol no es admin ni marketing"
+            "description": "FORBIDDEN: el rol no alcanza"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: la campaña o el descuento no existen"
           }
         },
-        "summary": "Asociar un descuento a una campana",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Asociar un descuento existente a la campaña",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
@@ -1850,70 +1386,141 @@
       "post": {
         "operationId": "AdminCouponsController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "code": "BFRIDAY30",
+                  "type": "percentage",
+                  "value": 3000,
+                  "min_amount": 500000,
+                  "max_uses": 1000,
+                  "max_uses_per_customer": 1,
+                  "first_purchase_only": false,
+                  "category_ids": [],
+                  "starts_at": "2026-11-29T03:00:00Z",
+                  "expires_at": "2026-11-30T03:00:00Z"
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Cupon creado"
+            "description": "Cupón creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000040",
+                    "code": "BFRIDAY30",
+                    "type": "percentage",
+                    "value": 3000,
+                    "min_amount": 500000,
+                    "max_uses": 1000,
+                    "max_uses_per_customer": 1,
+                    "first_purchase_only": false,
+                    "category_ids": [],
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "expires_at": "2026-11-30T03:00:00Z",
+                    "active": true,
+                    "uses_count": 0
+                  }
+                }
+              }
+            }
           },
           "400": {
-            "description": "BAD_REQUEST"
+            "description": "BAD_REQUEST: datos inválidos"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
             "description": "FORBIDDEN: el rol no es admin ni marketing"
           },
           "422": {
-            "description": "CODE_DUPLICATE"
+            "description": "CODE_DUPLICATE: el código ya existe. SCOPE_NOT_FOUND: una categoría no existe"
           }
         },
-        "summary": "Crear un cupon",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Crear un cupón con sus límites de uso",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
     "/admin/coupons/{id}": {
       "patch": {
         "operationId": "AdminCouponsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "active": false
+                }
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
-            "description": "Cupon actualizado"
+            "description": "Cupón actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000040",
+                    "code": "BFRIDAY30",
+                    "type": "percentage",
+                    "value": 3000,
+                    "min_amount": 500000,
+                    "max_uses": 1000,
+                    "max_uses_per_customer": 1,
+                    "first_purchase_only": false,
+                    "category_ids": [],
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "expires_at": "2026-11-30T03:00:00Z",
+                    "active": false,
+                    "uses_count": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: datos inválidos"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
             "description": "FORBIDDEN: el rol no es admin ni marketing"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: el cupón no existe"
+          },
+          "422": {
+            "description": "CODE_DUPLICATE o SCOPE_NOT_FOUND"
           }
         },
-        "summary": "Editar un cupon",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Editar un cupón o darlo de baja con active: false",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
@@ -1921,73 +1528,131 @@
       "post": {
         "operationId": "AdminFlashOffersController_create",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "product_id": "00000000-0000-4000-8000-000000000001",
+                  "variant_id": null,
+                  "discount_id": "00000000-0000-4000-8000-000000000020",
+                  "stock": 50,
+                  "starts_at": "2026-11-29T03:00:00Z",
+                  "ends_at": "2026-11-29T06:00:00Z"
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Oferta relampago creada"
+            "description": "Oferta relámpago creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000050",
+                    "product_id": "00000000-0000-4000-8000-000000000001",
+                    "variant_id": null,
+                    "discount_id": "00000000-0000-4000-8000-000000000020",
+                    "stock": 50,
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "ends_at": "2026-11-29T06:00:00Z",
+                    "campaign_id": null,
+                    "stock_sold": 0,
+                    "status": "upcoming"
+                  }
+                }
+              }
+            }
           },
           "400": {
-            "description": "BAD_REQUEST"
+            "description": "BAD_REQUEST: datos inválidos"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
             "description": "FORBIDDEN: el rol no es admin ni marketing"
           },
           "422": {
-            "description": "PRODUCT_NOT_FOUND / DISCOUNT_INACTIVE"
+            "description": "PRODUCT_NOT_FOUND: producto o variante inexistente. DISCOUNT_INACTIVE: descuento inexistente o no vigente"
           }
         },
-        "summary": "Crear una oferta relampago",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Crear una oferta relámpago sobre un descuento existente",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
     "/admin/flash-offers/{id}": {
       "patch": {
         "operationId": "AdminFlashOffersController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "example": {
+                  "stock": 80
+                }
+              }
             }
           }
-        ],
+        },
         "responses": {
           "200": {
-            "description": "Oferta relampago actualizada"
+            "description": "Oferta relámpago actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "id": "00000000-0000-4000-8000-000000000050",
+                    "product_id": "00000000-0000-4000-8000-000000000001",
+                    "variant_id": null,
+                    "discount_id": "00000000-0000-4000-8000-000000000020",
+                    "stock": 80,
+                    "starts_at": "2026-11-29T03:00:00Z",
+                    "ends_at": "2026-11-29T06:00:00Z",
+                    "campaign_id": null,
+                    "stock_sold": 0,
+                    "status": "upcoming"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST: datos inválidos"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
             "description": "FORBIDDEN: el rol no es admin ni marketing"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: la oferta no existe"
           },
           "422": {
-            "description": "CANNOT_EDIT_ACTIVE"
+            "description": "CANNOT_EDIT_ACTIVE: la oferta ya empezó o terminó. DISCOUNT_INACTIVE"
           }
         },
-        "summary": "Editar una oferta relampago (solo upcoming)",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Editar una oferta relámpago que todavía no empezó",
+        "tags": [
+          "admin-promotions"
         ]
       }
     },
@@ -1996,58 +1661,79 @@
         "operationId": "AdminPreviewController_preview",
         "parameters": [
           {
-            "name": "product_id",
+            "name": "at",
             "required": true,
             "in": "query",
+            "description": "Fecha ISO-8601 con zona",
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "example": "2026-11-29T03:00:00Z"
             }
           },
           {
             "name": "variant_id",
             "required": false,
             "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
+            "schema": {}
           },
           {
-            "name": "at",
+            "name": "product_id",
             "required": true,
             "in": "query",
             "schema": {
-              "type": "string",
-              "example": "2026-11-29T03:00:00Z"
+              "example": "00000000-0000-4000-8000-000000000001"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Mismo formato que un item de POST /pricing/products"
+            "description": "Mismo formato que un ítem de POST /pricing/products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "product_id": "00000000-0000-4000-8000-000000000001",
+                    "variant_id": null,
+                    "price_list": 1299900,
+                    "price_final": 909930,
+                    "price_before": 1299900,
+                    "discount_pct": 30,
+                    "ribbon": "30 % OFF",
+                    "installments": [],
+                    "flash": null,
+                    "breakdown": [
+                      {
+                        "type": "campaign_discount",
+                        "label": "Black Friday",
+                        "discount_pct": 30,
+                        "applied": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
           },
           "400": {
-            "description": "INVALID_DATE"
+            "description": "INVALID_DATE: at no es una fecha ISO-8601. BAD_REQUEST: product_id o variant_id inválidos"
           },
           "401": {
-            "description": "UNAUTHORIZED: sin sesion"
+            "description": "UNAUTHORIZED: sin sesión"
           },
           "403": {
             "description": "FORBIDDEN: el rol no es admin ni marketing"
           },
           "404": {
-            "description": "NOT_FOUND"
+            "description": "NOT_FOUND: el producto o la variante no existen o el producto no está publicado"
           }
         },
-        "summary": "Precio que tendria un producto en una fecha",
-        "tags": [
-          "admin-promotions"
-        ],
         "security": [
           {
             "access_token": []
           }
+        ],
+        "summary": "Precio que tendría un producto en una fecha, con los descuentos y campañas programados",
+        "tags": [
+          "admin-promotions"
         ]
       }
     }
@@ -2068,295 +1754,6 @@
         "name": "access_token"
       }
     },
-    "schemas": {
-      "CreateProductDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Zapatilla Running Negra",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "slug": {
-            "type": "string",
-            "example": "zapatilla-running-negra"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 5000
-          },
-          "price_list": {
-            "type": "number",
-            "example": 1299900,
-            "description": "Precio de lista en centavos ARS"
-          },
-          "category_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "featured": {
-            "type": "boolean",
-            "default": false
-          },
-          "seo_title": {
-            "type": "string",
-            "maxLength": 70
-          },
-          "seo_description": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "seo_image": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "price_list",
-          "category_id"
-        ]
-      },
-      "UpdateProductDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "slug": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 5000
-          },
-          "price_list": {
-            "type": "number",
-            "description": "Precio de lista en centavos ARS"
-          },
-          "category_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "featured": {
-            "type": "boolean"
-          },
-          "seo_title": {
-            "type": "string",
-            "maxLength": 70
-          },
-          "seo_description": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "seo_image": {
-            "type": "string"
-          }
-        }
-      },
-      "PhotoOrderItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "position": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "id",
-          "position"
-        ]
-      },
-      "PhotosOrderDto": {
-        "type": "object",
-        "properties": {
-          "order": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PhotoOrderItemDto"
-            }
-          }
-        },
-        "required": [
-          "order"
-        ]
-      },
-      "CreateCategoryDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Mujer",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "slug": {
-            "type": "string",
-            "example": "mujer"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "image_url": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "UpdateCategoryDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "slug": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 500
-          },
-          "image_url": {
-            "type": "string"
-          }
-        }
-      },
-      "CreateCollectionDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Nueva temporada",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "slug": {
-            "type": "string",
-            "example": "nueva-temporada"
-          },
-          "active": {
-            "type": "boolean",
-            "default": true
-          },
-          "image_url": {
-            "type": "string"
-          },
-          "productId": {
-            "type": "string",
-            "description": "Producto opcional a asociar al crear"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "UpdateCollectionDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "slug": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "image_url": {
-            "type": "string"
-          }
-        }
-      },
-      "AssociateCollectionProductDto": {
-        "type": "object",
-        "properties": {
-          "productId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "productId"
-        ]
-      },
-      "CreateVariantDto": {
-        "type": "object",
-        "properties": {
-          "sku": {
-            "type": "string",
-            "example": "ZAP-NEG-38",
-            "minLength": 3,
-            "maxLength": 50
-          },
-          "color": {
-            "type": "string",
-            "example": "negro",
-            "maxLength": 50
-          },
-          "size": {
-            "type": "string",
-            "example": "38",
-            "maxLength": 20
-          }
-        },
-        "required": [
-          "sku"
-        ]
-      },
-      "UpdateVariantDto": {
-        "type": "object",
-        "properties": {
-          "sku": {
-            "type": "string",
-            "example": "ZAP-NEG-39",
-            "minLength": 3,
-            "maxLength": 50
-          },
-          "color": {
-            "type": "string",
-            "example": "blanco",
-            "maxLength": 50
-          },
-          "size": {
-            "type": "string",
-            "example": "40",
-            "maxLength": 20
-          }
-        }
-      },
-      "StockAdjustmentDto": {
-        "type": "object",
-        "properties": {
-          "delta": {
-            "type": "number",
-            "example": 5,
-            "description": "Variación de stock (≠ 0)"
-          },
-          "reason": {
-            "type": "string",
-            "example": "inventario físico",
-            "minLength": 1,
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "delta",
-          "reason"
-        ]
-      }
-    }
+    "schemas": {}
   }
 }

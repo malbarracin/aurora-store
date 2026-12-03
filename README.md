@@ -2,7 +2,7 @@
 
 Aurora Store es un monorepo de plataforma local para una tienda en línea y su backoffice. Incluye una API NestJS, dos aplicaciones Next.js, contratos compartidos, Prisma con PostgreSQL, Redis con BullMQ, Meilisearch y MinIO.
 
-La plataforma base se documenta en [`docs/handoff/plataforma.md`](docs/handoff/plataforma.md). El catálogo y la búsqueda (E3 API) están en [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md).
+La plataforma base se documenta en [`docs/handoff/plataforma.md`](docs/handoff/plataforma.md). El catálogo y la búsqueda (E3 API) están en [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md). El motor de precios y campañas (E4 API) está en [`docs/handoff/promotions-api.md`](docs/handoff/promotions-api.md).
 
 ## Requisitos
 
@@ -105,6 +105,39 @@ Esperado: `ready` con los tres checks en `ok`; la búsqueda devuelve zapatillas 
 Operación diaria (reindexar, cola BullMQ, reservas de stock): [`docs/operacion/catalogo.md`](docs/operacion/catalogo.md).  
 Contrato y rutas: [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md).
 
+## Precios y campañas (E4 API)
+
+El módulo `promotions` de la API calcula el precio final de productos y carritos (descuentos, 3x2, cupones, envío
+y cuotas) y publica campañas y ofertas. No tiene proceso propio: arranca con `pnpm dev`. Después de la semilla de
+catálogo, cargá los datos de demo (campaña Black Friday, cupón `BFRIDAY30`, una oferta relámpago y cuotas):
+
+```sh
+pnpm seed:promotions
+```
+
+Termina con una línea `{"msg":"promotions.seed done", ...}`. Comprobación con la API levantada:
+
+```sh
+curl -s 'http://localhost:4000/offers?limit=1'
+curl -s http://localhost:4000/campaigns/upcoming
+curl -s http://localhost:4000/metrics
+```
+
+Esperado: `/offers` responde con `"total":15` (los productos de la categoría Mujer tienen 20 % siempre);
+`/campaigns/upcoming` responde `200` con la lista de campañas que todavía no empezaron (`{"items":[]}` si no hay
+ninguna); `/metrics` devuelve texto con líneas que empiezan con `promotions_`.
+
+La campaña de demo tiene fecha fija (29/11/2026, 00:00 de Argentina). Para verla activa en cualquier momento se
+levanta la API con el reloj simulado `PROMOTIONS_CLOCK_NOW`: el paso a paso está en
+[`docs/operacion/promociones.md`](docs/operacion/promociones.md).
+
+Variables nuevas del `.env` (todas con valor por defecto): `PROMOTIONS_FREE_SHIPPING_THRESHOLD`,
+`PROMOTIONS_SHIPPING_AMOUNT`, `PROMOTIONS_CACHE_TTL_PRODUCT`, `PROMOTIONS_CACHE_TTL_CAMPAIGN`,
+`PROMOTIONS_CACHE_TTL_FLASH` y, solo para demo, `PROMOTIONS_CLOCK_NOW`. Qué hace cada una:
+[`docs/instalacion/`](docs/instalacion/README.md).
+
+Contrato, rutas y ejemplos: [`docs/handoff/promotions-api.md`](docs/handoff/promotions-api.md).
+
 ## Comandos útiles
 
 | Acción | Comando |
@@ -118,7 +151,8 @@ Contrato y rutas: [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md).
 | Verificar lint, tipos y pruebas | `pnpm verify` |
 | Aplicar migraciones | `pnpm db:migrate` |
 | Semilla de catálogo | `pnpm seed:catalog` |
-| Semillas (Prisma) | `pnpm db:seed` |
+| Semilla de promociones (después de la de catálogo) | `pnpm seed:promotions` |
+| Las dos semillas en orden | `pnpm db:seed` |
 | Levantar servicios de apoyo | `docker compose up -d --wait` |
 | Detener servicios | `docker compose down` |
 | Borrar servicios y datos locales | `docker compose down -v` |
@@ -127,16 +161,16 @@ Contrato y rutas: [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md).
 
 ```text
 apps/
-  api/       API NestJS, Prisma, OpenAPI y módulo catalog
+  api/       API NestJS, Prisma, OpenAPI y módulos catalog y promotions
   web/       tienda Next.js
   admin/     backoffice Next.js
 packages/
   config/    ESLint, Prettier, TypeScript y Tailwind compartidos
-  contracts/ contratos compartidos (incl. catalog)
+  contracts/ contratos compartidos (incl. catalog y promotions)
 docs/
-  handoff/      acuerdos de plataforma y catálogo
+  handoff/      acuerdos de plataforma, catálogo y promociones
   instalacion/  instalación y problemas comunes
-  operacion/    operación local (catálogo, colas, Meilisearch)
+  operacion/    operación local (catálogo, promociones, colas, Meilisearch)
 scripts/     verificaciones y generación de OpenAPI
 ```
 
@@ -146,4 +180,6 @@ scripts/     verificaciones y generación de OpenAPI
 - Problemas comunes: [`docs/instalacion/problemas-comunes.md`](docs/instalacion/problemas-comunes.md)
 - Operación del catálogo: [`docs/operacion/catalogo.md`](docs/operacion/catalogo.md)
 - Handoff plataforma: [`docs/handoff/plataforma.md`](docs/handoff/plataforma.md)
+- Operación de precios y campañas: [`docs/operacion/promociones.md`](docs/operacion/promociones.md)
 - Handoff catálogo: [`docs/handoff/catalog-api.md`](docs/handoff/catalog-api.md)
+- Handoff precios y campañas: [`docs/handoff/promotions-api.md`](docs/handoff/promotions-api.md)
