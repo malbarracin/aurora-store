@@ -1,6 +1,266 @@
 {
  "items": [
   {
+   "id": "zvnnzcjl",
+   "texto": "Header monta categoriesSlot una sola vez; CategoryMenu con variant=auto usa display:contents + order (disparador order-1, mega order-5 basis-full) dentro del flex-wrap del Header para hamburger en la barra y mega-menú en fila propia sin montar dos veces.",
+   "tipo": "dato",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T20:38:38.044Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "iaeswra2",
+   "texto": "MiniCart aplica safeImagePath + referrerPolicy no-referrer y prueba RN-13/XSS en unitarias; sin críticas/altas. Hallazgos bajos: dangerouslySetInnerHTML vía HTMLAttributes/...rest (patrón del paquete) y Storybook vite fs.allow=[repoRoot] para fotos de design/ (riesgo solo si el catálogo se publica expuesto).",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T20:23:27.979Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "f7r77yig",
+   "texto": "MiniCart (@aurora/ui/mini-cart) llena al padre con h-full; lista flex-1 min-h-0 overflow-y-auto y pie shrink-0. CTAs del pie van en la prop action (ReactNode), no listada en la tabla K9 pero usada en historias y alineada a emptyAction. Fotos: safeImagePath (solo ruta del sitio) + referrerPolicy no-referrer.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T20:16:30.307Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "8wg7mocx",
+   "texto": "Storybook de packages/ui ya pinta tokens vía src/storybook.css (@import tailwindcss + tokens.css); para medir contraste/áreas táctiles basta iframe.html?id=…&viewMode=story y data-theme en documentElement. MiniCart: id comercio-minicart--con-items|vacio|cargando|muchos-items|en-drawer.",
+   "tipo": "dato",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T19:56:42.386Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "gdikv8rh",
+   "texto": "Storybook (packages/ui/.storybook/main.ts) permite fs del monorepo (server.fs.allow = repo root) para servir fotos de design/sistema/prototipo/assets; sin eso @fs a design/ responde 403.",
+   "tipo": "trampa",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T19:30:44.611Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "02ib0y5b",
+   "texto": "MiniCart llena al padre con h-full + overflow-hidden; la lista lleva flex-1 min-h-0 overflow-y-auto y el pie shrink-0. En Storybook hay que envolverlo en un marco con altura fija (p. ej. h-[32rem]): poner h-[32rem] en className del MiniCart no gana a h-full.",
+   "tipo": "dato",
+   "rol": "dev-frontend",
+   "run": null,
+   "at": "2026-12-02T19:30:43.457Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "lvjy11al",
+   "texto": "CampaignBanner: el foco del enlace no puede usar outline-ring sobre banner-bg (1,37:1 en claro y 1,08:1 con Black Friday); hay que usar outline-banner-fg o outline-banner-accent (≥3:1).",
+   "tipo": "trampa",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T19:23:02.639Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "5p5io02z",
+   "texto": "En packages/ui el aviso de desarrollo se escribe con `declare const process` + `process.env.NODE_ENV !== 'production'` (como price.tsx): si se lee por acceso dinámico (globalThis.process?.env?.NODE_ENV, como gallery.tsx) ningún empaquetador lo reemplaza, en el navegador `process` no existe y el console.warn termina imprimiéndose en producción, contra §7.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T18:49:01.687Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "vsjo1wot",
+   "texto": "Imágenes de datos en packages/ui: el src se valida como un href (solo ruta relativa u origen propio; una absoluta a otro dominio filtra IP y Referer del comprador, §6/RN-13) y se agrega referrerPolicy=\"no-referrer\"; el alt se normaliza a string antes de ir a alt y a aria-label (un alt nulo deja la foto sin texto y el lector dice «null»). Hallazgos bajo/medio de Gallery, no bloqueantes; aplica a tarjeta de producto y banners.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T18:48:58.167Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "k77a5gyh",
+   "texto": "packages/ui: el Escape del zoom de Gallery sobrevive al event.stopPropagation() del onKeyDown que se le pasa al Modal porque @radix-ui/react-use-escape-keydown escucha keydown en el documento con capture:true; el mismo truco (manejador propio + stopPropagation en el contenido del Modal) sirve para cualquier componente que necesite teclas dentro de un diálogo sin que el padre las reciba dos veces.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T18:48:48.777Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "xd9ecq4u",
+   "texto": "Regla de seguridad de packages/ui para controles de compra: la autoridad sobre cantidad y stock es el servidor. QuantitySelector con `max` sin definir topea en MAX_SAFE_INTEGER, así que el consumidor debe pasar `max` = stock disponible y la API revalidar; y un valor de color que viene de la API (swatch) va validado (`/^#[0-9a-fA-F]{3,8}$/` o token) antes de escribirlo en `style`. Ambos quedaron como hallazgos bajos de TASK-17, no bloqueantes.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T18:43:53.103Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "1y24yba2",
+   "texto": "Gallery (packages/ui): revisión ronda 2 sin cambios obligatorios; teclado en zoom vía onKeyDown del Modal, forwardRef/displayName y fotos locales ya corregidos. Verificar con pnpm --dir packages/ui run verify (Vitest puede fallar por spawn EPERM en sandbox).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:41:29.766Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "p14t74qy",
+   "texto": "VariantSelector/QuantitySelector (packages/ui): revisión sin cambios obligatorios; cumplen K3/K4 y §2.5. Falta displayName (sugerido). Verificar con pnpm --dir packages/ui run verify (Vitest puede fallar por spawn EPERM).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:39:49.082Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "25vjrzbs",
+   "texto": "Gallery (packages/ui): el zoom usa Modal en portal; el onKeyDown de flechas/Home/End tiene que vivir también dentro del contenido del Modal o las flechas no cambian de foto con el zoom abierto.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:35:50.415Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "nk61walr",
+   "texto": "En este entorno el sandbox rechaza `pnpm audit` y cualquier comando `docker`, así que la auditoría de dependencias y el escaneo de secretos (gitleaks/semgrep) no se pueden correr acá: hay que repetirlos fuera del sandbox con `pnpm --dir packages/ui audit --prod`. El `verify` de packages/ui ya incluye `pnpm audit --audit-level=high`.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T18:18:42.324Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "5ucs3dtf",
+   "texto": "Regla de seguridad de packages/ui: un componente no debe lanzar excepciones en render por datos de runtime (un promedio de la API, un contador), porque la excepción tumba toda la rama de React; el throw se reserva para mal uso de la API (falta de provider o de hijo) y los datos de lectura se degradan (acotar/redondear). Caso: Rating lanza RangeError si value no es múltiplo de 0,5 — anotado como hallazgo medio, no bloqueante.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T18:18:38.910Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "doh7bpxw",
+   "texto": "Control transversal pendiente en packages/ui: §6 promete una prueba que inyecta `<img onerror>` en cada componente de texto y hoy ningún componente la tiene (ningún CA de §10 la pide). La defensa sí está (React escapa + `react/no-danger` activo en eslint.config.js). Cubrirlo en la tarea de verificadores, empezando por SaleRibbon, CampaignBanner y la barra de anuncios: son las tres entradas no controladas de §6.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T18:18:17.873Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "x1qhipni",
+   "texto": "Rating (packages/ui): revisión aprobada. En input, value fraccionario usa radio sr-only + peer-focus-visible en el label de la estrella (foco visible sin texto entre estrellas); hay rating.test-d.ts y prueba de flechas. Verificar con pnpm --dir packages/ui test y build-storybook fuera del sandbox si esbuild da spawn EPERM.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:14:48.419Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "ztxribb1",
+   "texto": "Price/SaleRibbon (packages/ui): revisión ronda 2 sin cambios obligatorios; tipografía, checkPriceArithmetic AST, displayName y prueba interestFree false ya corregidos. Verificar con pnpm --dir packages/ui check:tokens y test (Vitest puede fallar por spawn EPERM en sandbox).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:12:38.611Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "pe6ww6ab",
+   "texto": "Al aterrizar Price, check-tokens debe cubrir CA-4.6 (sin aritmética de importes fuera de format-price); tipografía del precio: list=text-lg, detail=text-3xl, anterior=font-sans y dos pasos menos (marca.md).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:05:49.265Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "ym76ufoc",
+   "texto": "Rating (packages/ui): en modo input, un value fraccionario no debe insertar texto visible entre estrellas; el radio extra de medio punto va visualmente oculto (sr-only) y sigue expuesto al lector. Además hace falta rating.test-d.ts y una prueba de flechas (§10 CA-2.6).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:02:44.804Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "s1r8lyau",
+   "texto": "packages/ui: ni Link (link.tsx) ni Breadcrumbs (breadcrumbs.tsx) validan el esquema del href, así que un \"javascript:...\" que venga de datos ejecuta script al hacer clic. Falta un helper safeHref() en packages/ui/src/lib/ que acepte solo rutas relativas y http/https/mailto/tel y devuelva undefined para el resto; aplicarlo en Link, Breadcrumbs y en todo componente nuevo con href (encabezado, categorías, tarjeta de producto).",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T17:40:47.003Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "r8bg6m2z",
+   "texto": "Pagination/Skeleton/EmptyState/Breadcrumbs (packages/ui): revisión de código sin cambios obligatorios; cumplen B19–B22 y CA-2.7–2.9 / CA-8.2–8.5. EmptyState: icon decorativo con aria-hidden en el wrapper; illustration no se oculta para respetar alt informativo (CA-8.4). Verificar con pnpm --dir packages/ui run test y build-storybook fuera de sandbox si esbuild da spawn EPERM.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T17:38:07.971Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "ntmbpu6h",
+   "texto": "En packages/ui los tipos de props se arman sobre HTMLAttributes y los componentes hacen spread de ...rest, y HTMLAttributes incluye dangerouslySetInnerHTML: un consumidor puede inyectar HTML en el contenedor y además pisar los hijos. Conviene omitirlo en los tipos compartidos (Omit<HTMLAttributes<...>, 'dangerouslySetInnerHTML'>) cuando se centralicen los tipos base del paquete.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T17:30:22.684Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "4bruyypg",
+   "texto": "El repositorio no tiene .gitignore en la raíz (solo packages/ui/.gitignore con node_modules, storybook-static, coverage y reports), así que los artefactos que las herramientas de navegador dejan en .playwright-mcp/ de la raíz entran en el historial por omisión; conviene agregar /.playwright-mcp/ a un .gitignore de raíz y no versionar esas capturas (pueden arrastrar URLs con tokens, valores de formularios y salida de consola).",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T17:30:18.701Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "gwsgkwhw",
+   "texto": "Tooltip/Tabs/Accordion (packages/ui): revisión de código aprobada tras z-(--z-popover), gracia 150 ms hoverable, Escape en document, chevron Accordion y forwardRef en los tres. Verificar con pnpm --dir packages/ui run test y build-storybook; si esbuild da spawn EPERM, confiar en la corrida previa en entorno habilitado.",
+   "tipo": "dato",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T17:25:28.551Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "tcioa2o1",
    "texto": "No dejar pnpm --filter @aurora/api dev corriendo antes de verify: al arrancar puede reescribir apps/api/openapi.json y vaciar parameters de /search. Cerrar el proceso antes.",
    "tipo": "trampa",
@@ -1739,266 +1999,6 @@
    "at": "2026-12-01T20:22:10.639Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "g4qndxnf",
-   "texto": "Mailpit persiste sus correos en el volumen `mailpit_data:/data` (`MP_DATABASE=/data/mailpit.db`) y, como Meilisearch, se construye con `dockerfile_inline` (FROM axllent/mailpit:v1.24 + mkdir/chown 1000:1000 /data) porque `/data` no existe en la imagen oficial y el volumen nacería con dueño root; para probarlo: `POST :8025/api/v1/send` y `GET :8025/api/v1/messages` tras `down` + `up`.",
-   "tipo": "decision",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-01T20:17:26.958Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "xohwn8fs",
-   "texto": "Vitest con --pool=threads ejecuta las pruebas en este entorno Windows, donde el pool predeterminado falla con spawn EPERM.",
-   "tipo": "trampa",
-   "rol": "ing-api-base",
-   "run": null,
-   "at": "2026-12-01T20:16:45.551Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "egsvly7s",
-   "texto": "En este entorno Windows Next.js 16 dev falla al iniciar el proceso hijo con spawn EPERM; comprobar los puertos y páginas fuera del sandbox con Node 24.",
-   "tipo": "trampa",
-   "rol": "ing-web-base",
-   "run": null,
-   "at": "2026-12-01T20:15:43.750Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "ttppnm29",
-   "texto": "El Compose no tiene ningún contenedor root: Meilisearch se construye con `dockerfile_inline` (FROM getmeili/meilisearch:v1.14 + chown 1000:1000 /meili_data) para que su volumen nuevo nazca con dueño 1000, y MinIO (chainguard, uid 65532) escribe sin chown porque `/data` es 0777 en la imagen; un volumen con nombre vacío hereda dueño y permisos de la carpeta de la imagen donde se monta.",
-   "tipo": "decision",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-01T20:14:34.643Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "nc3u3k8i",
-   "texto": "El acceso al motor Docker por npipe fue denegado en el entorno del tester; docker compose config sí funciona sin acceso al motor.",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-01T20:12:21.649Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "zywre03k",
-   "texto": "MinIO en el Compose usa `cgr.dev/chainguard/minio` fijada por digest y corre como uid 65532 (Meilisearch como 1000); `curl http://localhost:9000` sin más devuelve 403 (API S3 anónima) y solo redirige (307 a :9001) con User-Agent de navegador: para comprobar que está vivo usar `curl http://localhost:9000/minio/health/live` → 200.",
-   "tipo": "trampa",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-01T20:10:23.891Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "6o3ydprn",
-   "texto": "En GRYDEX, action.button a veces queda con color #00D4FF (cian de plantilla) aunque el acento de marca sea otro: al armar la propuesta hay que forzar brand:primary o color:Acento y revisar get_design, no solo la captura.",
-   "tipo": "trampa",
-   "rol": "revisor-ux",
-   "run": null,
-   "at": "2026-12-01T20:08:03.510Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "pj7ueuvy",
-   "texto": "En esta PC los puertos 5432 y 6379 están ocupados por contenedores de otro proyecto (grydex_postgres, grydex_redis): para probar el Compose sin tocarlos, usar `docker compose -p <otro-nombre> -f docker-compose.yml -f <override fuera del repo>` con `ports: !override` en postgres y redis; no hay Python utilizable (pyenv sin versión).",
-   "tipo": "trampa",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-01T20:03:55.010Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "ga6q0wrp",
-   "texto": "La imagen `minio/minio:RELEASE.2025-04-22T22-12-26Z` de la especificación no se puede descargar: el repositorio `minio/minio` ya no existe en Docker Hub (404) y quay.io responde 401; las otras cuatro imágenes de apoyo sí bajan.",
-   "tipo": "trampa",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-01T20:03:53.132Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "isvo8y4w",
-   "texto": "En este entorno pnpm no está instalado y, aunque npm (nvm4w) y docker figuran en el PATH, el sandbox los bloquea sin aprobación interactiva: no se pueden correr pnpm/npm audit ni gitleaks en contenedor. node v24.18.0 sí corre, así que la validación estática posible es node --check y JSON.parse; la auditoría de dependencias y el escaneo de secretos quedan para la integración del monorepo.",
-   "tipo": "trampa",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-01T20:03:49.692Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "obm05n8v",
-   "texto": "En este entorno de Windows node --test falla con spawn EPERM; ejecutar directamente el archivo que usa node:test permite correr las pruebas sin proceso hijo.",
-   "tipo": "trampa",
-   "rol": "ing-monorepo",
-   "run": null,
-   "at": "2026-12-01T20:03:00.410Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "3bitz9fk",
-   "texto": "E0: la matriz de contraste exige que el anillo de foco dé 3:1 contra fondo, superficie Y relleno del acento; eso deja una ventana angosta: el acento no puede ser claro en modo claro ni oscuro en modo oscuro, y el tema de temporada tampoco puede usar un acento muy brillante en claro (por eso en Black Friday el relleno claro es lima profunda #687300 y la lima ácida va sobre negro).",
-   "tipo": "trampa",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-01T20:01:48.339Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "8easqtr2",
-   "texto": "El lienzo de diseño de Aurora Store en GRYDEX es el proyecto cmx5418f8001fku20w5zzdacg («Aurora Store — Sistema de diseño»), con la paleta propuesta cargada en versión clara y oscura, los 19 colores con nombre y la página «Propuesta de marca» (cmx543phu001kku20fxbfod00): los diseños de componentes y pantallas de E0 van ahí.",
-   "tipo": "dato",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-01T20:01:43.757Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "x5e2dio3",
-   "texto": "E0: la propuesta de marca de Aurora Store es violeta aurora (acento #7140E8 en claro, #D8CCFF en oscuro), neutros fríos, Space Grotesk para títulos/wordmark, Inter para texto y Roboto Mono para códigos; los valores por rol en los dos modos están en design/sistema/marca.md y TASK-6 los baja a tokens tal cual.",
-   "tipo": "decision",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-01T20:01:40.205Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "r70awadi",
-   "texto": "En packages/ui, tsconfig.json usa types: [] para el código de src y Node queda en tsconfig.tooling.json; las pruebas deben importar describe/it/expect desde vitest (ya no hay vitest/globals).",
-   "tipo": "dato",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-01T20:00:15.154Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "kc36lclq",
-   "texto": "Si node_modules se instaló con otro almacén de pnpm (p. ej. --store-dir local), `pnpm install` sin TTY aborta con ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY; verify ya pasa `--config.confirmModulesPurge=false`, y las copias o cachés de prueba hay que crearlas fuera del árbol del repo (o en rutas ya ignoradas) para que no queden versionadas.",
-   "tipo": "trampa",
-   "rol": "ing-monorepo",
-   "run": null,
-   "at": "2026-12-01T19:56:32.215Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "hw1jf4w4",
-   "texto": "En packages/ui, §6 de la especificación de E0 exige dos controles en las herramientas del paquete: la regla ESLint react/no-danger (guardrail de XSS almacenado en los 37 componentes) y pnpm audit --audit-level=high dentro de verify; además la CSP del script antidestello se resuelve con hash sha256 o nonce, nunca unsafe-inline.",
-   "tipo": "dato",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-01T19:51:10.127Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "m9l44vse",
-   "texto": "En Windows, manage-package-manager-versions=false evita que pnpm active un lanzador de su versión gestionada con comillas inválidas; Corepack sigue pudiendo utilizar la versión fijada en packageManager.",
-   "tipo": "trampa",
-   "rol": "ing-monorepo",
-   "run": null,
-   "at": "2026-12-01T19:49:19.638Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "et3dyq2m",
-   "texto": "En packages/ui el tsconfig declara types vitest/globals pero vitest.config.ts no activa globals: true; al escribir pruebas hay que alinear ambos o importar describe/it/expect desde vitest.",
-   "tipo": "trampa",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-01T19:45:27.698Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "8gl155rp",
-   "texto": "Turborepo necesita TURBO_CACHE_DIR dentro del área permitida en este entorno; además pnpm hijo intenta crear su versión fijada fuera de ella y falla por permisos.",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-01T19:33:32.212Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "8bjyvma5",
-   "texto": "typescript-eslint 8.74.0 aborta al cargar con TypeScript 7.0.2; ESLint no llega a analizar archivos y solicita usar la API de TypeScript 6.",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-01T19:27:51.395Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "nkk97p40",
-   "texto": "La tarea TASK-8 (rate limit CA-3.4) existe como tarea separada porque @nestjs/throttler genera su propia respuesta de error y hay que asegurarse de que AllExceptionsFilter la intercepta; si TASK-4 lo resuelve, TASK-8 se cierra sin cambios.",
-   "tipo": "trampa",
-   "rol": "lider-tecnico",
-   "run": null,
-   "at": "2026-12-01T19:23:29.358Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "jckltnig",
-   "texto": "Para NestJS 11 en este monorepo: usar @nestjs/bullmq@11.0.5 (no 12.x que es para NestJS 12), @nestjs/config@4.0.4 (3.x no soporta NestJS 11), @nestjs/throttler@6.8.0. El salto de versiones de config (3.x → 4.x → 12.x) no es intuitivo; 4.x es la correcta para NestJS 11.",
-   "tipo": "trampa",
-   "rol": "arquitecto",
-   "run": null,
-   "at": "2026-12-01T19:21:38.074Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "6iedqf2b",
-   "texto": "Versiones fijadas para E1: NestJS 11.2.12 (el ítem especifica v11; v12 está disponible pero no fue elegida), @nestjs/config 4.0.4 (última compatible con NestJS 11), @nestjs/swagger 11.4.8 (legacy en dist-tags), Prisma 7.10.1 (8.x está en RC; @prisma/client tiene latest: 7.10.1 pero prisma CLI tiene latest: 8.0.0-rc), Next.js 16.4.6, TypeScript 7.0.2, pnpm 12.25.1, Turborepo 2.11.13.",
-   "tipo": "decision",
-   "rol": "arquitecto",
-   "run": null,
-   "at": "2026-12-01T19:21:33.272Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "9qw6udk4",
-   "texto": "apps/web y apps/admin arrancan E1 sin packages/ui (que entrega E0); usan Tailwind directo hasta que E0 esté disponible; esto evita una dependencia circular entre E0 y E1.",
-   "tipo": "decision",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T19:16:08.884Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "7y194ov8",
-   "texto": "E1 no depende de ningún otro hito pero todos los demás dependen de él; los requerimientos completos están en specs/e1-plataforma-base/requerimientos.md con 10 historias (HU-1 a HU-10), criterios ejecutables y el inventario técnico con puertos y versiones exactas.",
-   "tipo": "dato",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-01T19:16:06.823Z",
-   "veces": 1,
-   "de": "Marcelo"
   }
  ],
  "forgotten": {}
