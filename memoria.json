@@ -11,6 +11,46 @@
    "de": "DESKTOP-JVEJTUF"
   },
   {
+   "id": "hn5vxdbc",
+   "texto": "E4 GET /metrics (PromotionsModule, prom-client) está sin autenticación y expone collectDefaultMetrics; en revisión de seguridad se anotó como media — conviene red interna, puerto scrape o token.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T20:38:33.836Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "mubcg40v",
+   "texto": "E4 promotions: GET /metrics vive en PromotionsModule (prom-client + Registry propio); al sumar métricas de otros módulos hay que compartir ese registry o mover el scrape a un módulo común.",
+   "tipo": "decision",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T20:36:37.840Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "7e44e5ox",
+   "texto": "E4 promotions TASK-33: unitarias del módulo 200 passed con vitest --pool=threads src/modules/promotions; integración de semilla en seed/promotions.seed.integration.spec.ts (Testcontainers PG); verify 14/14 con 376 pruebas API. CA #6/#7 de logs en pricing.service.test.ts y coupon.service.test.ts.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T20:34:46.502Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ey5luf3y",
+   "texto": "E4 promotions semilla+métricas: pnpm seed:promotions (después de seed:catalog); reloj con PROMOTIONS_CLOCK_NOW=2026-11-29T03:00:00Z vía dateProviderFromEnv; GET /metrics (prom-client) con promotions_pricing_duration_ms, promotions_cache_hits_total, promotions_cache_misses_total, promotions_coupon_validations_total, promotions_flash_stock_remaining. Unitarias: vitest …/seed …/metrics …/clock.test.ts …/promotions.openapi.test.ts; integración seed: …/seed/promotions.seed.integration.spec.ts.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T20:28:05.588Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "iaeswra2",
    "texto": "MiniCart aplica safeImagePath + referrerPolicy no-referrer y prueba RN-13/XSS en unitarias; sin críticas/altas. Hallazgos bajos: dangerouslySetInnerHTML vía HTMLAttributes/...rest (patrón del paquete) y Storybook vite fs.allow=[repoRoot] para fotos de design/ (riesgo solo si el catálogo se publica expuesto).",
    "tipo": "dato",
@@ -19,6 +59,16 @@
    "at": "2026-12-02T20:23:27.979Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "0f7lfcbr",
+   "texto": "E4 flash-stock interno: auth OK (InternalTokenGuard + timingSafeEqual + Zod). Hallazgos media abiertos: rechazar decrement si status !== active; idempotencia por order_id (hoy solo se loguea). Audit prod: effect high vía prisma + stream-json moderate vía minio (previos).",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T20:17:22.670Z",
+   "veces": 1,
+   "de": "Marcelo"
   },
   {
    "id": "f7r77yig",
@@ -31,6 +81,36 @@
    "de": "DESKTOP-JVEJTUF"
   },
   {
+   "id": "8hxmbxny",
+   "texto": "Cola promotions: un solo @Processor (PromotionsProcessor) despacha por job.name; CampaignTransitionProcessor registra upsertJobScheduler 60s con DATE_PROVIDER; POST /internal/promotions/flash-stock/decrement reutiliza InternalTokenGuard del catálogo y SELECT FOR UPDATE. CatalogModule también hace registerQueue('promotions') sin defaultJobOptions — conviene unificar el registro para que ganen los attempts/backoff de PromotionsModule.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T20:14:25.030Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "kros0v6w",
+   "texto": "E4 workers + flash-stock: tras sumar tests de activación flash, payload incompleto, CSV job.name inválido y decremento feliz → pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions (189); integración flash-offer.service + campaign-transition → 7; pnpm run verify → 14/14, 365 pruebas API.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T20:08:36.788Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "g1vcfeic",
+   "texto": "E4 workers + flash-stock interno: un @Processor(promotions) despacha por job.name; CampaignTransitionProcessor usa DATE_PROVIDER + upsertJobScheduler 60s; POST /internal/promotions/flash-stock/decrement con InternalTokenGuard y SELECT FOR UPDATE. Probar: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions; integración flash/transitions: …/flash-offer.service.integration.spec.ts y …/campaign-transition.processor.integration.spec.ts; pnpm run verify en verde.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T20:03:46.094Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "8wg7mocx",
    "texto": "Storybook de packages/ui ya pinta tokens vía src/storybook.css (@import tailwindcss + tokens.css); para medir contraste/áreas táctiles basta iframe.html?id=…&viewMode=story y data-theme en documentElement. MiniCart: id comercio-minicart--con-items|vacio|cargando|muchos-items|en-drawer.",
    "tipo": "dato",
@@ -39,6 +119,96 @@
    "at": "2026-12-02T19:56:42.386Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "oto57b23",
+   "texto": "E4 admin promotions (post-integración): pnpm audit --prod → 1 high (effect ReDoS vía prisma, GHSA-7589) + 3 moderate (stream-json vía minio); gitleaks marca placeholders masterKey en README/docs de catálogo; semgrep --config auto sobre apps/api/src/modules/promotions termina limpio.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T19:52:40.776Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ilh6zhjo",
+   "texto": "En PromotionsModule, AdminImportController debe registrarse antes que AdminDiscountsController: si no, POST/GET /admin/discounts/import cae en /admin/discounts/:id.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T19:51:18.391Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "buh2395h",
+   "texto": "Tras integrar admin + públicos de promotions: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions → 169; pnpm run verify → 14 tareas / 345 pruebas API. AdminImportController va antes que AdminDiscountsController en el módulo para no pisar /admin/discounts/import.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T19:49:44.434Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "l2mslx57",
+   "texto": "E4 promotions tras merge admin+público: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions → 169; pnpm run verify → 14/345.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T19:46:34.659Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "p9imy3l1",
+   "texto": "Tras integrar admin + públicos de promotions: recompilar contratos (`pnpm --filter @aurora/contracts run build`) antes de los tests; si no, CampaignListSchema/OffersResponseSchema quedan undefined en dist y fallan safeParse.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T19:46:34.238Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "y04cym7w",
+   "texto": "E4 admin promotions (seguridad): pnpm audit --prod → 1 high (effect ReDoS vía prisma) + 3 moderate (stream-json vía minio); gitleaks marca placeholders en docs/operacion/catalogo.md (masterKey/changeme), no secretos reales del módulo promotions; semgrep Docker puede tardar mucho en el primer pull.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T19:42:00.495Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ksc5fqbs",
+   "texto": "E4 admin banner: safeInternalHref/validateSeasonTheme viven en promotions/utils/banner-validation.ts (misma semántica) hasta que exista @aurora/ui/season-theme-server en el monorepo; documentado en docs/handoff/promotions-api.md.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T19:34:36.867Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ted8qjw5",
+   "texto": "E4 endpoints públicos cupones/campañas: CouponsController no pasa revealExpired (vencido=NOT_FOUND); CouponThrottleGuard cuenta code y coupon_code en un solo bucket por IP. customer_id en validate es del body sin auth — el checkout debe revalidar con identidad de sesión.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-02T19:32:41.125Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "03n2m4y8",
+   "texto": "E4 admin promotions: tras sumar flash-offer/RN-16/CSV status, pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions → 108; pnpm run verify → 14/284. Integración admin en __tests__/admin-promotions.integration.spec.ts (Testcontainers PG).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T19:32:24.983Z",
+   "veces": 1,
+   "de": "Marcelo"
   },
   {
    "id": "gdikv8rh",
@@ -61,6 +231,36 @@
    "de": "DESKTOP-JVEJTUF"
   },
   {
+   "id": "8mzp9zyi",
+   "texto": "E4 listados públicos: caché Redis `pricing:offers:<category|_>` y `pricing:campaign:<slug>:<status>:products` (TTL PROMOTIONS_CACHE_TTL_CAMPAIGN). Quien edite descuentos/campañas tiene que invalidarlas además de `pricing:product:*`.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T19:30:24.015Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "wysykbc9",
+   "texto": "E4 endpoints públicos TASK-30: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions → 140; integración PG public-promotions.integration.spec.ts → 12; pnpm run verify → 14/315. Cupón vencido en ruta pública = NOT_FOUND (EXPIRED solo con revealExpired).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T19:28:19.256Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "s1016h0l",
+   "texto": "E4 admin promotions (TASK-31): endpoints /admin/* con JwtAuthGuard+RolesGuard; rol marketing sumado a AccountRole. Banner valida con utils/banner-validation.ts (safeInternalHref/validateSeasonTheme). CSV enqueue promotions.csv-import; process() listo para el worker. Pruebas: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions → 103; pnpm run verify → 14/279.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T19:25:54.489Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "lvjy11al",
    "texto": "CampaignBanner: el foco del enlace no puede usar outline-ring sobre banner-bg (1,37:1 en claro y 1,08:1 con Black Friday); hay que usar outline-banner-fg o outline-banner-accent (≥3:1).",
    "tipo": "trampa",
@@ -69,6 +269,86 @@
    "at": "2026-12-02T19:23:02.639Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "5bwta7ni",
+   "texto": "E4 endpoints públicos (campañas/cupones/offers): DATE_PROVIDER en promotions/clock.ts; CouponThrottleGuard cuenta code y coupon_code en la misma clave por IP; cupón vencido en ruta pública → NOT_FOUND (revealExpired solo gestión). Probar: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions y …/public-promotions.integration.spec.ts; verify 14/315.",
+   "tipo": "comando",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T19:22:33.248Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "bxyl58v5",
+   "texto": "E4 promotions (motor, post-seguridad): CouponThrottleGuard en promotions/guards limita 20/60s por IP solo si hay coupon_code (reutilizable en POST /coupons/validate); price_list del cliente se ignora y solo se precian published. (revisor-codigo)",
+   "tipo": "dato",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-02T19:05:33.806Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "a2o6iw9f",
+   "texto": "E4 promotions motor post-seguridad: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions → 79 passed (incluye CouponThrottleGuard e integración Testcontainers); pnpm run verify → 14 tareas / 254 pruebas API. price_list del cliente se ignora; solo published; cupón en carrito responde NOT_FOUND uniforme.",
+   "tipo": "dato",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T19:04:08.426Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "ygxizkyv",
+   "texto": "E4 motor de precios: el price_list que manda el cliente en /pricing/products y /pricing/cart se ignora (siempre se calcula con el del catálogo y solo productos published); la vista previa admin debe usar priceProducts(items, { at }), no ese campo. Para limitar pedidos con cupón a 20/60 s por IP está CouponThrottleGuard (promotions/guards), reutilizable en POST /coupons/validate.",
+   "tipo": "decision",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T19:00:56.046Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "cpg22mzm",
+   "texto": "E4 motor de precios (TASK-29): isCampaignLive solo excluye status ended — permite upcoming con fechas vigentes para que la vista previa y el reloj simulado apliquen el descuento antes del worker de transiciones.",
+   "tipo": "decision",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T18:54:38.029Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "0ig121sm",
+   "texto": "E4 promotions motor (TASK-29): pnpm run verify → 14 tareas / 248 pruebas API en verde (incluye pricing.service.integration.spec.ts con Testcontainers PG + Redis mock, batch 50 p95 < 200 ms). Unitarias del módulo: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions (los *.spec.ts de integración no entran ahí por exclude de vitest.config; salen en verify).",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T18:53:11.775Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "s3qi3g1q",
+   "texto": "E4 promotions: para un código de error de dominio (EMPTY_CART) lanzar HttpException con { code: 'MAYUSCULAS', message }; AllExceptionsFilter lo respeta. PricingService.priceProducts(items, { at }) y CartPricingService.priceCart(req, { at }) calculan a una fecha sin tocar la caché. Discount.value porcentual va en puntos básicos (3000 = 30 %).",
+   "tipo": "dato",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T18:51:32.472Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "so0p7lqh",
+   "texto": "Migraciones Prisma de E4: la base se llama 20261202_e4_promotions (sin hora), así que una carpeta 20261202HHMMSS_* queda ordenada ANTES que ella; las migraciones nuevas de promotions deben nombrarse 20261202_e4_promotions_<algo> o con fecha 20261203+ y sumarse a la lista esperada en apps/api/src/database.integration.spec.ts.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T18:51:27.009Z",
+   "veces": 1,
+   "de": "Marcelo"
   },
   {
    "id": "5p5io02z",
@@ -131,6 +411,16 @@
    "de": "DESKTOP-JVEJTUF"
   },
   {
+   "id": "x6opq9hu",
+   "texto": "Pruebas del motor E4 promotions: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions (usar Node 24 del PATH; en este entorno funciona con cursor-agent node 24.22.3). Casos CA en services/pricing.service.test.ts, cart-pricing.service.test.ts y pricing.service.integration.spec.ts.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T18:36:19.256Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "25vjrzbs",
    "texto": "Gallery (packages/ui): el zoom usa Modal en portal; el onKeyDown de flechas/Home/End tiene que vivir también dentro del contenido del Modal o las flechas no cambian de foto con el zoom abierto.",
    "tipo": "trampa",
@@ -139,6 +429,16 @@
    "at": "2026-12-02T18:35:50.415Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "m1pmyg5v",
+   "texto": "E4 promotions (motor): las pruebas de entregables y CA-1/CA-2 viven en apps/api/src/modules/promotions/promotions.module.test.ts, services/pricing.service.test.ts y services/cart-pricing.service.test.ts; comando pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/promotions. Contratos: pnpm --filter @aurora/contracts test (export ./promotions).",
+   "tipo": "dato",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T18:29:55.677Z",
+   "veces": 1,
+   "de": "Marcelo"
   },
   {
    "id": "nk61walr",
@@ -211,6 +511,36 @@
    "de": "DESKTOP-JVEJTUF"
   },
   {
+   "id": "cclwrdgx",
+   "texto": "Los workers BullMQ de una misma cola compiten por los jobs: agregar otro consumidor a catalog no difunde cada evento y puede consumir trabajos destinados al procesador existente.",
+   "tipo": "trampa",
+   "rol": "dev-backend",
+   "run": null,
+   "at": "2026-12-02T17:55:33.899Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "9q8o9s7c",
+   "texto": "En el esquema E4 promotions, Discount.campaign_id y FlashOffer.campaign_id van como TEXT (sin @db.Uuid) para coincidir con Campaign.id; poner UUID rompería la FK. La especificación técnica aún muestra @db.Uuid en Discount.campaign_id.",
+   "tipo": "decision",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-02T17:45:33.273Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "yu3r8ls1",
+   "texto": "Tras migración E4 promotions: pnpm --filter @aurora/api exec vitest run --pool=threads src/config/env.test.ts src/database.integration.spec.ts (9 pruebas; Testcontainers Postgres); pnpm run verify → 14 tareas, 172 pruebas API.",
+   "tipo": "comando",
+   "rol": "tester",
+   "run": null,
+   "at": "2026-12-02T17:44:07.893Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "s1r8lyau",
    "texto": "packages/ui: ni Link (link.tsx) ni Breadcrumbs (breadcrumbs.tsx) validan el esquema del href, así que un \"javascript:...\" que venga de datos ejecuta script al hacer clic. Falta un helper safeHref() en packages/ui/src/lib/ que acepte solo rutas relativas y http/https/mailto/tel y devuelva undefined para el resto; aplicarlo en Link, Breadcrumbs y en todo componente nuevo con href (encabezado, categorías, tarjeta de producto).",
    "tipo": "dato",
@@ -221,6 +551,16 @@
    "de": "DESKTOP-JVEJTUF"
   },
   {
+   "id": "91onrqc3",
+   "texto": "En el esquema de promociones, Discount.campaign_id usa String (TEXT) para coincidir con Campaign.id y permitir la clave foránea; la especificación le asignaba UUID al primero y TEXT al segundo.",
+   "tipo": "dato",
+   "rol": "plataforma",
+   "run": null,
+   "at": "2026-12-02T17:40:06.647Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "r8bg6m2z",
    "texto": "Pagination/Skeleton/EmptyState/Breadcrumbs (packages/ui): revisión de código sin cambios obligatorios; cumplen B19–B22 y CA-2.7–2.9 / CA-8.2–8.5. EmptyState: icon decorativo con aria-hidden en el wrapper; illustration no se oculta para respetar alt informativo (CA-8.4). Verificar con pnpm --dir packages/ui run test y build-storybook fuera de sandbox si esbuild da spawn EPERM.",
    "tipo": "dato",
@@ -229,6 +569,16 @@
    "at": "2026-12-02T17:38:07.971Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "89el024w",
+   "texto": "E4 API no tiene pantallas (es API pura): no se crean tareas de disenador-ux. Se partió en 8 tareas: TASK-28 plataforma (migración), TASK-29 motor de precios, TASK-30 endpoints públicos campanas/cupones, TASK-31 endpoints admin, TASK-32 workers BullMQ + endpoint interno, TASK-33 semilla + observabilidad, TASK-34 Sonar, TASK-35 documentación.",
+   "tipo": "decision",
+   "rol": "lider-tecnico",
+   "run": null,
+   "at": "2026-12-02T17:34:12.693Z",
+   "veces": 1,
+   "de": "Marcelo"
   },
   {
    "id": "ntmbpu6h",
@@ -251,6 +601,56 @@
    "de": "DESKTOP-JVEJTUF"
   },
   {
+   "id": "b9u8zw9q",
+   "texto": "E4 API: las campañas se activan con reloj simulado inyectando PROMOTIONS_CLOCK_NOW como variable de entorno en tests (clock injection en CampaignTransitionProcessor). La semilla del Black Friday usa starts_at=2026-11-29T03:00:00Z (00:00 Argentina en UTC).",
+   "tipo": "dato",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T17:27:19.627Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "scxetvi5",
+   "texto": "E4 API: el umbral de envío gratis se configura con PROMOTIONS_FREE_SHIPPING_THRESHOLD (centavos ARS) y el monto de envío con PROMOTIONS_SHIPPING_AMOUNT; ambos en env.ts con defaults. El umbral se mide sobre el subtotal después de descuentos directos y promociones por cantidad, antes del cupón (RN-15).",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T17:27:18.243Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "zq7bz773",
+   "texto": "E4 API: banner.href de campañas se valida con safeInternalHref de @aurora/ui/season-theme-server antes de guardar (422 INVALID_HREF si falla); theme se valida con validateSeasonTheme (422 INVALID_THEME). Ver packages/ui/src/components/tooltip.tsx para el patrón.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T17:27:15.223Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "fhz2025d",
+   "texto": "E4 API: el endpoint interno de stock de oferta relámpago es POST /internal/promotions/flash-stock/decrement (protegido con X-Internal-Token, igual que E3); lo usa E6 API al confirmar un pago; responde 409 FLASH_OFFER_SOLD_OUT cuando stock_sold+quantity > stock.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T17:27:13.800Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "e5k6uuum",
+   "texto": "E4 API (Motor de precios): módulo NestJS 'promotions' en apps/api/src/modules/promotions/; cola BullMQ 'promotions' con un @Processor que despacha por job.name; caché Redis con claves pricing:product:<id>:<variant_id|_>, TTL 60s; invalidación explícita al editar descuento/campaña; contratos en packages/contracts/src/promotions/; ADRs 005-008.",
+   "tipo": "decision",
+   "rol": "arquitecto",
+   "run": null,
+   "at": "2026-12-02T17:27:10.952Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "gwsgkwhw",
    "texto": "Tooltip/Tabs/Accordion (packages/ui): revisión de código aprobada tras z-(--z-popover), gracia 150 ms hoverable, Escape en document, chevron Accordion y forwardRef en los tres. Verificar con pnpm --dir packages/ui run test y build-storybook; si esbuild da spawn EPERM, confiar en la corrida previa en entorno habilitado.",
    "tipo": "dato",
@@ -259,6 +659,26 @@
    "at": "2026-12-02T17:25:28.551Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "c4siaq43",
+   "texto": "E4 API: banner.href de campañas debe pasar safeInternalHref (paquete @aurora/ui/season-theme-server) y banner.text se trata como texto plano; el theme de campaña usa validateSeasonTheme del mismo paquete.",
+   "tipo": "dato",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-02T17:23:11.374Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
+   "id": "9fw6shg6",
+   "texto": "E4 API (Motor de precios): el orden de aplicación es precio de lista → mejor descuento directo (gana el mayor, no se suman) → promoción por cantidad → cupón → envío; el umbral de envío gratis se mide sobre el subtotal después de descuentos directos y promociones, antes del cupón.",
+   "tipo": "decision",
+   "rol": "analista",
+   "run": null,
+   "at": "2026-12-02T17:23:08.564Z",
+   "veces": 1,
+   "de": "Marcelo"
   },
   {
    "id": "tcioa2o1",
@@ -1577,426 +1997,6 @@
    "rol": "dev-frontend",
    "run": null,
    "at": "2026-12-02T01:40:52.946Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "sn50kwq9",
-   "texto": "En esta copia la ejecución de Vitest falla porque no están instaladas las dependencias; el entorno disponible usa Node 22 y pnpm 10, diferentes de los requeridos.",
-   "tipo": "trampa",
-   "rol": "dev-backend",
-   "run": null,
-   "at": "2026-12-02T01:37:20.801Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "glz02f2b",
-   "texto": "Modo y temporada en @aurora/ui: theme-script (THEME_SCRIPT + THEME_SCRIPT_SHA256), use-theme-mode, season-theme-provider (initialState + pathname + poll), themes/registry (SEASON_THEME_IDS). tokens.css ya importa black-friday.css. Vitest necesita NODE_ENV=development en vitest.config para que React.act exista con Testing Library.",
-   "tipo": "dato",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T01:33:17.442Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "hbmknckm",
-   "texto": "[dato] Tras el conflicto de integración en design/sistema/README.md, §§1 y 3 quedan con tokens.md/contraste.md hechos, los 37 componentes (comercio/layout) listos y solo prototipo/ pendiente; las 5 páginas Comercio/Layout corregidas siguen con brand:primary/brand:text (cero #00D4FF/#ffffff en get_design). (revisor-ux)",
-   "tipo": "dato",
-   "rol": null,
-   "run": null,
-   "at": "2026-12-02T01:32:38.167Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "b6bdns5v",
-   "texto": "El registro confirma PostgreSQL antes de publicar en BullMQ; si Redis falla en esa ventana hay que reconciliar account.registered y permitir reenvío de verificación.",
-   "tipo": "trampa",
-   "rol": "dev-backend",
-   "run": null,
-   "at": "2026-12-02T01:27:06.665Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "ll5i8phx",
-   "texto": "En las fichas Comercio/Layout del lienzo Aurora Store (proyecto cmx5418f8001fku20w5zzdacg), tras la corrección, los action.button y content.heading de Opciones/Galería/Mini-carrito/Encabezado/Pie usan brand:primary y brand:text (cero #00D4FF y cero #ffffff en get_design).",
-   "tipo": "dato",
-   "rol": "revisor-ux",
-   "run": null,
-   "at": "2026-12-02T01:23:44.485Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "o1idgh35",
-   "texto": "En las fichas Comercio/Layout del lienzo Aurora Store, los action.button y content.heading ya usan brand:primary / brand:text (sin #00D4FF ni #ffffff); al armar o revisar get_design hay que barrer toda prop cuyo nombre contenga color (color, accentColor, subtitleColor, color2).",
-   "tipo": "dato",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-02T01:19:20.298Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "rzdcdaq6",
-   "texto": "packages/ui exporta @aurora/ui/season-theme-server con validateSeasonTheme (lista cerrada en un Set) y la validación de href interno: quien integre el tema de temporada (proveedor de tema de E0, campañas de E4, pantalla de E10) tiene que pasar la respuesta de la API por ese validador y nunca confiar en ella directa; además banner.text se muestra con textContent/JSX y banner.href solo si pasó safeInternalHref, que corta el redirect abierto (//host, /\\host, %2f%2f).",
-   "tipo": "dato",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T01:16:06.101Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "7jkf437a",
-   "texto": "Tras integrar tokens con season-theme-server, `pnpm --filter @aurora/ui test` corre vitest (37) y test:season (7); el verify completo del paquete incluye check:tokens, check:contrast:verify y check:brand-swap.",
-   "tipo": "comando",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-02T01:12:14.430Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "2ck16ovu",
-   "texto": "En las fichas Comercio/Layout de GRYDEX (proyecto cmx5418f8001fku20w5zzdacg), varios action.button de K4, K5, K9, L2 y L4 quedaron con color #00D4FF: hay que forzar brand:primary o color:Acento y revisar get_design (no solo la captura).",
-   "tipo": "trampa",
-   "rol": "revisor-ux",
-   "run": null,
-   "at": "2026-12-02T01:12:13.567Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "cfsida79",
-   "texto": "Desde la sesión de tester Prisma y Docker sí funcionan (sin EPERM): si falta el cliente (`Cannot find module '.prisma/client/default'`) corré `pnpm exec prisma generate` en apps/api; el SQL de una migración se contrasta con `pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script` y la deriva con `migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` (con DATABASE_URL a un Postgres limpio).",
-   "tipo": "comando",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T01:11:58.012Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "j6l0kmdu",
-   "texto": "Arrancar la API (`tsx src/main.ts` o `pnpm dev`) reescribe `apps/api/openapi.json` con otro formato (mismo contenido, JSON expandido): después de probar el arranque, restaurar el archivo si la tarea no cambió rutas; para arrancar sin `.env`, exportar `.env.example` en el shell y pisar DATABASE_URL/REDIS_URL/API_PORT (ej. 55432/56379/4010).",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T01:06:57.511Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "h81ir04v",
-   "texto": "En este entorno Prisma falla con EPERM al tocar su caché y Docker deniega acceso; la migración de cuentas debe contrastarse con Prisma y aplicarse en PostgreSQL limpio fuera del sandbox.",
-   "tipo": "trampa",
-   "rol": "dev-backend",
-   "run": null,
-   "at": "2026-12-02T01:06:07.109Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "u4aq8ucc",
-   "texto": "En packages/ui, safeInternalHref no puede usar /[\\u0000-\\u0020]/ en el regex: eslint no-control-regex lo rechaza; validar esos códigos con charCodeAt (hasUnsafeHrefChars) y dejar el %encoded en el regex.",
-   "tipo": "trampa",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T01:05:20.295Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "q1xw99dk",
-   "texto": "E0: los 10 de comercio y los 4 de layout están en GRYDEX (proyecto cmx5418f8001fku20w5zzdacg) en ocho páginas «Comercio · …» / «Layout · …» y documentados en design/sistema/componentes.md §9–§12, con recorridos de teclado en §8.",
-   "tipo": "dato",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-02T01:05:17.945Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "gwxuoh6r",
-   "texto": "En esta máquina los puertos 5432 y 6379 están ocupados por grydex_postgres y grydex_redis, por lo que Compose no pudo iniciar PostgreSQL y Redis con los puertos predeterminados.",
-   "tipo": "trampa",
-   "rol": "plataforma",
-   "run": null,
-   "at": "2026-12-02T01:04:26.865Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "oqai1ww6",
-   "texto": "packages/ui no trae ningún origen externo (tipografías .woff2 locales, sin Google Fonts ni CDN, sin @import remoto), así que las webs de Aurora Store pueden servirse con CSP font-src 'self' y style-src 'self'; cada tarea que agregue un asset al paquete tiene que mantener eso.",
-   "tipo": "dato",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T01:00:05.640Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "gxrwwvdi",
-   "texto": "El tema de temporada se prende solo con el atributo data-season en &lt;html&gt; sobre un CSS estático (themes/&lt;id&gt;.css ya importado): quien lo maneje (E0 frontend, E4, E10) tiene que validar el id contra la lista cerrada de themes/*.css y escribirlo con setAttribute, nunca inyectando HTML ni un &lt;style&gt; con el valor que venga de la API.",
-   "tipo": "dato",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T01:00:03.698Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "ko37i0c9",
-   "texto": "En B1 Button y B11 FilterChip el estado error no aplica: un botón no se valida y si falla un filtro el aviso lo da el listado; la variante danger del botón no es un estado de error (tarjeta Estados del lienzo y componentes.md).",
-   "tipo": "dato",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-02T00:54:46.117Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "hqld8k46",
-   "texto": "E2 API: 7 tareas creadas (TASK-20 a TASK-27) — plataforma (vars de entorno), 5 de dev-backend (contratos+migración TASK-21, registro/verificación TASK-22, login/refresh/invitado TASK-23, OAuth/recuperación TASK-24, perfil/direcciones/preferencias TASK-25), calidad-sonar (TASK-26) y documentador (TASK-27); no hay tareas de diseñador-ux ni dev-frontend porque el ítem no incluye pantallas.",
-   "tipo": "dato",
-   "rol": "lider-tecnico",
-   "run": null,
-   "at": "2026-12-02T00:54:17.385Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "uxf0d352",
-   "texto": "En packages/ui, `pnpm run test` (Vitest 37/37) y el verify completo pasan fuera del sandbox; el EPERM de esbuild al spawn solo aparece en entornos restringidos.",
-   "tipo": "trampa",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-02T00:53:59.947Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "nrkgb6qp",
-   "texto": "En las fichas Base de GRYDEX, Button (B1) y FilterChip (B11) documentan error como no aplicable (motivo en la tarjeta Estados); al revisar hay que alinear componentes.md y la nota de sección si dicen «los seis estados».",
-   "tipo": "trampa",
-   "rol": "revisor-ux",
-   "run": null,
-   "at": "2026-12-02T00:51:30.688Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "mmz6hxom",
-   "texto": "E2 API: la tarea de contratos Zod + migración Prisma (TASK-12) es prerequisito de todas las de backend; login/refresh/invitado (TASK-14) es prerequisito de perfil (TASK-16) y de direcciones+preferencias (TASK-17); registro/verificación (TASK-13), OAuth/recuperación (TASK-15) van en paralelo con login (TASK-14) porque todas dependen solo de TASK-12.",
-   "tipo": "dato",
-   "rol": "lider-tecnico",
-   "run": null,
-   "at": "2026-12-02T00:47:30.515Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "azrgejnr",
-   "texto": "E2 API no tiene pantallas ni frontend: las únicas tareas son de plataforma (variables de entorno), dev-backend (5 tareas: contratos+migración, registro/verificación, login/refresh/invitado, OAuth/recuperación, perfil/dirección/preferencias) y cierre (calidad-sonar, documentador).",
-   "tipo": "dato",
-   "rol": "lider-tecnico",
-   "run": null,
-   "at": "2026-12-02T00:47:27.233Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "a67rkqg5",
-   "texto": "Los tokens de E0 se verifican con `pnpm --filter @aurora/ui verify` (lint, typecheck, check:tokens, check:contrast --check, check:brand-swap, test, audit). Para regenerar la documentación: `generate:tokens-md` escribe design/sistema/tokens.md y `check:contrast` escribe contraste.md.",
-   "tipo": "comando",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T00:45:51.614Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "ui8vkxpa",
-   "texto": "E2 API: la cola BullMQ se llama `accounts`; los eventos `account.email_verification_requested` y `account.password_reset_requested` incluyen el token en claro en el payload para que E9 API construya el link del email.",
-   "tipo": "decision",
-   "rol": "arquitecto",
-   "run": null,
-   "at": "2026-12-02T00:45:32.361Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "nhw0zhu1",
-   "texto": "E2 API: los tokens de acceso se extraen de la cookie `access_token` (no del header Authorization); la estrategia JWT usa `ExtractJwt.fromExtractors([fromCookie('access_token')])`; el frontend necesita `credentials: 'include'` en cada fetch.",
-   "tipo": "decision",
-   "rol": "arquitecto",
-   "run": null,
-   "at": "2026-12-02T00:45:31.519Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "c6v2051s",
-   "texto": "E2 API: el bloqueo de cuenta por intentos fallidos de login se implementa con una clave Redis `login:fail:<email>` con TTL de 15 minutos (no con columna en Account); el desbloqueo automático es simplemente que Redis expira la clave.",
-   "tipo": "decision",
-   "rol": "arquitecto",
-   "run": null,
-   "at": "2026-12-02T00:45:30.044Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "51ot2do5",
-   "texto": "E0: los 23 componentes base están diseñados en GRYDEX (proyecto cmx5418f8001fku20w5zzdacg) en siete páginas «Base · …» y documentados en design/sistema/componentes.md con estados aplicables, motivos de los no aplicables, a11y y textos.",
-   "tipo": "dato",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-02T00:44:32.579Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "e9e306e2",
-   "texto": "E2 API: la rotación del refresh_token incluye detección de reutilización: si llega un token ya rotado (posible robo de sesión), se invalidan todos los tokens de la cuenta en lugar de solo rechazar el pedido.",
-   "tipo": "decision",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-02T00:37:09.672Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "lg6jdmm7",
-   "texto": "E2 API: los tokens de un solo uso (verificación de email y recuperación de contraseña) se guardan como hash en la tabla OneTimeToken para no exponer el token en claro; la concurrencia (dos usos simultáneos del mismo token) se resuelve con una transacción atómica que marca usedAt antes de responder.",
-   "tipo": "decision",
-   "rol": "analista",
-   "run": null,
-   "at": "2026-12-02T00:37:07.425Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "x4wc87vy",
-   "texto": "SonarQube responde en localhost:9100, pero el motor Docker devuelve permiso denegado y pnpm run verify falla con spawn EPERM en el postinstall de Prisma en este entorno.",
-   "tipo": "trampa",
-   "rol": "calidad-sonar",
-   "run": null,
-   "at": "2026-12-02T00:24:05.143Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "own7or4o",
-   "texto": "`node scripts/generate-openapi.cjs` regenera `apps/api/openapi.json` desde el código (borra el archivo, arranca `apps/api/dist/main.js` y lo detiene cuando lo escribió): necesita `pnpm build` antes, `.env` y PostgreSQL y Redis levantados; el CI lo corre antes de subir el artefacto.",
-   "tipo": "comando",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-02T00:18:58.172Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "b7b4gij5",
-   "texto": "En esta PC los puertos 3000 y 3001 también están ocupados por procesos node de otro proyecto (escuchan en 0.0.0.0 y ::): `curl http://localhost:3000` contesta el otro proyecto (307 a /en/login); para probar las webs de Aurora en contenedores publicados en 127.0.0.1 usar `curl http://127.0.0.1:3000`, o probar `pnpm dev` dentro de un contenedor con postgres y redis en `--network container:<ese contenedor>`.",
-   "tipo": "trampa",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-02T00:14:18.440Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "2lek4hh3",
-   "texto": "pnpm 12.25.1 rechaza con ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION un lockfile con paquetes publicados hace menos de ~1 día (`pnpm install --frozen-lockfile` falla en CI y en los Dockerfiles): al sumar o actualizar dependencias, revisar que el lockfile no fije versiones recién publicadas; para reproducir el CI en local sin tocar la PC, correr los pasos en `node:24.0.0-bookworm` con el socket de Docker montado y `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`.",
-   "tipo": "trampa",
-   "rol": "devops",
-   "run": null,
-   "at": "2026-12-02T00:14:16.398Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "broqxslz",
-   "texto": "Vitest en apps/api no transforma la sintaxis de decoradores (`@Controller` en un archivo de prueba da \"SyntaxError: Invalid or unexpected token\"): en las pruebas que arman un módulo Nest, aplicar los decoradores como llamadas (`Controller('x')(Clase)`, `Get()(proto, 'metodo', descriptor)`, `Module({...})(Clase)`); ejemplo en `apps/api/src/common/filters/throttle.test.ts`.",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-01T20:52:39.055Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "d2yjb284",
-   "texto": "El rate limit de la API (ThrottlerGuard global) solo cuenta rutas de controladores: los 404 de rutas inexistentes y `/docs` no pasan por el guard; para probar CA-3.4 usar `GET /health` (110 pedidos → 100×200 y 10×429). Además, arrancar la API reescribe `apps/api/openapi.json` con JSON expandido distinto del versionado (solo formato): restaurarlo si no es parte de la tarea.",
-   "tipo": "trampa",
-   "rol": "ing-api-base",
-   "run": null,
-   "at": "2026-12-01T20:46:25.555Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "0c2si87q",
-   "texto": "Al agregar `exports` en packages/ui/package.json queda cerrado todo lo que no esté listado: el README documenta consumo por subrutas y `@aurora/ui/tokens.css`, así que cada tarea que publique un archivo del paquete (tokens, componentes) tiene que sumar su propia entrada en `exports` o la importación falla con ERR_PACKAGE_PATH_NOT_EXPORTED.",
-   "tipo": "trampa",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-01T20:38:44.052Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "bk7vbysn",
-   "texto": "En este entorno Prisma db seed falla con spawn EPERM al iniciar el comando de semilla, y Docker deniega el acceso al motor; repetir la semilla y la integración fuera del sandbox.",
-   "tipo": "trampa",
-   "rol": "ing-api-base",
-   "run": null,
-   "at": "2026-12-01T20:33:16.817Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "khs2z231",
-   "texto": "En GRYDEX el estilo del proyecto solo guarda dos familias (títulos y texto); una tercera como Roboto Mono se descarta sin error. La monoespaciada se muestra con la opción mono del elemento y vive como --font-mono en tokens/código.",
-   "tipo": "trampa",
-   "rol": "revisor-ux",
-   "run": null,
-   "at": "2026-12-01T20:29:06.211Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "0l18wnzb",
-   "texto": "En GRYDEX el cian de plantilla #00D4FF y el blanco #ffffff también vienen en props que no se ven (accentColor, color2, subtitleColor) de heading, text y button: al revisar un diseño hay que recorrer get_design buscando hex/rgba en toda prop cuyo nombre contenga color, no solo mirar la captura. El título de content.alert (titleKey) se dibuja siempre claro y desaparece en modo claro: el mensaje entero va en descriptionKey.",
-   "tipo": "trampa",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-01T20:24:08.430Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "u6alf2ed",
-   "texto": "En GRYDEX no se cambia el modo del estilo para ver el diseño en oscuro: set_style {mode:\"dark\"} reetiqueta los colores claros como oscuros y borra la versión alterna (versions queda en null y se pierde el bloque [data-theme=dark]). Para forzar un modo hay que apagar followDevice un rato y volver a prenderlo; si ya se cambió mode, se restaura mandando mode light + los seis colores + other con los valores oscuros.",
-   "tipo": "trampa",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-01T20:24:05.676Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "iufpiv98",
-   "texto": "En packages/ui/scripts/season-demo.js, comparar fileURLToPath(import.meta.url) === process.argv[1] falla con `node scripts/season-demo.js` porque argv llega relativo y meta es absoluto: hay que usar resolve(process.argv[1]) (o pathToFileURL) o la demo no escucha.",
-   "tipo": "trampa",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-01T20:22:10.639Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
   }
