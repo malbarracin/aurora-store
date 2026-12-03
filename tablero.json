@@ -667,7 +667,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/promotions/; packages/contracts/src/promotions/; acuerdo y documentación: docs/handoff/promotions-api.md.",
-      "status": "doing",
+      "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
         "account": "opensoma.app@gmail.com",
@@ -679,32 +679,35 @@
         "run": "20261202-44ae",
         "at": "2026-12-02T17:20:22.994Z"
       },
-      "doneAt": null,
-      "doneBy": null,
-      "note": null,
+      "doneAt": "2026-12-03T02:52:16.759Z",
+      "doneBy": {
+        "account": "opensoma.app@gmail.com",
+        "floor": "Marcelo"
+      },
+      "note": "Sesión 20261202-44ae · rama feature/20261202-44ae",
       "budgetUsd": null,
       "budgetTokens": null,
       "spent": {
-        "usd": 1.3369,
-        "tokens": 7017928,
+        "usd": 25.6635,
+        "tokens": 60756667,
         "runs": {
           "20261202-44ae": {
-            "usd": 1.3369,
+            "usd": 25.6635,
             "floor": "Marcelo",
             "tools": {
               "kiro": 0,
               "codex": 0,
               "cursor": 0,
-              "claude-code": 1.3369
+              "claude-code": 25.6636
             },
-            "tokens": 7017928,
+            "tokens": 60756667,
             "toolTokens": {
-              "codex": 5157122,
-              "cursor": 1380461,
-              "claude-code": 480345
+              "codex": 10965291,
+              "cursor": 35584954,
+              "claude-code": 14206422
             },
-            "loops": 0,
-            "redoTokens": 1617922,
+            "loops": 4,
+            "redoTokens": 29473386,
             "roles": {
               "analista": {
                 "kiro": {
@@ -736,30 +739,81 @@
               },
               "tester": {
                 "cursor": {
-                  "tokens": 691220,
-                  "steps": 1,
-                  "redo": 0
+                  "tokens": 8112138,
+                  "steps": 10,
+                  "redo": 4
                 }
               },
               "revisor-codigo": {
                 "cursor": {
-                  "tokens": 689241,
-                  "steps": 1,
-                  "redo": 0
+                  "tokens": 6290145,
+                  "steps": 8,
+                  "redo": 2
                 }
               },
               "seguridad": {
                 "claude-code": {
-                  "tokens": 480345,
-                  "steps": 1,
-                  "redo": 0
+                  "tokens": 1748572,
+                  "steps": 3,
+                  "redo": 1
+                },
+                "cursor": {
+                  "tokens": 3492665,
+                  "steps": 5,
+                  "redo": 1
                 }
               },
               "dev-backend": {
                 "codex": {
-                  "tokens": 2644154,
+                  "tokens": 5691961,
+                  "steps": 9,
+                  "redo": 6
+                },
+                "claude-code": {
+                  "tokens": 12457850,
                   "steps": 4,
+                  "redo": 4
+                },
+                "cursor": {
+                  "tokens": 17690006,
+                  "steps": 5,
                   "redo": 3
+                }
+              },
+              "calidad-sonar": {
+                "cursor": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                },
+                "kiro": {
+                  "tokens": 0,
+                  "steps": 2,
+                  "redo": 2
+                },
+                "codex": {
+                  "tokens": 844714,
+                  "steps": 1,
+                  "redo": 1
+                }
+              },
+              "documentador": {
+                "claude-code": {
+                  "tokens": 0,
+                  "steps": 1,
+                  "redo": 0
+                },
+                "codex": {
+                  "tokens": 812943,
+                  "steps": 1,
+                  "redo": 1
+                }
+              },
+              "disenador-ux": {
+                "codex": {
+                  "tokens": 1102705,
+                  "steps": 1,
+                  "redo": 0
                 }
               }
             }
@@ -771,7 +825,7 @@
       "times": {
         "startedAt": "2026-12-02T17:20:22.994Z",
         "releasedAt": null,
-        "workedMs": 0,
+        "workedMs": 34313765,
         "stalledMs": 0,
         "waitingMs": 1439429,
         "stalls": 0,
@@ -780,7 +834,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-02T18:23:07.503Z"
+      "updatedAt": "2026-12-03T02:52:16.760Z"
     },
     {
       "id": "P-6",
@@ -1733,6 +1787,14 @@
     {
       "at": "2026-12-02T18:23:07.503Z",
       "kind": "answered",
+      "id": "P-5",
+      "title": "E4 API — Motor de precios y campañas",
+      "floor": "Marcelo",
+      "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-03T02:52:16.759Z",
+      "kind": "finished",
       "id": "P-5",
       "title": "E4 API — Motor de precios y campañas",
       "floor": "Marcelo",
