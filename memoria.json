@@ -1,6 +1,16 @@
 {
  "items": [
   {
+   "id": "er3yaqcc",
+   "texto": "SonarQube responde en localhost:9100, pero el acceso al pipe dockerDesktopLinuxEngine fue denegado al scanner; el Quality Gate anterior no acredita la revisión actual.",
+   "tipo": "trampa",
+   "rol": "calidad-sonar",
+   "run": null,
+   "at": "2026-12-03T02:24:10.602Z",
+   "veces": 1,
+   "de": "Marcelo"
+  },
+  {
    "id": "zvnnzcjl",
    "texto": "Header monta categoriesSlot una sola vez; CategoryMenu con variant=auto usa display:contents + order (disparador order-1, mega order-5 basis-full) dentro del flex-wrap del Header para hamburger en la barra y mega-menú en fila propia sin montar dos veces.",
    "tipo": "dato",
@@ -1987,16 +1997,6 @@
    "rol": "dev-frontend",
    "run": null,
    "at": "2026-12-02T01:40:53.826Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "5gy8n7zz",
-   "texto": "En packages/ui, Vitest tiene que forzar env.NODE_ENV=test: si el shell trae NODE_ENV=production, React 19 exporta act=undefined y @testing-library/react falla con «React.act is not a function».",
-   "tipo": "trampa",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T01:40:52.946Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
   }
