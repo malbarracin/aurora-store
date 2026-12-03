@@ -11,6 +11,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import type { Environment } from './config/env';
 import { validationExceptionFactory } from './common/validation-exception.factory';
+import { SearchController } from './modules/catalog/controllers/search.controller';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true, bodyParser: false });
@@ -37,7 +38,10 @@ async function bootstrap(): Promise<void> {
       .build(),
   );
   SwaggerModule.setup('docs', app, document);
-  await writeFile(resolve(__dirname, '../openapi.json'), `${JSON.stringify(document, null, 2)}\n`);
+  // tsx does not emit decorator metadata; its document must not overwrite the compiled API contract.
+  if (Reflect.getMetadata('design:paramtypes', SearchController.prototype, 'search')) {
+    await writeFile(resolve(__dirname, '../openapi.json'), `${JSON.stringify(document, null, 2)}\n`);
+  }
   app.enableShutdownHooks();
   await app.listen(config.get('API_PORT', { infer: true }));
 }

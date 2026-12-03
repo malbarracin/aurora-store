@@ -180,7 +180,17 @@
     "/search": {
       "get": {
         "operationId": "SearchController_search",
-        "parameters": [],
+        "parameters": [
+          { "name": "q", "required": true, "in": "query", "description": "Texto de búsqueda (obligatorio)", "schema": { "example": "zapatila negra", "type": "string" } },
+          { "name": "category", "required": false, "in": "query", "description": "Slug de categoría", "schema": { "type": "string" } },
+          { "name": "color", "required": false, "in": "query", "description": "Color", "schema": { "type": "string" } },
+          { "name": "size", "required": false, "in": "query", "description": "Talle", "schema": { "type": "string" } },
+          { "name": "min_price", "required": false, "in": "query", "description": "Precio mínimo en centavos ARS", "schema": { "type": "number" } },
+          { "name": "max_price", "required": false, "in": "query", "description": "Precio máximo en centavos ARS", "schema": { "type": "number" } },
+          { "name": "in_stock", "required": false, "in": "query", "description": "Solo con stock", "schema": { "type": "boolean" } },
+          { "name": "page", "required": false, "in": "query", "schema": { "default": 1, "type": "number" } },
+          { "name": "limit", "required": false, "in": "query", "schema": { "default": 20, "maximum": 100, "type": "number" } }
+        ],
         "responses": {
           "200": {
             "description": "Resultados paginados con facetas"
@@ -198,7 +208,9 @@
     "/search/autocomplete": {
       "get": {
         "operationId": "SearchController_autocomplete",
-        "parameters": [],
+        "parameters": [
+          { "name": "q", "required": true, "in": "query", "description": "Prefijo de búsqueda (mín. 2 caracteres)", "schema": { "example": "zap", "type": "string" } }
+        ],
         "responses": {
           "200": {
             "description": "Lista de sugerencias"
