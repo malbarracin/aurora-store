@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "id": "20261202-44ae",
+  "order": "Tarea P-5 del proyecto: E4 API — Motor de precios y campañas\n\nPara clientes y equipo de Aurora Store: E4 API — Motor de precios y campañas.\n\nIncluye:\n- Precio de productos: `POST /pricing/products` (lista de productos o variantes → precio final, anterior, % de descuento, cuotas, cinta)\n- Precio de un carrito: `POST /pricing/cart` (ítems, cupón, código postal → subtotal, descuentos detallados, cupón, envío, total, cuotas)\n- Cupones: `POST /coupons/validate` (aplica o dice por qué no)\n- Campañas: `GET /campaigns/active`, `GET /campaigns/upcoming`, `GET /campaigns/:slug` (fechas, banner, tema, productos), `GET /offers` (todo lo que tiene descuento hoy)\n- Ofertas relámpago: estado en vivo (unidades que quedan y hora de fin)\n- Gestión (para E10): crear y editar descuentos, promociones, cupones, campañas y ofertas relámpago; carga masiva por CSV; vista previa del precio en una fecha\n- Tipos de descuento: directo, por cantidad, cupón, envío gratis, cuotas sin interés.\n- Eventos campaign.started, campaign.ended, flash_offer.sold_out, price.dropped.\nNo incluye:\n- Pantallas (E4 WEB y carga en backoffice E10 WEB).\n- Puntos o cashback.\n- Precios por cliente o mayoristas.\n\nCriterios de aceptación:\n- 20 % por categoría y 30 % por campaña → 30 % (gana el mayor).\n- 3x2 cobra 2 de 3 unidades iguales.\n- Un cupón con mínimo devuelve cuánto falta si no se llega.\n- El Black Friday de ejemplo se activa solo a las 00:00 hora argentina (prueba con reloj simulado).\n- La oferta relámpago se agota y vuelve al precio normal.\n- El resto de los criterios de la fuente quedan cubiertos y referenciados en el handoff.\n\nDatos de entrada: e3-api: docs/handoff/catalog-api.md.\nFuente: https://app.notion.com/p/42775bb08ca7817db33df56ff2c474bc\nFuente transversal: https://app.notion.com/p/42775bb08ca781eebbadf4e10ddf982c\n\nQué hay que entregar: apps/api/src/modules/promotions/; packages/contracts/src/promotions/; acuerdo y documentación: docs/handoff/promotions-api.md.\n\nSe apoya en estos trabajos ya terminados del proyecto:\n- P-4 E3 API — Catálogo y búsqueda — apps/api/src/modules/catalog/; packages/contracts/src/catalog/; apps/api/prisma/; acuerdo y documentación: docs/handoff/catalog-api.md. (Sesión 20261202-2a93 · rama feature/20261202-2a93)\n\nContratos que este trabajo tiene que dejar escritos (otros ítems van a trabajar contra ellos): docs/handoff/promotions-api.md\n\nContratos que tiene que respetar tal como están, sin cambiarlos (si alguno no alcanza, avisá en vez de modificarlo): docs/handoff/catalog-api.md (P-4)",
+  "team": "fullstack",
+  "branch": "feature/20261202-44ae",
+  "head": "26eb7049f9b4b5e520be0ebb4b44bae6916d0301",
+  "createdAt": "2026-12-02T17:20:45.572Z",
+  "finishedAt": "2026-12-03T02:52:01.946Z",
+  "tasks": {
+    "done": 6,
+    "total": 6
+  },
+  "publishedAt": "2026-12-03T02:52:07.512Z",
+  "publishedBy": {
+    "account": null,
+    "floor": "Marcelo"
+  },
+  "project": "a1229c2ef609b29d",
+  "teamSnapshot": {
+    "roles": [
+      {
+        "id": "analista",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Baja las especificaciones del ítem — historias, criterios de aceptación, reglas de negocio y preguntas",
+        "mcp": [
+          "notion"
+        ]
+      },
+      {
+        "id": "arquitecto",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Sobre los requerimientos, deja la especificación técnica — contratos, datos, decisiones y riesgos",
+        "mcp": [
+          "notion",
+          "context7"
+        ]
+      },
+      {
+        "id": "lider-tecnico",
+        "tool": "kiro",
+        "model": "auto",
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Parte la especificación en tareas para diseño, backend, frontend y plataforma",
+        "mcp": [
+          "notion"
+        ]
+      },
+      {
+        "id": "disenador-ux",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Diseña cada pantalla en GRYDEX antes de programarla — recorridos, pantallas, estados y textos",
+        "mcp": [
+          "notion",
+          "grydex",
+          "context7"
+        ]
+      },
+      {
+        "id": "dev-backend",
+        "tool": "codex",
+        "model": null,
+        "replicas": 2,
+        "access": "write",
+        "description": "Construye la API — contrato, datos, reglas, pruebas y observabilidad",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "dev-frontend",
+        "tool": "codex",
+        "model": null,
+        "replicas": 2,
+        "access": "write",
+        "description": "Construye las pantallas desde el diseño en GRYDEX y el contrato de la API",
+        "mcp": [
+          "grydex",
+          "context7",
+          "playwright"
+        ]
+      },
+      {
+        "id": "plataforma",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Docker, Compose, CI, scripts y la infraestructura de observabilidad",
+        "mcp": [
+          "context7"
+        ]
+      },
+      {
+        "id": "revisor-ux",
+        "tool": "cursor",
+        "model": "auto",
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Revisa cada diseño en GRYDEX — completo, fiel al sistema de diseño y accesible",
+        "mcp": [
+          "grydex"
+        ]
+      },
+      {
+        "id": "tester",
+        "tool": "cursor",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Prueba cada tarea contra sus criterios y suma las pruebas que faltan",
+        "mcp": [
+          "playwright"
+        ]
+      },
+      {
+        "id": "revisor-codigo",
+        "tool": "cursor",
+        "model": "auto",
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Revisa el código — buenas prácticas, contrato, pruebas y observabilidad",
+        "mcp": []
+      },
+      {
+        "id": "seguridad",
+        "tool": "claude-code",
+        "model": null,
+        "replicas": 1,
+        "access": "read-only",
+        "description": "Busca vulnerabilidades en cada tarea — OWASP, secretos, dependencias y permisos",
+        "mcp": []
+      },
+      {
+        "id": "calidad-sonar",
+        "tool": "codex",
+        "model": null,
+        "replicas": 1,
+        "access": "write",
+        "description": "Analiza todo con SonarQube local y corrige hasta pasar el Quality Gate",
+        "mcp": [
+          "sonarqube"
+        ]
+      },
+      {
+        "id": "documentador",
+        "tool": "copilot",
+        "model": "auto",
+        "replicas": 1,
+        "access": "write",
+        "description": "Deja el README, el handoff y las guías de instalación y operación al día",
+        "mcp": [
+          "notion"
+        ]
+      }
+    ],
+    "flow": [
+      {
+        "from": "analista",
+        "to": "arquitecto",
+        "when": null
+      },
+      {
+        "from": "arquitecto",
+        "to": "lider-tecnico",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "disenador-ux",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "dev-backend",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "dev-frontend",
+        "when": null
+      },
+      {
+        "from": "lider-tecnico",
+        "to": "plataforma",
+        "when": null
+      },
+      {
+        "from": "disenador-ux",
+        "to": "revisor-ux",
+        "when": null
+      },
+      {
+        "from": "dev-backend",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "dev-frontend",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "plataforma",
+        "to": "tester",
+        "when": null
+      },
+      {
+        "from": "tester",
+        "to": "revisor-codigo",
+        "when": null
+      },
+      {
+        "from": "revisor-codigo",
+        "to": "seguridad",
+        "when": null
+      },
+      {
+        "from": "calidad-sonar",
+        "to": "documentador",
+        "when": null
+      }
+    ],
+    "gates": [],
+    "limits": {
+      "maxCostUsd": null,
+      "maxAttemptsPerTask": 3,
+      "maxParallel": 4,
+      "maxSteps": 250,
+      "idleMinutes": 10,
+      "stepMinutes": null,
+      "askPerson": true
+    },
+    "runLevel": [
+      "analista",
+      "arquitecto",
+      "lider-tecnico"
+    ],
+    "taskRoles": [
+      "disenador-ux",
+      "dev-backend",
+      "dev-frontend",
+      "plataforma",
+      "revisor-ux",
+      "tester",
+      "revisor-codigo",
+      "seguridad"
+    ],
+    "pipeline": [
+      "disenador-ux",
+      "dev-backend",
+      "dev-frontend",
+      "plataforma",
+      "revisor-ux",
+      "tester",
+      "revisor-codigo",
+      "seguridad"
+    ],
+    "close": [
+      "calidad-sonar",
+      "documentador"
+    ],
+    "publish": [],
+    "verify": "node -e \"process.exit(require('fs').existsSync('package.json')?0:3)\" && pnpm run --if-present verify || node -e \"process.exit(require('fs').existsSync('package.json')?1:0)\""
+  }
+}
