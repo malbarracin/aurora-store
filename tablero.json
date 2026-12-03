@@ -9,6 +9,7 @@
       "dependsOn": [],
       "assignedTo": null,
       "deliverables": "design/sistema/; packages/ui/; acuerdo y documentación: docs/handoff/ui.md.",
+      "craft": null,
       "status": "doing",
       "createdAt": "2026-12-01T18:36:44.347Z",
       "createdBy": {
@@ -27,27 +28,165 @@
       "budgetUsd": null,
       "budgetTokens": null,
       "spent": {
-        "usd": 1.6435,
-        "tokens": 579511,
+        "usd": 101.0938,
+        "tokens": 279484126,
         "runs": {
           "20261201-fbcd": {
-            "usd": 1.6435,
+            "usd": 101.0938,
             "floor": "DESKTOP-JVEJTUF",
             "tools": {
-              "claude-code": 1.6435
+              "claude-code": 101.0938,
+              "codex": 0,
+              "cursor": 0,
+              "copilot": 0,
+              "opencode": 0
             },
-            "tokens": 579511,
+            "tokens": 279484126,
             "toolTokens": {
-              "claude-code": 579511
+              "claude-code": 101507124,
+              "codex": 108248850,
+              "cursor": 62451546,
+              "copilot": 5819853,
+              "opencode": 1456753
             },
-            "loops": 0,
-            "redoTokens": 0,
+            "loops": 49,
+            "redoTokens": 147752200,
             "roles": {
               "analista": {
                 "claude-code": {
-                  "tokens": 579511,
+                  "tokens": 3293496,
+                  "steps": 2,
+                  "redo": 1
+                }
+              },
+              "arquitecto": {
+                "claude-code": {
+                  "tokens": 0,
                   "steps": 1,
                   "redo": 0
+                },
+                "codex": {
+                  "tokens": 1186716,
+                  "steps": 2,
+                  "redo": 1
+                }
+              },
+              "lider-tecnico": {
+                "codex": {
+                  "tokens": 426518,
+                  "steps": 3,
+                  "redo": 1
+                },
+                "claude-code": {
+                  "tokens": 483013,
+                  "steps": 1,
+                  "redo": 0
+                }
+              },
+              "plataforma": {
+                "codex": {
+                  "tokens": 1245248,
+                  "steps": 2,
+                  "redo": 1
+                }
+              },
+              "tester": {
+                "codex": {
+                  "tokens": 27368848,
+                  "steps": 60,
+                  "redo": 41
+                },
+                "cursor": {
+                  "tokens": 1126081,
+                  "steps": 3,
+                  "redo": 2
+                },
+                "copilot": {
+                  "tokens": 2530694,
+                  "steps": 2,
+                  "redo": 2
+                },
+                "claude-code": {
+                  "tokens": 21995480,
+                  "steps": 5,
+                  "redo": 5
+                },
+                "opencode": {
+                  "tokens": 534268,
+                  "steps": 1,
+                  "redo": 1
+                }
+              },
+              "revisor-codigo": {
+                "cursor": {
+                  "tokens": 28536967,
+                  "steps": 40,
+                  "redo": 20
+                }
+              },
+              "seguridad": {
+                "claude-code": {
+                  "tokens": 38259918,
+                  "steps": 24,
+                  "redo": 6
+                },
+                "cursor": {
+                  "tokens": 3489427,
+                  "steps": 4,
+                  "redo": 2
+                }
+              },
+              "disenador-ux": {
+                "claude-code": {
+                  "tokens": 14376224,
+                  "steps": 3,
+                  "redo": 1
+                },
+                "cursor": {
+                  "tokens": 10346970,
+                  "steps": 7,
+                  "redo": 5
+                }
+              },
+              "revisor-ux": {
+                "cursor": {
+                  "tokens": 6341099,
+                  "steps": 9,
+                  "redo": 5
+                }
+              },
+              "dev-backend": {
+                "codex": {
+                  "tokens": 1476571,
+                  "steps": 3,
+                  "redo": 2
+                }
+              },
+              "dev-frontend": {
+                "claude-code": {
+                  "tokens": 23098993,
+                  "steps": 4,
+                  "redo": 3
+                },
+                "cursor": {
+                  "tokens": 12611002,
+                  "steps": 8,
+                  "redo": 5
+                },
+                "codex": {
+                  "tokens": 76544949,
+                  "steps": 60,
+                  "redo": 46
+                },
+                "copilot": {
+                  "tokens": 3289159,
+                  "steps": 4,
+                  "redo": 3
+                },
+                "opencode": {
+                  "tokens": 922485,
+                  "steps": 2,
+                  "redo": 2
                 }
               }
             }
@@ -68,7 +207,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-01T19:04:16.850Z"
+      "updatedAt": "2026-12-03T11:21:41.966Z"
     },
     {
       "id": "P-2",
@@ -77,6 +216,7 @@
       "dependsOn": [],
       "assignedTo": null,
       "deliverables": "apps/api/; apps/web/; apps/admin/; packages/config/; packages/contracts/; acuerdo y documentación: docs/handoff/plataforma.md.",
+      "craft": null,
       "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -263,6 +403,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/accounts/; packages/contracts/src/accounts/; acuerdo y documentación: docs/handoff/accounts-api.md.",
+      "craft": null,
       "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -483,6 +624,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/catalog/; packages/contracts/src/catalog/; apps/api/prisma/; acuerdo y documentación: docs/handoff/catalog-api.md.",
+      "craft": null,
       "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -667,6 +809,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/promotions/; packages/contracts/src/promotions/; acuerdo y documentación: docs/handoff/promotions-api.md.",
+      "craft": null,
       "status": "done",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -846,6 +989,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/cuentas/; apps/web/src/features/accounts/; acuerdo y documentación: docs/handoff/accounts-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -878,6 +1022,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/catalogo/; apps/web/src/features/catalog/; acuerdo y documentación: docs/handoff/catalog-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -909,6 +1054,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/ofertas/; apps/web/src/features/promotions/; acuerdo y documentación: docs/handoff/promotions-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -941,6 +1087,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/cart/; packages/contracts/src/cart/; acuerdo y documentación: docs/handoff/cart-api.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -975,6 +1122,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/carrito/; apps/web/src/features/cart/; acuerdo y documentación: docs/handoff/cart-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1008,6 +1156,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/checkout/; apps/api/src/modules/payments/; packages/contracts/src/checkout/; acuerdo y documentación: docs/handoff/checkout-api.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1042,6 +1191,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/checkout/; apps/web/src/features/checkout/; acuerdo y documentación: docs/handoff/checkout-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1072,6 +1222,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/orders/; packages/contracts/src/orders/; acuerdo y documentación: docs/handoff/orders-api.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1104,6 +1255,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/pedidos/; apps/web/src/features/orders/; acuerdo y documentación: docs/handoff/orders-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1137,6 +1289,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/engagement/; packages/contracts/src/engagement/; acuerdo y documentación: docs/handoff/engagement-api.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1171,6 +1324,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/notifications/; packages/emails/; packages/contracts/src/notifications/; acuerdo y documentación: docs/handoff/notifications-api.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.348Z",
       "createdBy": {
@@ -1206,6 +1360,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/admin/; packages/contracts/src/admin/; acuerdo y documentación: docs/handoff/admin-api.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1240,6 +1395,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/fidelizacion/; apps/web/src/features/engagement/; acuerdo y documentación: docs/handoff/engagement-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1274,6 +1430,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/notificaciones/; apps/web/src/features/notifications/; acuerdo y documentación: docs/handoff/notifications-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1307,6 +1464,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/backoffice/; apps/admin/; acuerdo y documentación: docs/handoff/admin-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1342,6 +1500,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/api/src/modules/channels/; packages/contracts/src/channels/; acuerdo y documentación: docs/handoff/channels-api.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1375,6 +1534,7 @@
       ],
       "assignedTo": null,
       "deliverables": "design/cuentas/canales/; apps/web/src/features/accounts/channels/; acuerdo y documentación: docs/handoff/channels-web.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1407,6 +1567,7 @@
       ],
       "assignedTo": null,
       "deliverables": "apps/mcp-ops/; packages/contracts/src/ops/; acuerdo y documentación: docs/handoff/mcp-ops.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1448,6 +1609,7 @@
       ],
       "assignedTo": null,
       "deliverables": "docker-compose.yml; scripts/; apps/api/prisma/seed/; acuerdo y documentación: docs/handoff/runtime.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1478,6 +1640,7 @@
       ],
       "assignedTo": null,
       "deliverables": "README.md; docs/instalacion/; docs/operacion/; acuerdo y documentación: docs/instalacion/prueba-desde-cero.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1508,6 +1671,7 @@
       ],
       "assignedTo": null,
       "deliverables": "qa/e2e/; acuerdo y documentación: qa/e2e/reporte.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1538,6 +1702,7 @@
       ],
       "assignedTo": null,
       "deliverables": "seguridad/; acuerdo y documentación: seguridad/informe.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1568,6 +1733,7 @@
       ],
       "assignedTo": null,
       "deliverables": "qa/rendimiento/; qa/accesibilidad/; acuerdo y documentación: qa/rendimiento/informe.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
@@ -1601,6 +1767,7 @@
       ],
       "assignedTo": null,
       "deliverables": "docs/revision/; CHANGELOG.md; etiqueta v0.1.0; acuerdo y documentación: docs/revision/informe.md.",
+      "craft": null,
       "status": "todo",
       "createdAt": "2026-12-01T18:36:44.349Z",
       "createdBy": {
