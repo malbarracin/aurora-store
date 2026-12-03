@@ -28,29 +28,29 @@
       "budgetUsd": null,
       "budgetTokens": null,
       "spent": {
-        "usd": 101.0938,
-        "tokens": 279484126,
+        "usd": 105.7868,
+        "tokens": 308178550,
         "runs": {
           "20261201-fbcd": {
-            "usd": 101.0938,
+            "usd": 105.7868,
             "floor": "DESKTOP-JVEJTUF",
             "tools": {
-              "claude-code": 101.0938,
+              "claude-code": 105.7869,
               "codex": 0,
               "cursor": 0,
               "copilot": 0,
               "opencode": 0
             },
-            "tokens": 279484126,
+            "tokens": 308178550,
             "toolTokens": {
-              "claude-code": 101507124,
-              "codex": 108248850,
-              "cursor": 62451546,
+              "claude-code": 105550568,
+              "codex": 131015631,
+              "cursor": 64335745,
               "copilot": 5819853,
               "opencode": 1456753
             },
-            "loops": 49,
-            "redoTokens": 147752200,
+            "loops": 55,
+            "redoTokens": 169987818,
             "roles": {
               "analista": {
                 "claude-code": {
@@ -66,15 +66,15 @@
                   "redo": 0
                 },
                 "codex": {
-                  "tokens": 1186716,
-                  "steps": 2,
-                  "redo": 1
+                  "tokens": 1383148,
+                  "steps": 3,
+                  "redo": 2
                 }
               },
               "lider-tecnico": {
                 "codex": {
-                  "tokens": 426518,
-                  "steps": 3,
+                  "tokens": 773288,
+                  "steps": 5,
                   "redo": 1
                 },
                 "claude-code": {
@@ -85,16 +85,16 @@
               },
               "plataforma": {
                 "codex": {
-                  "tokens": 1245248,
-                  "steps": 2,
-                  "redo": 1
+                  "tokens": 1554204,
+                  "steps": 4,
+                  "redo": 2
                 }
               },
               "tester": {
                 "codex": {
-                  "tokens": 27368848,
-                  "steps": 60,
-                  "redo": 41
+                  "tokens": 31621375,
+                  "steps": 67,
+                  "redo": 46
                 },
                 "cursor": {
                   "tokens": 1126081,
@@ -119,16 +119,16 @@
               },
               "revisor-codigo": {
                 "cursor": {
-                  "tokens": 28536967,
-                  "steps": 40,
-                  "redo": 20
+                  "tokens": 30421166,
+                  "steps": 42,
+                  "redo": 21
                 }
               },
               "seguridad": {
                 "claude-code": {
-                  "tokens": 38259918,
-                  "steps": 24,
-                  "redo": 6
+                  "tokens": 42303362,
+                  "steps": 26,
+                  "redo": 7
                 },
                 "cursor": {
                   "tokens": 3489427,
@@ -174,9 +174,9 @@
                   "redo": 5
                 },
                 "codex": {
-                  "tokens": 76544949,
-                  "steps": 60,
-                  "redo": 46
+                  "tokens": 94207045,
+                  "steps": 72,
+                  "redo": 57
                 },
                 "copilot": {
                   "tokens": 3289159,
@@ -194,7 +194,11 @@
         }
       },
       "stalled": null,
-      "waiting": null,
+      "waiting": {
+        "floor": "DESKTOP-JVEJTUF",
+        "text": "espera una respuesta",
+        "at": "2026-12-03T13:33:38.641Z"
+      },
       "times": {
         "startedAt": "2026-12-01T18:53:07.664Z",
         "releasedAt": null,
@@ -207,7 +211,7 @@
       "work": null,
       "integratedAt": null,
       "sprint": null,
-      "updatedAt": "2026-12-03T11:55:13.231Z"
+      "updatedAt": "2026-12-03T13:33:38.641Z"
     },
     {
       "id": "P-2",
@@ -1966,6 +1970,15 @@
       "title": "E4 API — Motor de precios y campañas",
       "floor": "Marcelo",
       "account": "opensoma.app@gmail.com"
+    },
+    {
+      "at": "2026-12-03T13:33:38.641Z",
+      "kind": "waiting",
+      "id": "P-1",
+      "title": "E0 — Sistema de diseño y experiencia",
+      "floor": "DESKTOP-JVEJTUF",
+      "account": "opensoma.app@gmail.com",
+      "text": "espera una respuesta"
     }
   ],
   "deadline": null,
