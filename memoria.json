@@ -1,6 +1,126 @@
 {
  "items": [
   {
+   "id": "1o6mpnnn",
+   "texto": "packages/ui: lib/safe-internal-href.ts no tiene prueba propia, aunque es la única barrera del href y del src de imagen de datos externos (product-card.tsx, season-theme.ts); lib/safe-href.test.ts cubre el otro validador. Quien lo toque agrega lib/safe-internal-href.test.ts con %2f, %5c, %00, %1f, %7f, DEL crudo U+007F, //evil.example, javascript: y barra inversa. Hallazgo medio, no bloqueante.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T11:17:11.977Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "hq0np7y4",
+   "texto": "packages/ui registry.ts + registry.test.ts ya alinean states/notes con la matriz de design/sistema/componentes.md (B1, B11, comercio, layout); el índice del catálogo muestra notes. K1 ProductCard sigue client:true en código/registro aunque el diseño marca servidor (○): diferencia conocida, no bloquea el catálogo.",
+   "tipo": "dato",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-03T11:12:06.419Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "hvr4yhbn",
+   "texto": "packages/ui/src/registry.ts debe alinear states/notes con design/sistema/componentes.md (inventarios §3/§9/§11 y matrices): check:docs y CA-9.2 cruzan registro contra esa matriz; declarar un estado no aplicable sin omitirlo ni notas rompe el catálogo.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T10:59:48.321Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "57y2jgwc",
+   "texto": "packages/ui: el patrón seguro para pasar datos de la API a un componente con {...rest} sobre el DOM es tipar la prop con Pick<XProps, campos de datos> (sin los HTMLAttributes) y pasar los campos uno por uno; ProductCard lo aplica con Price y SaleRibbon y tiene prueba que inyecta dangerouslySetInnerHTML, style y data-* para comprobar que se descartan.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T10:26:09.006Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "6cg9a1jl",
+   "texto": "ProductCard (packages/ui): revisión post-seguridad sin cambios obligatorios; process declarado, Price/SaleRibbon solo con campos conocidos y prueba de XSS por HTMLAttributes. Verificar con pnpm --dir packages/ui exec vitest run src/components/product-card.test.tsx y pnpm --dir packages/ui run verify.",
+   "tipo": "dato",
+   "rol": null,
+   "run": null,
+   "at": "2026-12-03T10:24:03.409Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "zhhx2l4d",
+   "texto": "En packages/ui el tsconfig de los componentes tiene \"types\": [], así que usar process.env.NODE_ENV en un archivo de src rompe tsc --noEmit: hay que agregar en ese archivo `declare const process: { readonly env: { readonly NODE_ENV?: string } };` como price.tsx, mini-cart.tsx y variant-selector.tsx.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T10:16:52.842Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "743w41pc",
+   "texto": "Regla de packages/ui: no reenviar con spread un objeto de datos a un componente que haga {...rest} sobre el DOM. PriceProps y SaleRibbonProps incluyen Omit<HTMLAttributes,'children'>, que conserva dangerouslySetInnerHTML: una clave de más en el JSON de la API inyecta HTML. Pasar solo los campos conocidos, como MiniCart con <Price finalCents={...} />. Hallazgo medio de la tarjeta de producto.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T10:16:49.440Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "l92kd1p9",
+   "texto": "packages/ui: la validación de rutas está duplicada — src/lib/safe-href.ts y hasUnsafeHrefChars en src/season-theme.ts repiten la regex %2f/%5c/controles y ya difieren en los bordes (safeSitePath rechaza \" < > pero no el DEL crudo U+007F; season-theme.ts al revés). season-theme.ts debería importar el validador de src/lib/. Hallazgo bajo, no bloqueante.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T10:13:43.039Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "eeoe7vzc",
+   "texto": "packages/ui: un componente que guarda estado en localStorage prefija la clave él mismo (aurora.<componente>:<clave>). AnnouncementBar escribe `storageKey` tal cual: si el consumidor la deriva del anuncio que manda la API, queda una escritura en cualquier clave del origen. Hallazgo bajo del pie y anuncios, no bloqueante.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T10:13:40.890Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "rsmbuovz",
+   "texto": "Regla de enlaces en packages/ui: salir del origen propio no puede decidirlo el dato. En Footer, `external: true` es un campo del enlace, así que contenido de la API puede apuntar a cualquier host http(s) (phishing con la marca en todas las páginas); la lista de dominios permitidos debería ser una prop del código y aceptar solo https. Ya están: protocolo acotado, sin usuario/contraseña en la URL y rel=\"noopener noreferrer\". Hallazgo medio del pie, no bloqueante.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T10:13:32.740Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "kgd5o0hn",
+   "texto": "ProductCard/MiniCart en historias: Vite necesita new URL(..., import.meta.url).href; después se toma .pathname (helper sitePath) para pasar safeInternalHref, que solo acepta rutas que empiezan con /. Gallery puede usar .href directo porque no aplica ese filtro.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T10:08:29.854Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "3box5m9m",
+   "texto": "Footer/AnnouncementBar (packages/ui): revisión ronda 2 sin cambios obligatorios; displayName, test-d.ts, forwardRef en la barra, safeSitePath con rechazo de separadores/controles codificados y handoff de montaje ya corregidos. Verificar con pnpm --dir packages/ui run verify y build-storybook; si esbuild da spawn EPERM, confiar en lint/typecheck/contraste previos.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T10:07:58.207Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "mtzx4rl3",
    "texto": "En historias de packages/ui con fotos del prototipo, usar new URL(..., import.meta.url).href (como Gallery/MiniCart), no .pathname: Vite sirve /@fs/... o el asset; .pathname deja una ruta de filesystem que no carga en el lienzo.",
    "tipo": "trampa",
@@ -1877,126 +1997,6 @@
    "rol": "tester",
    "run": null,
    "at": "2026-12-02T04:26:03.097Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "a6j78niz",
-   "texto": "FilterChip: en React 19 hay que Omit<'onToggle'> de ButtonHTMLAttributes porque el DOM ya tipa onToggle como ToggleEvent; si no, el callback (selected: boolean) choca con ToggleEvent.",
-   "tipo": "trampa",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T04:16:49.559Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "09kbt8kf",
-   "texto": "En la cobertura de borrado de cuenta, las direcciones asociadas pueden comprobarse con Prisma local y deben sobrevivir a la anonimización; la entidad Pedidos pertenece a E7 API y no existe en E2/TASK-16.",
-   "tipo": "dato",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T03:31:34.008Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "ua2g3kzk",
-   "texto": "Para probar el flujo de sesión de E2 TASK-23 con PostgreSQL/Redis reales: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/session-flow.spec.ts src/modules/accounts/session.test.ts src/modules/accounts/accounts.cases.integration.test.ts",
-   "tipo": "comando",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T03:14:55.239Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "dk4ewu26",
-   "texto": "E2 TASK-23: `/auth/refresh`, `/auth/logout` y `/auth/logout-all` pasan las pruebas reales de PostgreSQL/Redis; refresh está alineado con OpenAPI y logout-all inválida todas las sesiones.",
-   "tipo": "dato",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T03:04:41.997Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "qe9ti8dk",
-   "texto": "En packages/ui, Storybook debe levantarse desde esta copia (pnpm run storybook en packages/ui); si el puerto 6006 ya responde, comprobar index.json: otra instancia puede servir historias de otra tarea y no las de Base/Button|Link|Input|Textarea.",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T02:53:12.236Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "5ysbz6iy",
-   "texto": "Para medir áreas táctiles y estados visuales de packages/ui en Storybook hay que aplicar tokens+Tailwind (hoy preview.ts no los importa): sin eso los controles miden ~13 px; con CSS compilado vía compileWithTokens las cajas de Select/Checkbox/Radio/Switch llegan a 44 px.",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T02:46:12.922Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "yb59ohqr",
-   "texto": "Para probar E2 TASK-14: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/auth/__tests__/login.spec.ts src/modules/accounts/auth/__tests__/refresh.spec.ts src/modules/accounts/auth/__tests__/guest.spec.ts — 53 pruebas pasan con PostgreSQL y Redis reales.",
-   "tipo": "comando",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T02:40:32.201Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "pdia8baj",
-   "texto": "En Windows, Vitest 4 con React 19 y jsdom quedó estable usando pool: \"threads\" y maxWorkers: 1 en packages/ui/vitest.config.ts.",
-   "tipo": "trampa",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T02:39:48.447Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "0hqw5dd0",
-   "texto": "Link (@aurora/ui/link) no valida el esquema de href; la especificación §6 exige bloquear javascript:/data://host en banner, anuncio y categoría (y HTTP(S) en externos del pie). Quien implemente esos componentes tiene que validar antes de pasar href a Link.",
-   "tipo": "dato",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T02:25:42.152Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "sr1r5ix7",
-   "texto": "En packages/ui, pnpm audit --audit-level=high pasa con 4 moderate solo en tooling (vite 6.4.4 GHSA-8g5g-mxqh-grgj; minimatch/glob vía Storybook); no hay dependencias de producción. Storybook queda en 127.0.0.1:6006, lo que mitiga la exposición de server.fs.deny de Vite.",
-   "tipo": "dato",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T02:25:42.004Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "3qkx29ia",
-   "texto": "En las pruebas de integración de cuentas, `POST /auth/register` corta en 429 después de 10 altas por minuto: poner `process.env.THROTTLE_REGISTER_LIMIT = '1000'` antes de pedir (ya lo hace `apps/api/src/modules/accounts/auth/__tests__/session-helpers.ts`, que además trae `verifiedAccount`, helpers de cookies y un `ProbeController` para probar guard y decoradores).",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T02:10:14.091Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "dn7xqq6w",
-   "texto": "Link (B2) en la especificación E0 es ○ (servidor): no lleva \"use client\"; el deshabilitado se logra omitiendo href (y CSS), no con onClick de cliente.",
-   "tipo": "dato",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-02T02:08:38.932Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
   }
