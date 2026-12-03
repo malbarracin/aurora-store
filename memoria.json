@@ -1,6 +1,106 @@
 {
  "items": [
   {
+   "id": "mtzx4rl3",
+   "texto": "En historias de packages/ui con fotos del prototipo, usar new URL(..., import.meta.url).href (como Gallery/MiniCart), no .pathname: Vite sirve /@fs/... o el asset; .pathname deja una ruta de filesystem que no carga en el lienzo.",
+   "tipo": "trampa",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T03:04:05.794Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "2k4z8zlz",
+   "texto": "Footer/AnnouncementBar (packages/ui): la revisión pidió Footer.displayName y *.test-d.ts (como Header/CategoryMenu); L3/L4 ya usan safeSitePath, tokens banner y max-w-360.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T02:57:49.906Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "isd0z5pv",
+   "texto": "Campaña/checkout (packages/ui): seguridad aprobada también tras resolver el conflicto de packages/ui/package.json — el manifiesto no agregó dependencias y las exportaciones nuevas apuntan dentro del propio paquete, sin superficie nueva de terceros. Sin críticas ni altas; siguen los tres hallazgos bajos ya escritos como decisiones del paquete.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T02:47:46.019Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "csvuy1x8",
+   "texto": "Countdown/CampaignBanner/CheckoutStepper: revisión post-conflicto de package.json sin cambios obligatorios; exports de los tres + MiniCart + Gallery apuntan a archivos existentes.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T02:45:05.905Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "41gws2py",
+   "texto": "packages/ui: safeSitePath (src/lib/safe-href.ts) es el filtro de href para datos que vienen de fuera (categorías, accesos del encabezado): exige un solo «/» inicial y rechaza «//», barra inversa, espacios, controles y cualquier esquema; el componente degrada a <span> cuando no pasa. Usarlo en todo componente nuevo que reciba href de la API o del CMS; para externos explícitos (pie, banners) va safeHref, que además admite http(s), mailto y tel.",
+   "tipo": "dato",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T02:38:14.540Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "0ix9fnu3",
+   "texto": "Regla de seguridad del shell de packages/ui: el encabezado es contenido personalizado (session.displayName, cartCount, favoritesCount), así que la página que monta Header no puede servirse desde una caché compartida (CDN/ISR) sin Cache-Control: private o render dinámico; si no, el nombre y los contadores de un comprador se sirven a otro. Aplica también al mini-carrito y al pie con datos de cuenta. Hallazgo medio de TASK-21, no bloqueante: conviene dejarlo escrito en docs/handoff/ui.md.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T02:38:05.526Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "xskuesv3",
+   "texto": "Rutas en packages/ui: hay dos reglas para lo mismo — safeInternalHref en src/season-theme.ts (rechaza %2f, %5c y controles) e isLocalPath en src/components/campaign-banner.tsx (más flojo). La regla es un único validador exportado en src/lib/: solo ruta absoluta del propio origen y fallar cerrado (no renderizar el enlace ni la imagen). Quien toque href o src de datos lo usa en vez de su propio regex. Hallazgo bajo de Campaña/checkout, no bloqueante.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T02:37:15.803Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "7n41dgt8",
+   "texto": "Countdown/CampaignBanner/CheckoutStepper (packages/ui): revisión ronda 2 sin cambios obligatorios; forwardRef+displayName, offsets RN-8 e historias imagen/cuenta y paso todo ya corregidos. Verificar con pnpm --dir packages/ui exec vitest run src/components/countdown.test.tsx src/components/campaign-banner.test.tsx src/components/checkout-stepper.test.tsx (Vitest puede fallar por spawn EPERM en sandbox).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T02:34:01.121Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "b6sdlgzn",
+   "texto": "Header/CategoryMenu (packages/ui): revisión sin cambios obligatorios; typecheck OK y vitest header/category-menu/theme-toggle/skip-link/safe-href 24/24. Verificar Playwright scripts/header-focus.playwright.js y Storybook fuera del sandbox si hace falta.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T02:33:10.021Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "arqcj6rv",
+   "texto": "Countdown/CampaignBanner/CheckoutStepper (packages/ui): revisión pidió forwardRef+displayName en los tres (contrato §2.5). El resto de CA de campaña/checkout estaba alineado tras las correcciones del tester (aria-live inicial, imagen local+referrerPolicy, outline-banner-fg, text-fg-muted).",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T02:26:35.051Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "er3yaqcc",
    "texto": "SonarQube responde en localhost:9100, pero el acceso al pipe dockerDesktopLinuxEngine fue denegado al scanner; el Quality Gate anterior no acredita la revisión actual.",
    "tipo": "trampa",
@@ -1897,106 +1997,6 @@
    "rol": "revisor-codigo",
    "run": null,
    "at": "2026-12-02T02:08:38.932Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "o4vr8wp2",
-   "texto": "En el prototipo GRYDEX, Court Classic (Inicio) y la 3.ª foto de la galería (Ficha) ya usan Unsplash photo-1595950653106, alineado con zapatilla-court.jpg y LICENCIAS.md; los alerts de estados van solo con descriptionKey (sin titleKey).",
-   "tipo": "dato",
-   "rol": "revisor-ux",
-   "run": null,
-   "at": "2026-12-02T02:00:16.794Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "t8sflb13",
-   "texto": "Quien consuma el banner de temporada (`useSeasonTheme` de @aurora/ui/season-theme-provider) tiene que pintar `banner.text` solo como texto (JSX/textContent, nunca dangerouslySetInnerHTML) y usar `banner.href` solo si pasó validateSeasonTheme/validateSeasonThemeClient; el proveedor ya valida lo que entra, pero la regla de pintado todavía no está escrita en docs/handoff/ui.md.",
-   "tipo": "dato",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T01:57:34.995Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "t6egfcyk",
-   "texto": "En GRYDEX, al sumar secciones con add_section los button/heading nacen con #00D4FF, #7B2FFF y a veces rgba en subtitleColor/accentColor/color2: hay que forzar brand:primary / brand:muted / brand:text en color, color2, accentColor y subtitleColor antes de entregar.",
-   "tipo": "trampa",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-02T01:55:00.966Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "dtv5dlv6",
-   "texto": "TASK-8 (modo + temporada): SeasonThemeProvider.refresh usa contador de generación; una respuesta tardía no puede reactivar el tema tras un refresh más nuevo o un unmount. Revisor: sin cambios obligatorios.",
-   "tipo": "dato",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-02T01:51:32.535Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "upz424uo",
-   "texto": "apps/api/openapi.json está versionado y no se regenera con las pruebas: al agregar rutas hay que correr `pnpm --filter @aurora/api build` + `node scripts/generate-openapi.cjs` (con PostgreSQL y Redis arriba) y guardar el archivo, o queda solo con las rutas viejas.",
-   "tipo": "trampa",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T01:49:30.045Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "mkzzzh43",
-   "texto": "En el prototipo GRYDEX, Court Classic (Inicio) y la 3ª foto de la galería (Ficha) usan Unsplash photo-1460353581641, que no coincide con zapatilla-court.jpg / LICENCIAS.md (photo-1595950653106): al revisar o implementar hay que alinear URL, JPG local y tabla de licencias.",
-   "tipo": "trampa",
-   "rol": "revisor-ux",
-   "run": null,
-   "at": "2026-12-02T01:48:50.514Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "hrl5t10l",
-   "texto": "Vitest no transforma decoradores en los archivos de prueba; aplicar Module(...) como llamada permite probar controladores Nest en integración.",
-   "tipo": "trampa",
-   "rol": "dev-backend",
-   "run": null,
-   "at": "2026-12-02T01:45:04.791Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "edv5q07g",
-   "texto": "SeasonThemeProvider.refresh usa un contador de generación para ignorar respuestas fuera de orden cuando hay consultas en paralelo (poll/pathname/refresh manual).",
-   "tipo": "dato",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T01:43:24.161Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "rl6h0acp",
-   "texto": "E0: prototipo de aprobación en GRYDEX — páginas Prototipo · Inicio (cmx5ghny3002nkue04wgd9utq) y Prototipo · Ficha (cmx5ghe3r002lkue0f8e2z0dp); diseño, recorridos y textos en design/sistema/prototipo/; imágenes locales con LICENCIAS.md en prototipo/assets/. El HTML offline file:// lo genera frontend desde packages/ui.",
-   "tipo": "dato",
-   "rol": "disenador-ux",
-   "run": null,
-   "at": "2026-12-02T01:43:12.929Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "juzery15",
-   "texto": "En componentes de @aurora/ui las utilidades de fondo/borde mutuamente excluyentes (idle vs invalid vs disabled) no se pueden acumular en className: en Tailwind 4 gana el orden del CSS generado, no el de la lista; hay que elegir un solo juego de clases por estado.",
-   "tipo": "trampa",
-   "rol": "dev-frontend",
-   "run": null,
-   "at": "2026-12-02T01:40:53.826Z",
    "veces": 1,
    "de": "DESKTOP-JVEJTUF"
   }
