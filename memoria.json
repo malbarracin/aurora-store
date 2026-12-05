@@ -1,6 +1,66 @@
 {
  "items": [
   {
+   "id": "wfmsyw8h",
+   "texto": "Automatización de navegador: reutilizar design/sistema/prototipo/navegador.cjs. Levanta su propio Edge/Chromium con --headless=new --no-first-run --remote-debugging-port=0 y --user-data-dir en mkdtemp, lee el puerto de DevToolsActivePort, crea el target con PUT /json/new y cierra el navegador y borra el perfil en finally. Nunca enganchar a un puerto fijo ni al perfil del desarrollador.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T13:10:04.526Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "uvvl24yr",
+   "texto": "Tras la ronda de seguridad del prototipo offline, Gallery ya valida src con safeInternalHref y referrerPolicy=\"no-referrer\" (igual que ProductCard/MiniCart); en design/sistema/prototipo/entrada.tsx debe recibir image('…') = /prototipo/assets/…, no rutaOffline.",
+   "tipo": "decision",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T13:07:58.797Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "j02zyno4",
+   "texto": "Herramientas de navegador del prototipo (capturar.cjs, recorrido.test.cjs): nunca con el perfil habitual. Con el puerto de depuración abierto cualquier proceso local lee cookies y sesiones del perfil, y los scripts toman targets.find(t => t.type === 'page') —la primera pestaña cualquiera— y le ejecutan JS. Deben levantar su propio navegador con --user-data-dir temporal y --no-first-run, crear su target y cerrarlo. Hallazgo medio.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T12:57:09.632Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "gfo3znn7",
+   "texto": "packages/ui: Gallery es el único componente que escribe el src de una foto que viene de datos directo al <img> (gallery.tsx:62,69,73) sin el validador de src/lib/ y sin referrerPolicy=\"no-referrer\"; ProductCard y MiniCart (safeImagePath, mini-cart.tsx:106) tienen los dos. Una URL de foto de la API puede apuntar a cualquier host y filtrar IP/User-Agent del visitante en cada ficha. Hallazgo medio de la galería (TASK-18), no bloqueante.",
+   "tipo": "decision",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T12:57:01.386Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "zulipegg",
+   "texto": "packages/ui/.gitignore ignora reports/, así que las capturas de aprobación que marca.md §7.1 manda guardar en packages/ui/reports/aprobacion/ nunca quedan versionadas (git ls-files no devuelve nada ahí). Para re-incluirlas hace falta reports/* + !reports/aprobacion/: con reports/ (directorio excluido) la negación no funciona.",
+   "tipo": "trampa",
+   "rol": "seguridad",
+   "run": null,
+   "at": "2026-12-03T12:56:58.604Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
+   "id": "s68bkn6d",
+   "texto": "Prototipo offline (design/sistema/prototipo): los componentes reciben rutas internas /prototipo/…; rutaOffline + parche de setAttribute/src y el rewrite de renderizar.tsx las pasan a rutas relativas para file://. Gallery no debe recibir ya rutaOffline en props si se alinea al resto.",
+   "tipo": "dato",
+   "rol": "revisor-codigo",
+   "run": null,
+   "at": "2026-12-03T12:51:51.162Z",
+   "veces": 1,
+   "de": "DESKTOP-JVEJTUF"
+  },
+  {
    "id": "1o6mpnnn",
    "texto": "packages/ui: lib/safe-internal-href.ts no tiene prueba propia, aunque es la única barrera del href y del src de imagen de datos externos (product-card.tsx, season-theme.ts); lib/safe-href.test.ts cubre el otro validador. Quien lo toque agrega lib/safe-internal-href.test.ts con %2f, %5c, %00, %1f, %7f, DEL crudo U+007F, //evil.example, javascript: y barra inversa. Hallazgo medio, no bloqueante.",
    "tipo": "decision",
@@ -1939,66 +1999,6 @@
    "at": "2026-12-02T11:49:43.393Z",
    "veces": 1,
    "de": "marcelo-a-abarracin-ThinkPad-L15-Gen-2"
-  },
-  {
-   "id": "cd8m916l",
-   "texto": "En este entorno restringido no se puede correr pnpm audit (requiere aprobación/red) ni Docker (gitleaks/semgrep): la revisión de seguridad se hace sobre el lockfile (integrity y ausencia de scripts de instalación) y con búsqueda de patrones de secretos; hay que repetir pnpm --dir packages/ui audit --prod fuera del entorno.",
-   "tipo": "trampa",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T11:43:27.224Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "9z7t4t1o",
-   "texto": "packages/ui: el Select (Radix @radix-ui/react-select 2.2.6) arrastra react-remove-scroll → react-style-singleton, que inyecta una etiqueta <style> en runtime al abrir el desplegable y toma el nonce de window.__webpack_nonce__; cuando los hitos WEB definan la CSP hay que propagar ese nonce en vez de agregar style-src 'unsafe-inline'.",
-   "tipo": "trampa",
-   "rol": "seguridad",
-   "run": null,
-   "at": "2026-12-02T11:43:24.906Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "e65p4i6u",
-   "texto": "FilterChip removable: al sacar un filtro el foco va al chip siguiente; si era el último del grupo, al contenedor [data-filter-chip-group] (no al chip anterior). Form: el «primer campo inválido» para el foco es el primero en orden del DOM con error, no el primer key de errors.",
-   "tipo": "dato",
-   "rol": "revisor-codigo",
-   "run": null,
-   "at": "2026-12-02T11:43:20.608Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
-  },
-  {
-   "id": "78u2oq8v",
-   "texto": "E2 direcciones/preferencias: pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/addresses/__tests__/addresses.spec.ts src/modules/accounts/preferences/__tests__/preferences.spec.ts — 20 pruebas con PostgreSQL y Redis reales.",
-   "tipo": "comando",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T11:38:27.921Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "bztuafuy",
-   "texto": "Tras integrar perfil (/me) con el resto de cuentas: las pruebas enfocadas son pnpm --filter @aurora/api exec vitest run --pool=threads src/modules/accounts/me/__tests__ (4 archivos, 12 pruebas) y la verificación completa queda en 308 pruebas; no regenerar openapi.json entero si trae contenido de otras tareas no registradas en el módulo.",
-   "tipo": "comando",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T11:37:43.333Z",
-   "veces": 1,
-   "de": "Marcelo"
-  },
-  {
-   "id": "rvu36r4z",
-   "texto": "En packages/ui, preview de Storybook ya importa src/storybook.css (Tailwind + tokens): FilterChip/Button/Card miden 44 px y el anillo --c-ring se ve al tabular en el iframe; ya no hace falta compileWithTokens solo para medir en Storybook.",
-   "tipo": "dato",
-   "rol": "tester",
-   "run": null,
-   "at": "2026-12-02T04:26:03.097Z",
-   "veces": 1,
-   "de": "DESKTOP-JVEJTUF"
   }
  ],
  "forgotten": {}
